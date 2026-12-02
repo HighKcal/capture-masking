@@ -18,6 +18,15 @@ GUI-CHECK01 개발 수정본에서는 같은 후보를 해제하고 다시 선�
 
 12/02 첫 통합 때 아래에 대상 버전, 연결을 확인한 모듈, 실제로 실행한 검사와 미실행 사유를 적는다.
 
+### 2026-12-02 · 첫 소스 통합 확인
+
+- 대상은 본인 work/engine의 12/01 커밋 `e86adc37e86f655e146fb3fb91a826c4000aef5b`와 12/02 이관 예정인 `app.py`, `ocr-integration-v0/dependencies.py`, `ocr-integration-v0/integration.py`다.
+- 팀원 원격 기준은 capture `0e705c6c7c7d3614df805b64d3398dc8dcba5936`, masking `8039d2a74a69e54facbc5673beedd17fc928c2ff`, gui `bb88f6f35c6fb6e1272f23890324ec819e3b6754`다. 세 브랜치 모두 12/02 배정까지 반영됐다.
+- 별도 임시 로컬 클론에서 origin/main을 시작점으로 capture → masking → gui → engine을 합쳤으며 병합 충돌은 없었다. 여기에 본인의 12/02 파일 세 개를 복사해 확인했다.
+- 소스에서 캡처 완료는 `FreshController.submit_capture`, 파일 열기는 `FreshController.submit`으로 연결되는 것을 확인했다. 이후 선택에 따른 `core.build_plan`과 `core.render`, 결과 게시의 `publish_rgb` 호출을 확인했다. 관련 GUI·입력·마스킹 소스 파일이 합친 트리에 존재했다.
+- 합친 experiments 트리의 Python 파일 81개를 실행 없이 컴파일해 문법 오류가 없음을 확인했다. 이 결과의 검증 범위는 소스 병합·호출 경로 확인과 문법 검사다.
+- 실제 OCR·NER, GUI 조작·미리보기, Windows 클립보드 붙여넣기 시험은 미실행이다. 공개 인계에서 보류한 models.json, METHOD_FREEZE.json, rapid-assets.json, ocr-run.json, 개발 catalog.json 및 tick.svg 등 아이콘이 합친 트리에 없다. 실제 실행은 필요한 자료와 환경을 확보한 후 별도로 확인한다.
+
 ## 팀 PC 확인
 
 12/04 실제 시험 후 아래에 날짜, Windows 버전·배율, 합성 입력 종류, 결과와 `docs/qa/`의 관련 기록을 추가한다. 이름·연락처·원본 화면·OCR 원문은 적지 않는다.

@@ -1,0 +1,301 @@
+{
+  "checked_at": "2026-11-19",
+  "scope": "Previously verified frozen models and correspondence archives, plus all current upstream notice receipt bytes (28). JSON syntax and supplemental license paths verified. No GUI/install tests.",
+  "status": "pass",
+  "records": [
+    {
+      "kind": "ner",
+      "name": "README.md",
+      "bytes": 8410,
+      "sha256": "70bc716fe98f9b3025387be048d0be46cb99a7cfea3506afedd3fc9d44c3e040",
+      "status": "pass"
+    },
+    {
+      "kind": "ner",
+      "name": "config.json",
+      "bytes": 2765,
+      "sha256": "6643a877c1462699bbbf176a4826a0a056add0b4cd614f16a3b49ed47371e892",
+      "status": "pass"
+    },
+    {
+      "kind": "ner",
+      "name": "tokenizer.json",
+      "bytes": 752252,
+      "sha256": "372ce7b5703114c4d989008ce3b2e207f6fee6f3f1c1f07144ed646686d1a665",
+      "status": "pass"
+    },
+    {
+      "kind": "ner",
+      "name": "tokenizer_config.json",
+      "bytes": 1284,
+      "sha256": "8b5dfbc516df7c4fc4c43cab0d29bd57e76856ce22f38ac26bb1fa3db158cd25",
+      "status": "pass"
+    },
+    {
+      "kind": "ner",
+      "name": "special_tokens_map.json",
+      "bytes": 971,
+      "sha256": "63cd5b53789b3b5ae2c3d7aa377bcba1557ff0b41dc69ce07b94350ea32291c2",
+      "status": "pass"
+    },
+    {
+      "kind": "ner",
+      "name": "vocab.txt",
+      "bytes": 248477,
+      "sha256": "1ad4978b5dbe269dcc402a3c6eb71ceab21d712bca3b7d3b9994845e54cdcb39",
+      "status": "pass"
+    },
+    {
+      "kind": "ner",
+      "name": "model.safetensors",
+      "bytes": 440260132,
+      "sha256": "ca27622d097f3101f00ddee725959bdb49a68303c76c58ae579461bb54a20f35",
+      "status": "pass"
+    },
+    {
+      "kind": "ocr",
+      "name": "ch_PP-OCRv5_det_server.onnx",
+      "bytes": 88118768,
+      "sha256": "0f8846b1d4bba223a2a2f9d9b44022fbc22cc019051a602b41a7fda9667e4cad",
+      "status": "pass"
+    },
+    {
+      "kind": "ocr",
+      "name": "korean_PP-OCRv5_rec_mobile.onnx",
+      "bytes": 13488748,
+      "sha256": "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b",
+      "status": "pass"
+    },
+    {
+      "kind": "dictionary",
+      "name": "embedded-character.txt",
+      "bytes": 59396,
+      "sha256": "2193f5dd0c62a4f268902b5d96dadfec3908d299afa9a6e5cad2c6a96c772828",
+      "status": "pass"
+    },
+    {
+      "kind": "source",
+      "name": "pyside-setup-everywhere-src-6.12.0.tar.xz",
+      "bytes": 18211772,
+      "sha256": "099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751",
+      "status": "pass"
+    },
+    {
+      "kind": "source",
+      "name": "qtbase-everywhere-src-6.12.0.tar.xz",
+      "bytes": 51220268,
+      "sha256": "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307",
+      "status": "pass"
+    },
+    {
+      "kind": "source",
+      "name": "qtsvg-everywhere-src-6.12.0.tar.xz",
+      "bytes": 2341876,
+      "sha256": "e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331",
+      "status": "pass"
+    },
+    {
+      "kind": "source",
+      "name": "geos-3.14.1.tar.bz2",
+      "bytes": 7013834,
+      "sha256": "3c20919cda9a505db07b5216baa980bacdaa0702da715b43f176fb07eff7e716",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "model-card.ko-pii-ner-roberta-base.md",
+      "bytes": 8410,
+      "sha256": "70bc716fe98f9b3025387be048d0be46cb99a7cfea3506afedd3fc9d44c3e040",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "RapidOCR-LICENSE.txt",
+      "bytes": 11422,
+      "sha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "RapidOCR-model-card.md",
+      "bytes": 1140,
+      "sha256": "3dc91bb3cb667df783178917d69b38bfabb8c935596f34243a1c9f0d36916b6e",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "PaddleOCR-LICENSE.txt",
+      "bytes": 11376,
+      "sha256": "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "CC-BY-SA-4.0.txt",
+      "bytes": 20138,
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "CC-BY-4.0.txt",
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "LGPL-3.0-only.txt",
+      "bytes": 7651,
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "GPL-3.0-only.txt",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "Shapely-install_geos.cmd",
+      "bytes": 1100,
+      "sha256": "540ece44323dfdff7cabd8cee8c4206fd086cfeeda9d9672845c6be251f2b89e",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "Shapely-release.yml",
+      "bytes": 8525,
+      "sha256": "2f6c2cfe1954b6b969519badd332f64b17f089d8dbd18475089bf6f1bdd7578f",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "Shapely-pyproject.toml",
+      "bytes": 4818,
+      "sha256": "b3fbd82ba76d0cd6fa32e3698f5c6a3d45b6b3b1730c3ec3f6cfcc733267354c",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "tokenizers-0.20.3-LICENSE.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "safetensors-0.5.3-LICENSE.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "flatbuffers-25.12.19-LICENSE.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "OpenSSL-3.0.16-LICENSE.txt",
+      "bytes": 10175,
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "OpenSSL-3.0.16-crypto-info.c",
+      "bytes": 8117,
+      "sha256": "ab1c339d6a3771806d8e315a08f696cbdcd49da318a3afd522d99195964feb4d",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "SQLite-copyright.html",
+      "bytes": 8351,
+      "sha256": "44ca9f793055c8e32fc65f65a4f5bcf813a33f5bdaaa084067dd617a4ed3cc70",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "IntelOpenMP2025.1.0-LICENSE.txt",
+      "bytes": 25224,
+      "sha256": "febfb69a5b058f55892dc7f341108a9ca29d50e9fe85723a57eebbb826436958",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-IntelMPI.txt",
+      "bytes": 77510,
+      "sha256": "82fa46762c37662a52ab9df58781813c1dc6c268ae2b6f9cf2d83183e706aa09",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-benchmarks.txt",
+      "bytes": 5234,
+      "sha256": "1f1224af12a7d3e51150ce6f762e32472076a31f6e44db41d3b651a7fa20f2f5",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-level-zero.txt",
+      "bytes": 1124,
+      "sha256": "cfe7d2ba4b4cd53271c7f91937e906256c0f14ea62ba33ffb556664b8d39aa59",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-oneMath.txt",
+      "bytes": 6777,
+      "sha256": "2ba4e9858c253331691370f4e8e3899ca6a5baa20907f189f5970635870b860d",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-oneTBB.txt",
+      "bytes": 19504,
+      "sha256": "d507da4fffae647ebc1bbb7e12cc5cca8087d36b0d78cc75caa96cae37688cb1",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-openmp.txt",
+      "bytes": 31028,
+      "sha256": "8fdfbbdfed13bca3641da35182e7ee1bb92a99f302ce8b0deb981ac1f18adee2",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs-safestring.txt",
+      "bytes": 2448,
+      "sha256": "415000d1887939ffc6826e0ed3f099cebcab6aaeda2da0acb017110a456b3d42",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-third-party-programs.txt",
+      "bytes": 65770,
+      "sha256": "6fb57367c2107b8b3347e0e9db10d368c7b9ea898a08132b2f841b24b86f076f",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL2025.1.0-LICENSE.txt",
+      "bytes": 4105,
+      "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+      "status": "pass"
+    },
+    {
+      "kind": "notice_source",
+      "name": "oneMKL-static2025.1.0-LICENSE.txt",
+      "bytes": 4105,
+      "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+      "status": "pass"
+    }
+  ]
+}

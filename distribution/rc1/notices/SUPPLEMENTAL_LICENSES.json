@@ -1,0 +1,42 @@
+{
+  "checked_at": "2026-11-19",
+  "runtime_manifest_sha256": "3368b0cd905ac3eadaf60a8dcd22f48cceebfa5bf0a1801827d0b42194a40067",
+  "missing_package_license_paths": [
+    {
+      "role": "ocr",
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "license": "Apache-2.0",
+      "supplement": "upstream/flatbuffers-25.12.19-LICENSE.txt",
+      "official_commit": "7e163021e59cca4f8e1e35a7c828b5c6b7915953"
+    },
+    {
+      "role": "ner",
+      "name": "tokenizers",
+      "version": "0.20.3",
+      "license": "Apache-2.0",
+      "supplement": "upstream/tokenizers-0.20.3-LICENSE.txt",
+      "official_commit": "b63262a481495453011bf7a3b27995d6611dfae7"
+    },
+    {
+      "role": "ner",
+      "name": "safetensors",
+      "version": "0.5.3",
+      "license": "Apache-2.0",
+      "supplement": "upstream/safetensors-0.5.3-LICENSE.txt",
+      "official_commit": "066773fe638fa62e79c704e25772520a00ea35e7"
+    }
+  ],
+  "stdlib": {
+    "python": "3.12.10",
+    "openssl": "3.0.16",
+    "openssl_license": "Apache-2.0; supplemental upstream/OpenSSL-3.0.16-LICENSE.txt and source copyright header",
+    "libffi": "MIT; already in runtime/<role>/LICENSE.txt",
+    "sqlite": "3.49.1 public domain; upstream/SQLite-copyright.html"
+  },
+  "intel": {
+    "onemkl": "2025.1 Product Build20250306; ISSL October2022 from exact mkl_static2025.1.0 wheel range read",
+    "openmp": "Original Torch DLLs excluded from ZIP; recipient acquisition documented; related EULA and third-party notices preserved"
+  },
+  "scope": "Supplemented primary package LICENSE documents absent from wheels and key Intel/stdlib binary notices. Upstream native dependency license content is preserved; this is not an independently reconstructed complete transitive native SBOM."
+}

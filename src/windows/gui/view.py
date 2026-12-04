@@ -573,7 +573,7 @@ class FlowView(QWidget):
             button.setProperty('primary', True)
         self.setObjectName('flowRoot')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setStyleSheet(_APP_ROOT / 'src/windows/gui/view.qss'.read_text(encoding='utf8'))
+        self.setStyleSheet((_APP_ROOT / 'src/windows/gui/view.qss').read_text(encoding='utf8'))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)

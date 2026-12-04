@@ -445,8 +445,8 @@
     },
     "src/windows/gui/view.py": {
       "repository_path": "src/windows/gui/view.py",
-      "bytes": 55350,
-      "sha256": "fc9a7c054cbb2ab3503f02100179bef70afef22582f9f29f9311608c4a95a7e7"
+      "bytes": 55352,
+      "sha256": "d566fdfacfb60a81808d52f27b22b35c569294869683b55e9216583dd2045ccc"
     },
     "src/windows/gui/view.qss": {
       "repository_path": "src/windows/gui/view.qss",
@@ -1082,8 +1082,8 @@
         "sha256": "0673322969b29088745735d61d4b4b84f9186d4c16c383a66837bdb800aad88d"
       },
       "after": {
-        "bytes": 55350,
-        "sha256": "fc9a7c054cbb2ab3503f02100179bef70afef22582f9f29f9311608c4a95a7e7"
+        "bytes": 55352,
+        "sha256": "d566fdfacfb60a81808d52f27b22b35c569294869683b55e9216583dd2045ccc"
       },
       "reason": "0.1.2: functional runtime paths, qualified imports and their source integrity pins; existing algorithms and model/font pins retained."
     },

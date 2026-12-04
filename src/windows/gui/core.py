@@ -1,4 +1,10 @@
-"""Read-only ACCOUNT-02 adapter. No inference, disk rendering or temporary copies."""
+"""검증된 입력·분석에서 선택 영역과 실제 출력 RGB를 만드는 GUI 공통 로직.
+
+Document는 원본 RGB와 분석의 결합, Plan은 특정 선택의 원본 픽셀 마스크,
+Session은 현재 입력·승인·출력의 수명을 맡는다. Qt나 추론 프로세스는 다루지
+않으며, app.Window가 작업 완료를 GUI 스레드에서 Session에 반영한다.
+기존 experiments 경로는 배포 제품의 동적 import 경로이므로 유지한다.
+"""
 import sys
 sys.dont_write_bytecode = True
 
@@ -30,7 +36,8 @@ exec(compile(_TAIL_BYTES, str(_TAIL_PATH), 'exec'), tail_boundary.__dict__)
 del _TAIL_BYTES
 METHOD = 'segment_hull_caps_v1'
 UPSTREAM = {'OCR', 'NER', 'detection', 'N1', 'C1', 'FULL', 'FIELD', 'RECALL', 'ACCOUNT', 'ACCOUNT2', 'relations'}
-# These are explicit geometry application failures, not arbitrary runtime errors.
+# 알려진 좌표 적용 실패만 구간 실패로 남긴다. 임의의 실행 오류를 빈 마스크로
+# 숨기면 실패가 '후보 없음'처럼 보이므로 그 외 ValueError는 전체 작업을 거부한다.
 GEOMETRY_ERRORS = {'Possible segment must contain valid original-coordinate token quads',
                    'Polygon has no area', 'Degenerate polygon', 'Invalid token edge',
                    'Invalid convex polygon', 'invalid quad', 'quad out of bounds',
@@ -62,7 +69,7 @@ def upstream_issues(analysis):
                  if key not in UPSTREAM | {'detail'} and value != 'ok']
     if stages.get('detail') not in {'ok', 'partial_failure', 'failure'}:
         problems.append('detail cause: unconfirmed')
-    # A partial aggregate is explainable only by actual detail/coordinate states.
+    # 부분 실패라면 상세좌표/구간 상태에서 원인을 확인할 수 있어야 한다.
     statuses = analysis.get('statuses', {})
     if statuses.get('status') not in {'ok', 'partial_failure', 'failure'}:
         problems.append('aggregate: unconfirmed')
@@ -74,6 +81,14 @@ def upstream_issues(analysis):
 
 @dataclass
 class Document:
+    """fresh_consumer 또는 저장본 검증기가 넘긴 한 이미지의 분석과 원본.
+
+    rgb는 [y, x, RGB] 순서의 uint8 배열이며 화면 배율과 무관한 원본 픽셀이다.
+    blobs에는 OCR 원문, 탐지 후보, 상세좌표와 연결 결과가 있다. 후보 구간의
+    start/end는 해당 OCR unit 원문의 Python 코드 포인트 [start, end) 구간이다.
+    binding은 RGB와 두 dict 전체를 묶는다. 쓰기 금지 배열만 믿지 않고 각 출력
+    경계에서 fingerprint를 재검사해 중첩 dict 변경까지 검출한다.
+    """
     key: str
     analysis: dict
     blobs: dict
@@ -117,7 +132,8 @@ def load_document(key):
     with Image.open(image) as im:
         if im.format != 'PNG' or im.mode != 'RGB' or getattr(im, 'n_frames', 1) != 1 or im.getexif().get(274, 1) != 1:
             raise BoundaryError('INPUT_FORMAT_UNSUPPORTED')
-    # Never substitute the generic loader: producer, source, freeze, relations are checked here.
+    # 일반 JSON 로더로 대체하지 않는다. 생산 코드·입력·동결 방법·관계 소속을
+    # account2_output의 전용 로더가 함께 검증한다. 배포 catalog는 기본적으로 비어 있다.
     analysis, blobs, pil = output.load_analysis(directory)
     if (analysis['arm'] != 'improved' or analysis['analysis_digest'] != arm['analysis_digest']
             or analysis['identity']['image_id'] != key or pil.mode != 'RGB'
@@ -138,6 +154,12 @@ def check_mask(mask, shape):
 
 @dataclass
 class Plan:
+    """Document와 (generation, revision)에 결합된 선택별 픽셀 계산 결과.
+
+    masks는 해제 후보까지 포함한 후보별 bool[y, x], union은 선택 후보의 OR다.
+    segments/fallback_segments/unresolved는 선택한 구간만 담고, overlaps는
+    그 union에 걸친 해제 후보를 담는다. token은 이 내용 전체의 무결성 서명이다.
+    """
     token: str
     generation: int
     revision: int
@@ -178,7 +200,75 @@ def validate_plan(doc, plan):
         raise BoundaryError('PLAN_CHANGED')
 
 
+def _build_candidate_mask(doc, candidate, size, shape, fallback, selected):
+    """한 후보의 구간별 적용과 기존 전체 적용의 동등성을 함께 계산한다.
+
+    size는 라이브러리용 (width, height), shape은 NumPy용 (height, width)다.
+    구간별 토큰 마스크를 terminal boundary로 제한한 뒤 실제 mask에 합친다.
+    legacy_mask는 제한 전 구간 합집합으로, 기존 후보 전체 함수와 비교하는
+    용도다. 둘을 합치면 경계 보정과 회귀 검증의 의미가 달라진다.
+    """
+    cid = candidate['id']
+    segments, substitutions, unresolved, equiv_missing = [], [], [], []
+    mask = np.zeros(shape, dtype=bool)
+    legacy_mask = np.zeros(shape, dtype=bool)
+    known_errors = []
+    rows = candidate['segment_results']
+    if ([s['segment_index'] for s in rows] != list(range(len(candidate['segments'])))
+            or [s['segment'] for s in rows] != candidate['segments']):
+        raise BoundaryError('SEGMENT_BINDING_INVALID')
+    for segment in rows:
+        if segment['status'] not in {'possible', 'uncertain', 'unavailable'}:
+            raise BoundaryError('SEGMENT_STATUS_INVALID')
+        projection = dict(candidate, segment_results=[segment])
+        state, error, boundary = 'applied', None, None
+        try:
+            part, applied = mm.candidate_mask(projection, size, method=METHOD, fallback=fallback)
+            check_mask(part, shape)
+            legacy_mask |= part
+            part, boundary = tail_boundary.restrict(part, doc.rgb, candidate, segment,
+                                                    doc.blobs.get('detail_geometry', doc.blobs['detail']))
+        except ValueError as ex:
+            if str(ex) not in GEOMETRY_ERRORS:
+                raise BoundaryError('UNEXPECTED_MASK_ERROR') from None
+            error = str(ex)
+            known_errors.append(error)
+            part, applied, state = np.zeros(shape, dtype=bool), [], 'geometry_failure'
+        if state == 'applied' and not part.any():
+            state = 'empty'
+        mask |= part
+        rec = dict(candidate_id=cid, segment_index=segment['segment_index'],
+                   segment=copy.deepcopy(segment['segment']), status=segment['status'],
+                   state=state, pixels=int(part.sum()), fallback_attempted=bool(applied),
+                   used_fallback=bool(applied) and bool(part.any()),
+                   reason=segment.get('reason'), error=error, terminal_boundary=boundary)
+        if selected:
+            segments.append(rec)
+            if state != 'applied':
+                unresolved.append(rec)
+            if applied and part.any():
+                substitutions.append(rec)
+    try:
+        whole, _ = mm.candidate_mask(candidate, size, method=METHOD, fallback=fallback)
+        check_mask(whole, shape)
+        if not np.array_equal(legacy_mask, whole):
+            raise BoundaryError('SEGMENT_UNION_MISMATCH')
+    except ValueError as ex:
+        if str(ex) not in known_errors:
+            raise BoundaryError('UNEXPECTED_CANDIDATE_ERROR') from None
+        if selected:
+            equiv_missing.append(cid)
+    mask.setflags(write=False)
+    return mask, segments, substitutions, unresolved, equiv_missing
+
+
 def build_plan(doc, selected_ids, generation, revision, fallback=True):
+    """선택 스냅샷의 영역 계획을 만든다. 픽셀 출력·사용자 승인은 아직 하지 않는다.
+
+    해제 후보도 계산해야 겹침과 전체 후보 동등성을 확인할 수 있다. 실패 구간은
+    삭제하지 않고 unresolved에 남긴다. 실제 승인과 복사 여부는 Session/Window가
+    이 계획의 token에 묶어 결정한다.
+    """
     doc.validate()
     from fresh_protocol import MAX_MASK_BYTES, MAX_CANDIDATES
     if (len(doc.candidates) > MAX_CANDIDATES
@@ -194,55 +284,12 @@ def build_plan(doc, selected_ids, generation, revision, fallback=True):
     masks, segments, substitutions, unresolved, equiv_missing = {}, [], [], [], []
     for candidate in doc.candidates:
         cid = candidate['id']
-        mask = np.zeros_like(union)
-        legacy_mask = np.zeros_like(union)
-        known_errors = []
-        rows = candidate['segment_results']
-        if ([s['segment_index'] for s in rows] != list(range(len(candidate['segments'])))
-                or [s['segment'] for s in rows] != candidate['segments']):
-            raise BoundaryError('SEGMENT_BINDING_INVALID')
-        for segment in rows:
-            if segment['status'] not in {'possible', 'uncertain', 'unavailable'}:
-                raise BoundaryError('SEGMENT_STATUS_INVALID')
-            projection = dict(candidate, segment_results=[segment])
-            state, error, boundary = 'applied', None, None
-            try:
-                part, applied = mm.candidate_mask(projection, size, method=METHOD, fallback=fallback)
-                check_mask(part, union.shape)
-                legacy_mask |= part
-                part, boundary = tail_boundary.restrict(part, doc.rgb, candidate, segment,
-                                                        doc.blobs.get('detail_geometry', doc.blobs['detail']))
-            except ValueError as ex:
-                if str(ex) not in GEOMETRY_ERRORS:
-                    raise BoundaryError('UNEXPECTED_MASK_ERROR') from None
-                error = str(ex)
-                known_errors.append(error)
-                part, applied, state = np.zeros_like(union), [], 'geometry_failure'
-            if state == 'applied' and not part.any():
-                state = 'empty'
-            mask |= part
-            rec = dict(candidate_id=cid, segment_index=segment['segment_index'],
-                       segment=copy.deepcopy(segment['segment']), status=segment['status'],
-                       state=state, pixels=int(part.sum()), fallback_attempted=bool(applied),
-                       used_fallback=bool(applied) and bool(part.any()),
-                       reason=segment.get('reason'), error=error, terminal_boundary=boundary)
-            if cid in selected:
-                segments.append(rec)
-                if state != 'applied':
-                    unresolved.append(rec)
-                if applied and part.any():
-                    substitutions.append(rec)
-        try:
-            whole, _ = mm.candidate_mask(candidate, size, method=METHOD, fallback=fallback)
-            check_mask(whole, union.shape)
-            if not np.array_equal(legacy_mask, whole):
-                raise BoundaryError('SEGMENT_UNION_MISMATCH')
-        except ValueError as ex:
-            if str(ex) not in known_errors:
-                raise BoundaryError('UNEXPECTED_CANDIDATE_ERROR') from None
-            if cid in selected:
-                equiv_missing.append(cid)
-        mask.setflags(write=False)
+        mask, rows, fallback_rows, failed_rows, missing = _build_candidate_mask(
+            doc, candidate, size, union.shape, fallback, cid in selected)
+        segments.extend(rows)
+        substitutions.extend(fallback_rows)
+        unresolved.extend(failed_rows)
+        equiv_missing.extend(missing)
         masks[cid] = mask
         if cid in selected:
             union |= mask
@@ -274,12 +321,13 @@ def label_patches(doc, plan, presentation):
 
 
 def validate_pixels(doc, plan, rgb, presentation=None):
+    """출력의 모든 픽셀을 다시 만든 기대값과 대조한다. 화면 덮개 검사가 아니다."""
     validate_plan(doc, plan)
     presentation = default_presentation(plan) if presentation is None else presentation
     if not isinstance(rgb, np.ndarray) or rgb.dtype != np.uint8 or rgb.shape != doc.rgb.shape:
         raise BoundaryError('OUTPUT_RGB_INVALID')
-    # Independently rebuild fixed ink on a zero base. Never derive expected ink
-    # from output or original pixels. Work in row strips to bound extra memory.
+    # 유형 글자는 원본/출력의 글자 모양에서 추정하지 않고 고정 라벨로 재생성한다.
+    # 마스크 밖은 원본, 안은 검정+라벨이어야 한다. 추가 메모리는 128행씩 제한한다.
     patches, _ = label_patches(doc, plan, presentation)
     for top in range(0, rgb.shape[0], 128):
         bottom = min(top + 128, rgb.shape[0])
@@ -295,6 +343,7 @@ def validate_pixels(doc, plan, rgb, presentation=None):
 
 
 def render(doc, plan, presentation=None):
+    """원본 복사본에 검정 마스크와 유형 라벨을 적용하고 검증한 읽기 전용 RGB 반환."""
     if upstream_issues(doc.analysis):
         raise BoundaryError('UPSTREAM_BLOCKED')
     validate_plan(doc, plan)
@@ -311,10 +360,14 @@ def render(doc, plan, presentation=None):
 
 
 class Session:
-    """Current verified input, optional analysis, approval and output lifetime.
+    """GUI 스레드가 소유하는 현재 입력·선택·출력 상태. 설정은 메모리에만 남는다.
 
-    Generation changes for a new input/analysis; revision changes for every
-    approval/output intent. Settings persist only in this in-memory instance.
+    generation은 새 입력/재분석마다, revision은 같은 입력의 선택·모드·ON/OFF
+    등 출력 조건 변경마다 증가한다. 늦게 끝난 작업은 accept_*에서 배제한다.
+    input(검증 원본)과 doc(분석)은 별개다. OFF/취소 후에도 input은 남을 수 있다.
+    선택 변경은 plan → 표현 설정 → result와 경고 승인을 모두 무효화한다.
+    Window의 intent는 controller 알림, copy_attempt는 중첩 확인창/복사 시도를
+    구분하는 별도 번호다. 이 번호들을 generation/revision으로 대체하면 안 된다.
     """
     def __init__(self):
         self.generation = 0
@@ -336,6 +389,8 @@ class Session:
         self.incomplete_confirmed = None
 
     def invalidate(self):
+        # 원본·분석·선택은 유지한다. 아직 종료되지 않은 계산은 Window가 태그로
+        # 폐기하므로 여기서 Future나 프로세스를 직접 종료하지 않는다.
         self.plan = self.result = None
         self.result_token = None
         self._bound_presentation = None
@@ -351,6 +406,7 @@ class Session:
         self.result = self.result_token = None
 
     def begin_input(self, *, preserve_input=False):
+        # 재시도는 검증 원본을 보존하되 분석과 선택을 새 세대로 분리한다.
         self.generation += 1
         self.revision = 0
         if not preserve_input:
@@ -396,6 +452,8 @@ class Session:
         return True
 
     def _apply_selection(self):
+        # 개별 승인 최초 진입은 전체 선택. 자동 모드 왕복 시에는 저장한 개별
+        # 선택을 복원하며, 새 입력에서는 begin_input이 그 기억을 지운다.
         if self.doc is None:
             self.selected = []
             return
@@ -457,6 +515,8 @@ class Session:
         return self.plan.token
 
     def bind_presentation(self):
+        # 계획 token과 폰트/라벨 설정을 함께 고정한다. 복사본을 반환해 호출자가
+        # 출력 token의 근거가 되는 내부 설정을 바꾸지 못하게 한다.
         token = self.preparation_token()
         if token is None:
             raise BoundaryError('PREPARATION_NOT_CURRENT')
@@ -484,6 +544,12 @@ class Session:
         return token is not None and token == self.output_token() and not self.input_blocked
 
     def ready_to_publish(self, token, rgb):
+        """미리보기 채택과 클립보드 게시 전후에 쓰는 최종 경계 검사.
+
+        분석 실패를 후보 0개로 허용하지 않는다. fallback/미해결 승인은 현재
+        plan에만 유효하다. 후보 0개와 선택 0개의 자동 복사 정책은 Window의
+        normal_zero_capture가 별도로 판정한다. 이 함수는 클립보드를 바꾸지 않는다.
+        """
         if not self.current(token):
             raise BoundaryError('STALE_RENDER')
         if self.input is None:

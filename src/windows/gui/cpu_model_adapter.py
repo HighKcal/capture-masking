@@ -1,11 +1,18 @@
-"""GUI-local CPU specialization of the validated TXT-AB01 Model A adapter."""
+"""고정된 Model A 이름 탐지를 CPU에서 실행하는 GUI용 어댑터.
+
+models.json의 배포 상대 경로와 파일 해시를 확인해 로컬 가중치를 읽는다.
+입력은 OCR block 원문, 출력은 그 원문의 코드 포인트 [start,end) 이름 구간이다.
+토크나이저 offset과 중첩 창에서 선택한 token 결과로 BIO를 복원하며, 모호한
+줄 경계를 임의 문자 위치로 고치지 않는다. 정규식 연락처/계정과 최종 이름 규칙은
+text-detection-ab-v0/pipeline.py 및 후처리 단계가 별도로 적용한다.
+"""
 import hashlib
 import json
 import os
 from pathlib import Path
 import time
 
-# Set before importing either HF library. These are process-local settings.
+# Hugging Face 라이브러리를 import하기 전에 이 프로세스의 오프라인 설정을 고정한다.
 os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
 os.environ['TOKENIZERS_PARALLELISM'] = 'false'

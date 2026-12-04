@@ -1,4 +1,10 @@
-"""Immutable RGB and provenance for an eligible input independent of analysis."""
+"""분석 완료 여부와 독립적인 검증 원본 RGB/출처 증명.
+
+Storage가 Snapshot에서 복사하거나 저장본 Document에서 만든다. bytes로 픽셀과
+메타데이터를 보유하므로 임시 파일이 지워져도 메모리 입력의 수명은 유지된다.
+이 객체만 있다고 복사 가능한 것은 아니다. Session의 현재성 검사와 controller의
+OFF 원본 허가가 별도로 필요하다.
+"""
 
 from dataclasses import dataclass, field
 import hashlib
@@ -42,7 +48,7 @@ class ValidatedInput:
 
     @property
     def metadata(self):
-        # This copy can be inspected without modifying the retained provenance.
+        # 호출자가 반환값을 살펴보거나 중첩 값을 바꿔도 보관한 출처는 바뀌지 않는다.
         return MappingProxyType(self.input_info()['metadata'])
 
     def input_info(self):
@@ -65,4 +71,5 @@ class ValidatedInput:
         return self
 
     def rgb(self):
+        # bytes를 기반으로 한 읽기 전용 뷰다. 호출자가 출력용으로 바꾸려면 복사한다.
         return np.frombuffer(self._pixels, dtype=np.uint8).reshape(self.height, self.width, 3)

@@ -1,4 +1,11 @@
-"""Detached RGB8 selection submitted by the screen capture UI."""
+"""캡처 UI에서 분석 입력으로 넘기는 분리된 RGB8 버퍼와 출처 정보.
+
+선택은 capture_backend.RasterTransform이 overlay의 논리 좌표를 주 모니터 원본
+픽셀 경계로 바꾼 뒤 확정한다. 이 객체의 (0,0)은 잘라낸 선택 이미지의 왼쪽 위이며
+RGB는 [y,x,channel] 행 우선 bytes다. 화면 전체 좌표/DPI는 metadata일 뿐 분석
+좌표에 더하지 않는다. attempt_id는 캡처 시도, screen_generation은 화면 구성
+변경 감지용이며 Session.generation(입력/분석 세대)과 다른 식별자다.
+"""
 
 from __future__ import annotations
 
@@ -76,7 +83,7 @@ def _copy_metadata(value, attempt_id, screen_generation):
 
 
 def thaw_metadata(value):
-    """Copy frozen metadata to JSON-native types for a UI event."""
+    """불변 출처 정보를 UI 이벤트/JSON용 새 dict·list로 복사한다."""
     if isinstance(value, Mapping):
         return {key: thaw_metadata(item) for key, item in value.items()}
     if isinstance(value, tuple):
@@ -86,6 +93,7 @@ def thaw_metadata(value):
 
 @dataclass(frozen=True, eq=False, slots=True, weakref_slot=True)
 class CapturedInput:
+    """QImage/GDI 버퍼 수명에 의존하지 않는 선택 픽셀. 저장은 Storage가 맡는다."""
     width: int
     height: int
     rgb_bytes: bytes = field(repr=False)
@@ -110,7 +118,7 @@ class CapturedInput:
     @classmethod
     def from_rgb(cls, rgb: np.ndarray, attempt_id: str, screen_generation: str,
                  metadata: dict | None = None) -> CapturedInput:
-        """Copy the selected H×W×3 uint8 pixels in row-major order."""
+        """선택한 H×W×3 uint8 픽셀을 복사해 원본 Qt/NumPy 버퍼에서 분리한다."""
         if type(rgb) is not np.ndarray or rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
             raise CaptureInputError("capture_input_invalid")
         height, width, _ = rgb.shape

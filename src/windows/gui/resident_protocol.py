@@ -49,8 +49,9 @@ MODEL_PIN = dict(model='A', revision='95a3af685dccf4bb3f7fff6fc81146fed71500bb',
                  cpu_threads=6, interop_threads=1, deterministic_algorithms=True)
 PRODUCER_SOURCES = ('fresh_engine.py', 'fresh_worker.py', 'ner_bootstrap.py', 'fresh_protocol.py',
                     'resident_protocol.py', 'resident_ner.py', 'resident_broker.py', 'cpu_model_adapter.py')
+# app에서 flow_view로 이동한 표시 코드도 시작/epoch 소스 변경 검사 안에 둔다.
 GUI_SOURCES = PRODUCER_SOURCES + ('fresh_consumer.py', 'fresh_controller.py', 'fresh_storage.py',
-                                 'verified_input.py', 'win_job.py', 'core.py', 'app.py', 'type_labels.py')
+                                 'verified_input.py', 'win_job.py', 'core.py', 'app.py', 'type_labels.py', 'flow_view.py')
 MAX_CONTROL_BYTES = 128 * 1024
 MAX_SEQUENCE = (1 << 63) - 1
 MAX_SECONDS = 86_400

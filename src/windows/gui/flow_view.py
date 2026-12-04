@@ -1,22 +1,40 @@
-"""Presentation of the current capture session. This view never publishes images."""
+"""Window가 만든 FlowState를 화면 배치·문구·후보 행으로 표현한다.
+
+입력/선택의 원본 상태는 core.Session에 있다. 이 모듈은 복사를 게시하지 않으며
+버튼/행 이벤트를 Window에 연결한다. 체크 상태는 가림 선택, 행 포커스는 위치
+탐색이다. 두 상태를 혼동하면 선택하지 않은 후보를 가렸다고 표시할 수 있다.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPen, QShortcut, QTextOption
+from PySide6.QtCore import QEvent, QPointF, QRect, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QShortcut, QTextOption
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QFrame, QHeaderView, QHBoxLayout, QLabel,
-    QMenu, QProgressBar, QPushButton, QSizePolicy, QSplitter, QStackedWidget,
+    QDialog, QDialogButtonBox, QFrame, QGraphicsScene, QGraphicsView, QHeaderView, QHBoxLayout, QLabel,
+    QMenu, QProgressBar, QSizePolicy, QSplitter, QStackedWidget,
     QStyle, QStyledItemDelegate, QTextEdit, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
 )
 
 
+import numpy as np
+
+import core
+
+
 ICONS = Path(__file__).with_name('flow_icons')
+TYPE_NAMES = {'NAME': '이름', 'PHONE': '전화번호', 'EMAIL': '이메일', 'ACCOUNT_ID': '계정'}
+
+
+PNG_INPUT_ERRORS = {
+    'transparent_image': '투명하거나 반투명한 픽셀이 있는 PNG는 지원하지 않습니다. 모든 픽셀이 불투명한 RGB·RGBA PNG를 여세요. 현재 입력은 복사할 수 없습니다.',
+    'unsupported_format': '지원하지 않는 이미지 형식입니다. 8비트 불투명 RGB·RGBA PNG만 지원하며 팔레트·회색조·16비트·tRNS·애니메이션·회전 방향은 지원하지 않습니다. 현재 입력은 복사할 수 없습니다.',
+}
 
 
 @dataclass(frozen=True)
 class FlowState:
+    """한 번의 화면 갱신에 사용할 값 객체. 동작 허용권이나 분석 결과가 아니다."""
     page: str
     title: str
     metadata: str = ''
@@ -119,9 +137,9 @@ class SummaryText(QTextEdit):
 
 
 class CandidateDelegate(QStyledItemDelegate):
-    """A checkable row with a localized type and a separately elided value."""
+    """유형명과 줄인 원문을 표시하고 행 클릭을 체크 역할 변경으로 전달한다."""
 
-    types = {'NAME': '이름', 'PHONE': '전화번호', 'EMAIL': '이메일', 'ACCOUNT_ID': '계정'}
+    types = TYPE_NAMES
 
     def __init__(self, tree):
         super().__init__(tree)
@@ -169,9 +187,342 @@ class CandidateDelegate(QStyledItemDelegate):
                 and option.rect.contains(event.position().toPoint()) and index.flags() & Qt.ItemFlag.ItemIsUserCheckable):
             was_checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked.value
             value = Qt.CheckState.Unchecked if was_checked else Qt.CheckState.Checked
-            # Match the integer role written by QTreeWidgetItem.setCheckState and Qt's Space key handler.
+            # QTreeWidgetItem.setCheckState/Space 키와 같은 정수 역할을 저장한다.
+            # Enum 객체를 저장하면 paint가 읽는 정수와 달라 체크 표시가 어긋난다.
             return model.setData(index, value.value, Qt.ItemDataRole.CheckStateRole)
         return super().editorEvent(event, model, option, index)
+
+
+def qimage(rgb):
+    a = np.ascontiguousarray(rgb)
+    h, w, _ = a.shape
+    # NumPy 지역 버퍼가 사라져도 Qt가 픽셀을 소유하도록 반드시 복사한다.
+    return QImage(a.data, w, h, a.strides[0], QImage.Format.Format_RGB888).copy()
+
+
+def mask_image(mask, color):
+    a = np.zeros((*mask.shape, 4), dtype=np.uint8)
+    a[mask] = color
+    return QImage(a.data, a.shape[1], a.shape[0], a.strides[0], QImage.Format.Format_RGBA8888).copy()
+
+
+def checked_pixmap(image, width, height):
+    pixmap = QPixmap.fromImage(image)
+    if (image.isNull() or pixmap.isNull() or image.width() != width or image.height() != height
+            or pixmap.width() != width or pixmap.height() != height):
+        raise core.BoundaryError('PREVIEW_INVALID')
+    return pixmap
+
+
+class ImageView(QGraphicsView):
+    """scene의 1단위는 원본 1픽셀이다. 확대·DPI는 view 변환에만 적용한다.
+
+    반투명 예상 영역과 후보 테두리는 검토용이다. 복사할 RGB는 core.render가
+    별도로 만든다. 클릭은 mapToScene으로 원본 좌표에 되돌려 후보를 찾는다.
+    """
+    hit = Signal(list)
+    scale_changed = Signal(float)
+
+    def __init__(self):
+        super().__init__()
+        self.setScene(QGraphicsScene(self))
+        self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName('이미지: 휠 확대 축소, 드래그 이동, 클릭 후보 찾기')
+        self.paths = {}
+        self.items_by_id = {}
+        self.press_position = None
+        self.navigation_revision = 0
+        self.setBackgroundBrush(QColor('#dedede'))
+
+    def display(self, rgb, candidates=(), plan=None, reset=False):
+        pixmap = checked_pixmap(qimage(rgb), rgb.shape[1], rgb.shape[0])
+        transform = self.transform()
+        scroll_x, scroll_y = self.horizontalScrollBar().value(), self.verticalScrollBar().value()
+        self.scene().clear()
+        self.paths, self.items_by_id = {}, {}
+        self.scene().addPixmap(pixmap).setTransformationMode(Qt.TransformationMode.SmoothTransformation)
+        self.scene().setSceneRect(0, 0, rgb.shape[1], rgb.shape[0])
+        if plan:
+            self.scene().addPixmap(checked_pixmap(mask_image(plan.union, (20, 20, 20, 125)), rgb.shape[1], rgb.shape[0])).setZValue(1)
+            coarse = np.zeros(plan.union.shape, bool)
+            for s in plan.fallback_segments:
+                c = next(c for c in candidates if c['id'] == s['candidate_id'])
+                segment = c['segment_results'][s['segment_index']]
+                coarse |= core.api.support.raster(segment['coarse_polygons'], (rgb.shape[1], rgb.shape[0]))
+            self.scene().addPixmap(checked_pixmap(mask_image(coarse, (240, 140, 0, 115)), rgb.shape[1], rgb.shape[0])).setZValue(2)
+        for c in candidates:
+            path = QPainterPath()
+            # 검증된 원본 좌표만 표시한다. 문자 수 비율로 정밀 위치를 추정하지 않는다.
+            for s in c['segment_results']:
+                for polygon in s['coarse_polygons'] or s['detail_polygons']:
+                    poly = QPolygonF([QPointF(float(x), float(y)) for x, y in polygon])
+                    part = QPainterPath()
+                    part.addPolygon(poly)
+                    part.closeSubpath()
+                    path = path.united(part)
+            self.paths[c['id']] = path
+            pen = QPen(QColor('#007db6'), 1.5, Qt.PenStyle.DashLine)
+            pen.setCosmetic(True)
+            item = self.scene().addPath(path, pen)
+            item.setZValue(3)
+            self.items_by_id[c['id']] = item
+        if reset:
+            self.fit(initial=True)
+        else:
+            self.setTransform(transform)
+            self.horizontalScrollBar().setValue(scroll_x)
+            self.verticalScrollBar().setValue(scroll_y)
+            self.scale_changed.emit(self.transform().m11())
+
+    def fit(self, *, initial=False):
+        if not self.sceneRect().isEmpty():
+            if not initial:
+                self.navigation_revision += 1
+            self.fitInView(self.sceneRect(), Qt.AspectRatioMode.KeepAspectRatio)
+            if initial and self.transform().m11() > 1:
+                self.resetTransform()
+                self.centerOn(self.sceneRect().center())
+            self.scale_changed.emit(self.transform().m11())
+
+    def clear(self):
+        self.scene().clear()
+        self.paths, self.items_by_id = {}, {}
+
+    def zoom(self, factor):
+        target = self.transform().m11() * factor
+        if .08 <= target <= 12:
+            self.navigation_revision += 1
+            self.scale(factor, factor)
+            self.scale_changed.emit(self.transform().m11())
+
+    def wheelEvent(self, event):
+        self.zoom(1.2 if event.angleDelta().y() > 0 else 1 / 1.2)
+        event.accept()
+
+    def mousePressEvent(self, event):
+        self.press_position = event.position()
+        super().mousePressEvent(event)
+
+    def ids_at(self, point):
+        return [cid for cid, path in self.paths.items() if path.contains(point)]
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        if self.press_position is not None and (event.position() - self.press_position).manhattanLength() >= 4:
+            self.navigation_revision += 1
+        if self.press_position is not None and (event.position() - self.press_position).manhattanLength() < 4:
+            self.hit.emit(self.ids_at(self.mapToScene(event.position().toPoint())))
+
+    def locate(self, cid):
+        for key, item in self.items_by_id.items():
+            pen = QPen(QColor('#d000a0' if key == cid else '#007db6'), 3 if key == cid else 1.5,
+                       Qt.PenStyle.SolidLine if key == cid else Qt.PenStyle.DashLine)
+            pen.setCosmetic(True)
+            item.setPen(pen)
+        path = self.paths.get(cid)
+        if path and not path.isEmpty():
+            self.navigation_revision += 1
+            self.centerOn(path.boundingRect().center())
+
+
+def describe_flow_state(window):
+    """상태 값에서 표시 문구를 만든다. 화면 문구를 분석해 동작을 결정하지 않는다.
+
+    위쪽의 정리 실패/입력 차단/취소/분석 실패가 결과 표시보다 우선한다.
+    이 우선순위와 출력 허용 검사는 다르다. 복사는 Session에서 다시 검증한다.
+    """
+    s, p = window.session, window.session.plan
+    source_name = {'capture': '화면 캡처', 'file': 'PNG 파일', 'saved': '합성 저장본'}[window.input_kind]
+    source = window.input_basename if window.input_kind == 'file' and window.input_basename else source_name
+    if s.input is not None:
+        source += f' · {s.input.width} × {s.input.height} 픽셀'
+    mode = '마스킹 OFF · 원본' if not s.enabled else '개별 승인' if s.mode == 'individual' else '완전 자동'
+    metadata = source + ' · ' + mode
+    next_step = ('원본을 확인하고 직접 복사해요.' if not s.enabled else
+                 '체크한 결과를 확인한 뒤 직접 복사해요.' if s.mode == 'individual' else
+                 '정상 처리 후 이번 캡처를 한 번 복사해요.' if window.auto_capture_pending() else
+                 '가림 결과를 확인하고 직접 복사해요.')
+
+    def state(page, title, **values):
+        return FlowState(page=page, title=title, metadata=metadata, source=source, mode=mode,
+                         next_step=next_step, **values)
+
+    if window.closing:
+        return state('progress', '작업을 정리하고 있어요', heading='처리 종료와 임시 자료 정리를 확인하고 있어요',
+                     description='정리가 끝나면 창이 닫혀요.', tone='working')
+    blocked = s.input_blocked or window.fresh.blocked or window.fresh.cleanup_error
+    if window.fresh.blocked or window.fresh.cleanup_error:
+        return state('recovery', '작업 정리를 확인하지 못했어요', heading='앱을 다시 시작해 주세요',
+                     description='현재 작업의 종료나 임시 자료 정리를 확인하지 못해 복사를 잠갔어요.',
+                     detail_title='다음 단계', detail_text='앱을 종료한 뒤 다시 실행해 정리 상태를 확인해 주세요.', tone='error')
+    if blocked or (s.enabled and s.presentation_error):
+        return state('recovery', '이미지를 준비하지 못했어요', heading='입력을 다시 열어 주세요',
+                     description=PNG_INPUT_ERRORS.get(window.last_error, '현재 입력의 표시나 검증을 마치지 못해 복사를 잠갔어요.'),
+                     detail_title='다음 단계', detail_text='영역을 다시 잡거나 PNG 파일을 새로 열어 주세요.', tone='error')
+    if window.cancel_waiting:
+        return state('progress', '분석을 취소하고 있어요', heading='현재 작업의 종료를 확인하고 있어요',
+                     description='종료 후 같은 입력을 재시도하거나 새 입력을 열 수 있어요.', tone='working')
+    if s.enabled and s.analysis_state == 'cancelled':
+        return state('recovery', '분석이 취소됐어요', heading='아직 가림 결과를 복사하지 않았어요',
+                     description='같은 입력을 다시 분석하거나 다른 영역과 파일을 선택해 주세요.',
+                     detail_title='현재 입력', detail_text='취소된 분석 결과는 현재 출력에 사용하지 않아요.', tone='neutral')
+    if s.enabled and (s.analysis_state == 'failed' or (s.doc is not None and core.upstream_issues(s.doc.analysis))):
+        action = ('같은 입력 재시도를 누르거나 새 입력을 열어 주세요.' if window.retry_button.isEnabled()
+                  else '영역을 다시 잡거나 PNG 파일을 새로 열어 주세요.')
+        return state('recovery', '캡처 분석 실패' if window.input_kind == 'capture' else '이미지 분석 실패',
+                     heading='가림 결과를 준비하지 못했어요', description=action,
+                     detail_title='분석이 완료되지 않았어요',
+                     detail_text=PNG_INPUT_ERRORS.get(window.last_error, '처리를 마치지 못해 현재 입력의 복사를 잠갔어요.'), tone='error')
+
+    ready = s.result is not None and s.result_token == s.output_token() and s.current(s.result_token)
+    busy = (window.busy_render or window.preparing or window.plan_pending is not None
+            or window.fresh.active or window.load_pending == s.generation
+            or s.analysis_state == 'running')
+    individual = s.enabled and s.mode == 'individual' and s.doc is not None
+    unresolved = p.unresolved if p is not None else []
+    broad = p.fallback_segments if p is not None else []
+    broad_approved = bool(broad and s.fallback_confirmed == p.token)
+    needs_review = bool(p is not None and (
+        unresolved and s.incomplete_confirmed != p.token
+        or broad and not broad_approved))
+    # 개별 승인에서는 체크/계획/렌더 갱신 중에도 같은 검토 화면을 유지한다.
+    # 경고가 있어도 사용자가 원본의 문제 구간을 볼 수 있어야 한다.
+    result_page = ready or individual or needs_review or bool(unresolved)
+    if not result_page:
+        if not busy and s.input is None and s.doc is None:
+            return state('recovery', '입력이 필요해요', heading='캡처하거나 PNG 파일을 열어 주세요',
+                         description='새 입력을 확인한 뒤 분석과 미리보기를 준비해요.', tone='neutral')
+        stage_text = {
+            'startup': '분석 작업을 시작하고 있어요.', 'prepare': '입력 이미지와 처리 환경을 확인하고 있어요.',
+            'ocr': '글자와 위치를 확인하고 있어요.', 'ocr_ner_prepare': '글자를 읽고 이름 탐지를 준비하고 있어요.',
+            'ner_prepare': '이름 탐지를 준비하고 있어요.', 'ner': '이름과 연락처 후보를 찾고 있어요.',
+            'detail': '후보가 있는 글자 위치를 확인하고 있어요.', 'postprocess': '후보와 원본 위치를 연결하고 있어요.',
+            'complete': '분석 작업 종료를 확인하고 있어요.', 'adoption': '현재 입력과 결과를 다시 검증하고 있어요.',
+        }.get(window.analysis_stage, '현재 입력과 결과를 확인하고 있어요.')
+        heading = ('원본 이미지를 확인하고 있어요' if not s.enabled else
+                   '최종 가림 이미지를 준비하고 있어요' if p is not None else '글자와 위치를 확인하고 있어요')
+        title = ('이번 캡처 분석 중' if window.input_kind == 'capture' else
+                 '파일 분석 중' if window.input_kind == 'file' else '저장본 확인 중')
+        if not s.enabled:
+            title = '이번 캡처 확인 중' if window.input_kind == 'capture' else '원본 확인 중'
+        if broad_approved:
+            stage_text = '승인한 넓은 대체 영역을 포함해 최종 이미지를 준비하고 있어요.'
+        return state('progress', title, heading=heading, description=stage_text, tone='working')
+
+    total = len(s.doc.candidates) if s.doc is not None else None
+    selected = len(s.selected)
+    names = TYPE_NAMES
+    candidates = {c['id']: c for c in s.doc.candidates} if s.doc else {}
+
+    def segments_text(rows):
+        return '\n'.join(names.get(candidates.get(row['candidate_id'], {}).get('type'), '후보')
+                         + ' · ' + row['segment']['text'] for row in rows)
+
+    detail_failure = False
+    if s.enabled and s.doc is not None:
+        effective = s.doc.blobs.get('detail_geometry', {} if s.doc.analysis.get('arm') == 'fresh_improved'
+                                    else s.doc.blobs.get('detail', {}))
+        refined = s.doc.blobs.get('refined', {})
+        detail_failure = (s.doc.analysis['statuses']['stages'].get('detail') != 'ok'
+                          or effective.get('status') != 'ok'
+                          or refined.get('source_status') != 'ok' or refined.get('detail_status') != 'ok')
+    normal_zero = bool(s.enabled and s.doc is not None and total == 0 and p is not None
+                       and not s.selected and not p.union.any() and not unresolved and not detail_failure
+                       and s.doc.analysis['statuses'].get('status') == 'ok'
+                       and s.doc.analysis['statuses'].get('state') in {'normal_no_text', 'normal_zero_candidates'})
+    masked = window.has_applied_mask()
+    tone = 'neutral'
+    title = '가림 검토' if individual else '가림 결과'
+    heading = '가릴 항목' if individual else f'후보 {selected}개를 가렸어요'
+    description = (f'후보 {total}개 · {selected}개 선택' if individual else
+                   '남아 있는 글자를 확인하고 공유해 주세요.')
+    counts = {kind: sum(c['type'] == kind and c['id'] in s.selected for c in candidates.values()) for kind in names}
+    type_counts = ' · '.join(f'{names[kind]} {count}개' for kind, count in counts.items() if count)
+    detail_title, detail_text = ('선택한 후보', type_counts) if not individual and type_counts else ('', '')
+    if unresolved:
+        title = ('불완전한 가림 결과' if ready or s.incomplete_confirmed == p.token else '가리지 못한 구간'
+                 if window.unresolved_review_token == p.token else '가림 결과 검토 필요')
+        tone = 'warning'
+        detail_title, detail_text = '가리지 못한 구간', segments_text(unresolved)
+        if individual:
+            detail_text += '\n아래 구간은 현재 결과에 남아요. 내용을 확인한 뒤 계속해 주세요.'
+        else:
+            heading = f'후보 {total}개 · {selected}개 선택'
+            description = '선택한 후보 중 가리지 못한 구간이 있어요.'
+            detail_text = ('선택한 후보: ' + type_counts + '\n' if type_counts else '') + detail_text
+    elif broad:
+        title = '넓은 영역을 포함한 가림 결과' if broad_approved else '가림 결과 검토 필요'
+        tone = 'warning'
+        detail_title = '넓은 대체 영역 승인됨' if broad_approved else '넓은 대체 영역 확인 필요'
+        detail_text = segments_text(broad) + '\n주변 글자도 함께 가려질 수 있어요.'
+        if not individual and type_counts:
+            detail_text = '선택한 후보: ' + type_counts + '\n' + detail_text
+        if not broad_approved and not individual:
+            heading = f'후보 {total}개 · {selected}개 선택'
+    elif not s.enabled:
+        title, heading = '원본 미리보기', '가림 없이 복사돼요'
+        description = '마스킹을 끈 원본이에요. 복사 전에 내용을 확인해 주세요.'
+        detail_title, detail_text = '가림 없음', '검증한 원본 RGB를 그대로 복사해요.'
+    elif normal_zero:
+        title = '가림 검토' if individual else '이번 캡처 원본' if window.input_kind == 'capture' else '원본 미리보기'
+        if not individual:
+            heading = '탐지된 후보가 없어요'
+            description = '분석에서 후보를 찾지 못했어요. 공유 전 남아 있는 내용을 확인해 주세요.'
+        detail_title, detail_text = '후보 0개', '가림이 없는 원본 이미지예요.'
+    elif total is not None and total > 0 and selected == 0:
+        title = '가림 검토' if individual else '원본 미리보기'
+        if not individual:
+            heading, description = '선택한 가림 항목이 없어요', '원본 내용이 그대로 복사돼요.'
+        detail_title, detail_text = '가림 없음', '모든 후보의 체크를 해제해 원본 내용이 그대로 복사돼요.'
+    elif detail_failure or (ready and not masked):
+        title, tone = '가림 결과 검토 필요', 'warning'
+        detail_title, detail_text = '위치 확인이 완료되지 않았어요', '현재 결과의 남은 글자를 확인한 뒤 직접 복사해 주세요.'
+        if not individual:
+            heading, description = f'후보 {total}개 · {selected}개 선택', '가림이 적용되지 않았거나 위치 확인이 완료되지 않은 결과예요.'
+
+    applied_count = sum(bool(p.masks.get(cid) is not None and p.masks[cid].any())
+                        and not any(row['candidate_id'] == cid and row['state'] != 'applied' for row in p.segments)
+                        for cid in s.selected) if p is not None else 0
+    footer_title = ('불완전한 미리보기 · 아직 복사 안 됨' if unresolved else
+                    f'{applied_count}개 가림 · 아직 복사 안 됨' if masked else '가림 없음 · 아직 복사 안 됨')
+    footer_text = '현재 결과를 확인한 뒤 복사 버튼을 눌러 주세요.'
+    if not ready:
+        if needs_review:
+            footer_title = '확인이 필요해요 · 아직 복사 안 됨'
+            footer_text = window.prepare_button.text() + ' 버튼에서 구간을 확인한 뒤 미리보기를 준비해 주세요.'
+        else:
+            tone = 'working'
+            footer_title = '미리보기 갱신 중 · 복사 잠김'
+            footer_text = '최신 선택의 실제 이미지가 준비되면 복사할 수 있어요.'
+    elif window.publication_state == 'publishing':
+        tone = 'working'
+        footer_title, footer_text = '클립보드 게시·확인 중', '검증을 마친 뒤 복사 완료를 표시해요.'
+    elif window.receipt is not None:
+        footer_title = ('불완전한 가림 결과 복사됨' if unresolved else
+                        '원본 복사됨 · 가림 없음' if not s.enabled or selected == 0 and not normal_zero else
+                        '후보 0개 · 이번 캡처 원본 복사됨' if normal_zero and window.input_kind == 'capture' else
+                        '후보 0개 · 원본 복사됨' if normal_zero else '가린 이미지 복사됨')
+        footer_text = 'Ctrl+V로 붙여넣으세요. 공유 전 남은 글자를 확인해 주세요.'
+        if not (unresolved or broad or detail_failure):
+            tone = 'success'
+    elif window.publication_state == 'superseded':
+        title, detail_title = '자동 복사 중지', '다른 복사물 보존'
+        detail_text = '대기 중 다른 내용을 복사해 자동 게시를 중지했어요.'
+        tone, footer_title = 'warning', '다른 내용을 복사하여 자동 복사 중지됨'
+        footer_text = '다른 클립보드 내용은 유지했어요. 현재 이미지가 필요하면 복사 버튼을 눌러 주세요.'
+    elif window.publication_state in {'failed', 'unavailable'}:
+        tone, footer_title = 'warning', '복사 완료를 확인하지 못했어요'
+        footer_text = '이 이미지 복사를 다시 누른 뒤 붙여넣어 주세요.'
+    elif window.publication_state == 'changed':
+        tone, footer_title = 'warning', '클립보드 확인이 해제됐어요'
+        footer_text = '클립보드가 변경됐거나 확인할 수 없어요. 이 이미지 복사를 다시 눌러 주세요.'
+    if unresolved and ready:
+        footer_text = '가리지 못한 글자가 현재 이미지에 남아 있어요. ' + footer_text
+    return state('result', title, heading=heading, description=description,
+                 detail_title=detail_title, detail_text=detail_text, footer_title=footer_title,
+                 footer_text=footer_text, tone=tone, individual=individual)
 
 
 class FlowView:
@@ -201,8 +552,7 @@ class FlowView:
         self.tools.setSpacing(6)
         header.addLayout(self.tools)
         self.settings_button = self.make_settings()
-        # The two original controls now live in a popup and a separate dialog.
-        # Keep their mnemonics active while focus is inside the main review page.
+        # 팝업/별도 상세창으로 옮긴 설정도 주 검토 화면에서 단축키로 조작할 수 있다.
         for key, control in (('Alt+S', w.masking_on), ('Alt+F', w.fallback)):
             shortcut = QShortcut(QKeySequence(key), self.root)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -469,9 +819,8 @@ class FlowView:
             set_text(self.side_detail_text, state.detail_text)
             self.footer_title.setText(state.footer_title)
             set_text(self.footer_text, state.footer_text)
-            # A render can change the action caption before Qt lays out the
-            # previous (shorter) "preparing" button. Reserve its full label
-            # and the primary button's padding immediately.
+            # Qt가 이전의 짧은 '준비 중' 문구로 배치한 직후 렌더가 끝날 수 있다.
+            # 새 문구 전체와 버튼 여백을 즉시 확보해 복사 글자가 잘리지 않게 한다.
             for button in (w.prepare_button, w.copy_button):
                 if not button.isHidden():
                     button.ensurePolished()

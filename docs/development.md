@@ -45,13 +45,3 @@ Windows 경계 시험은 원 평가본과 3차의 고정 Git 커밋을 읽습니
 ## 이전 인계본
 
 PR #5의 `src/gui`와 공개 시험 141개는 당시 팀 인계본입니다. 최종 플랫폼 통합에서는 원 리팩터링본의 시험과 플랫폼 시험으로 교체했습니다. 이전 코드는 Git 이력에 남아 있으며 과거 QA 결과를 현재의 결과로 합산하지 않습니다.
-
-## 문서 산출물
-
-보고서의 원문은 `docs/project-report.md`, `open-source.md`, `architecture.md`, `evaluation.md`, `collaboration.md`입니다. 공개 PDF 생성에는 ReportLab과 사용 권한이 있는 로컬 한국어 TrueType 글꼴이 필요합니다. Windows에서 확인한 명령은 다음과 같습니다.
-
-```powershell
-python -B scripts/build_report.py --font C:/Windows/Fonts/malgun.ttf --bold-font C:/Windows/Fonts/malgunbd.ttf --output docs/deliverables/final-report.pdf
-```
-
-학번 포함 제출본을 만들 때는 공개 저장소 밖의 JSON 배열 `[{"student_id":"...","name":"..."}]`을 `--identity-file`로 전달하고 출력을 `submission-private/`에 둡니다. 글꼴 파일·학번 입력 파일은 커밋하지 않습니다. 보고서 생성은 앱 실행에 필요한 단계가 아닙니다. 발표자료는 [PPTX 원본](deliverables/final-presentation.pptx)을 편집할 수 있습니다.

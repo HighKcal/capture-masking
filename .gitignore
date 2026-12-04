@@ -50,5 +50,14 @@ results/
 /AGENTS.md
 /.local/
 /submission-private/
+# Course submission files and their generation tools stay local.
+/docs/deliverables/
+/docs/project-report.md
+/docs/presentation.md
+/docs/demo.md
+/docs/submission-checklist.md
+/docs/qa/deliverables.json
+/scripts/build_report.py
+/scripts/record_demo.py
 !/assets/linux/examples/synthetic.png
 !/docs/images/*.png

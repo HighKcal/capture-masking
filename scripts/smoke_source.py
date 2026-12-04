@@ -6,7 +6,6 @@ it does not capture a screen or write to the clipboard.
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import sys
 import time

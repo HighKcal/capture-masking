@@ -6,7 +6,6 @@ launcher; Microsoft CRT must already be installed. Linux uses the portable
 Python in the DEB and relocates only generated interpreter configuration.
 """
 import argparse
-import ctypes
 import hashlib
 import json
 import os

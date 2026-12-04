@@ -28,11 +28,20 @@ class SourceLayout(unittest.TestCase):
 
     def test_linux_matches_tested_source_and_external_asset_manifest(self):
         mapping, data = assemble.verified_files('linux')
-        expected = json.loads((ROOT / 'docs/history/linux/source-manifest.json').read_text(encoding='utf-8'))['files']
+        original = ROOT / 'docs/history/linux/source-manifest.json'
+        self.assertEqual(hashlib.sha256(original.read_bytes()).hexdigest(), mapping['repository_manifest_sha256'])
+        expected = json.loads(original.read_text(encoding='utf-8'))['files']
         actual = {name.as_posix(): {'bytes': len(value), 'sha256': hashlib.sha256(value).hexdigest()}
                   for name, value in data.items()}
         self.assertFalse(set(actual) & set(mapping['external_files']))
         actual.update(mapping['external_files'])
+        # Explicit, reviewed code changes retain the original manifest and external pins.
+        for name, change in mapping.get('post_import_changes', {}).items():
+            self.assertIn(name, mapping['files'])
+            self.assertNotIn(name, mapping['external_files'])
+            self.assertEqual(expected[name], change['before'])
+            self.assertNotEqual(change['before'], change['after'])
+            expected[name] = change['after']
         self.assertEqual(actual, expected)
 
     def test_both_exports_restore_canonical_paths_and_bytes(self):

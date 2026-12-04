@@ -1,0 +1,92 @@
+{
+  "A": {
+    "architecture": [
+      "RobertaForTokenClassification"
+    ],
+    "files": [
+      {
+        "name": "README.md",
+        "sha256": "70bc716fe98f9b3025387be048d0be46cb99a7cfea3506afedd3fc9d44c3e040",
+        "size": 8410
+      },
+      {
+        "name": "config.json",
+        "sha256": "6643a877c1462699bbbf176a4826a0a056add0b4cd614f16a3b49ed47371e892",
+        "size": 2765
+      },
+      {
+        "name": "tokenizer.json",
+        "sha256": "372ce7b5703114c4d989008ce3b2e207f6fee6f3f1c1f07144ed646686d1a665",
+        "size": 752252
+      },
+      {
+        "name": "tokenizer_config.json",
+        "sha256": "8b5dfbc516df7c4fc4c43cab0d29bd57e76856ce22f38ac26bb1fa3db158cd25",
+        "size": 1284
+      },
+      {
+        "name": "special_tokens_map.json",
+        "sha256": "63cd5b53789b3b5ae2c3d7aa377bcba1557ff0b41dc69ce07b94350ea32291c2",
+        "size": 971
+      },
+      {
+        "name": "vocab.txt",
+        "sha256": "1ad4978b5dbe269dcc402a3c6eb71ceab21d712bca3b7d3b9994845e54cdcb39",
+        "size": 248477
+      },
+      {
+        "name": "model.safetensors",
+        "sha256": "ca27622d097f3101f00ddee725959bdb49a68303c76c58ae579461bb54a20f35",
+        "size": 440260132
+      }
+    ],
+    "id2label": {
+      "0": "O",
+      "1": "B-RRN",
+      "10": "I-PERSON_NAME",
+      "11": "B-PHONE_NUM",
+      "12": "I-PHONE_NUM",
+      "13": "B-EMAIL",
+      "14": "I-EMAIL",
+      "15": "B-ADDRESS",
+      "16": "I-ADDRESS",
+      "17": "B-ACCOUNT_NUM",
+      "18": "I-ACCOUNT_NUM",
+      "19": "B-CARD_NUM",
+      "2": "I-RRN",
+      "20": "I-CARD_NUM",
+      "21": "B-BIZ_REG_NUM",
+      "22": "I-BIZ_REG_NUM",
+      "23": "B-USER_ID",
+      "24": "I-USER_ID",
+      "25": "B-URL_PERSONAL",
+      "26": "I-URL_PERSONAL",
+      "27": "B-PLATE_NUM",
+      "28": "I-PLATE_NUM",
+      "29": "B-IP_ADDRESS",
+      "3": "B-FOREIGNER_REG_NUM",
+      "30": "I-IP_ADDRESS",
+      "31": "B-DOB",
+      "32": "I-DOB",
+      "33": "B-AGE",
+      "34": "I-AGE",
+      "35": "B-AFFILIATION",
+      "36": "I-AFFILIATION",
+      "37": "B-POSITION",
+      "38": "I-POSITION",
+      "39": "B-SENSITIVE_ATTR",
+      "4": "I-FOREIGNER_REG_NUM",
+      "40": "I-SENSITIVE_ATTR",
+      "5": "B-PASSPORT_NUM",
+      "6": "I-PASSPORT_NUM",
+      "7": "B-DRIVER_LICENSE_NUM",
+      "8": "I-DRIVER_LICENSE_NUM",
+      "9": "B-PERSON_NAME"
+    },
+    "manifest_sha256": "08b46c2509120598baa2a9abccd0edc0b99fc9cfb27eae7a1fe7f420a863d80d",
+    "model_id": "seongyeon1/ko-pii-ner-roberta-base",
+    "model_type": "roberta",
+    "path": "models/name",
+    "revision": "95a3af685dccf4bb3f7fff6fc81146fed71500bb"
+  }
+}

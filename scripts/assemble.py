@@ -1,0 +1,80 @@
+"""Restore a verified platform source tree from the repository layout.
+
+This copies source/configuration only. Model weights and interpreter binaries are
+distributed separately in the platform release. It does not update any pins.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath, PureWindowsPath
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def relative(value):
+    path = PurePosixPath(value)
+    if (not value or path.is_absolute() or path.as_posix() != value
+            or '\\' in value or ':' in value or '..' in path.parts
+            or PureWindowsPath(value).is_absolute()):
+        raise ValueError(f'Invalid relative path: {value!r}')
+    return path
+
+
+def verified_files(platform):
+    manifest = json.loads((ROOT / 'packaging' / platform / 'source-map.json').read_text(encoding='utf-8'))
+    if manifest['platform'] != platform or manifest['schema'] != 'garim-source-layout-v1':
+        raise ValueError('Source map platform/schema differs')
+    files = {}
+    names = set()
+    for name, spec in manifest['files'].items():
+        target = relative(name)
+        if name.casefold() in names:
+            raise ValueError('Case-colliding destination')
+        names.add(name.casefold())
+        source = ROOT / relative(spec['repository_path'])
+        if source.is_symlink() or not source.resolve().is_relative_to(ROOT):
+            raise ValueError('Source escapes repository')
+        data = source.read_bytes()
+        if len(data) != spec['bytes'] or hashlib.sha256(data).hexdigest() != spec['sha256']:
+            raise ValueError(f'Source differs from map: {spec["repository_path"]}')
+        files[target] = data
+    return manifest, files
+
+
+def assemble(platform, output):
+    manifest, files = verified_files(platform)
+    output = output.absolute()
+    if output.exists():
+        raise FileExistsError('Choose a new output directory; existing trees are preserved')
+    for parent in output.parents:
+        if parent.is_symlink() or getattr(parent, 'is_junction', lambda: False)():
+            raise ValueError('Output has a redirected parent')
+    output.mkdir(parents=True)
+    for name, data in files.items():
+        path = output / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as stream:
+            stream.write(data)
+    return {'platform': platform, 'version': manifest['version'], 'files': len(files),
+            'output': str(output), 'scope': 'source only; runtime and model assets are separate'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--platform', choices=('windows', 'linux'), required=True)
+    parser.add_argument('--check', action='store_true')
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    if args.check:
+        manifest, files = verified_files(args.platform)
+        result = {'platform': args.platform, 'version': manifest['version'],
+                  'verified_files': len(files), 'status': 'PASS'}
+    else:
+        if args.output is None:
+            parser.error('--output is required unless --check is used')
+        result = assemble(args.platform, args.output)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

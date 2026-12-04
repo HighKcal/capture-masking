@@ -57,8 +57,6 @@ def main():
                   'image_size': list(Image.open(image).size), 'masked_pixels_changed': True,
                   'seconds': round(time.monotonic() - started, 3),
                   'scope': 'Real GUI/OCR/NER with public PNG; no screen capture or clipboard test'}
-        (args.output / 'result.json').write_text(json.dumps(report, indent=2) + '\n', 'utf-8')
-        print(json.dumps(report), flush=True)
     finally:
         window.close()
         deadline = time.monotonic() + 20
@@ -68,6 +66,10 @@ def main():
         assert window.fresh.finished.is_set(), 'Worker shutdown timeout'
         assert window.fresh.cleanup_error is None, window.fresh.cleanup_error
         app.processEvents()
+    # A result is PASS only after normal worker shutdown has also succeeded.
+    report['worker_shutdown'] = 'PASS'
+    (args.output / 'result.json').write_text(json.dumps(report, indent=2) + '\n', 'utf-8')
+    print(json.dumps(report), flush=True)
 
 
 if __name__ == '__main__':

@@ -50,7 +50,8 @@ class RecordSourceChange(unittest.TestCase):
     def test_records_two_edits_without_changing_original_or_model_pin(self):
         for platform in ('windows', 'linux'):
             with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
+                # Match assemble.ROOT: resolve Windows TEMP short-name aliases.
+                root = Path(tmp).resolve()
                 target, history = fixture(root, platform)
                 original = history.read_bytes()
                 selected = f'src/{platform}/gui/core.py'
@@ -68,7 +69,7 @@ class RecordSourceChange(unittest.TestCase):
 
     def test_unselected_change_rejects_entire_update(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             target, _ = fixture(root, 'linux')
             original_map = target.read_bytes()
             (root / 'src/linux/gui/core.py').write_bytes(b'edit')
@@ -79,7 +80,7 @@ class RecordSourceChange(unittest.TestCase):
 
     def test_model_repin_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             target, _ = fixture(root, 'linux')
             mapping = json.loads(target.read_text('utf-8'))
             mapping['external_files']['model.onnx'] = spec(b'other model')

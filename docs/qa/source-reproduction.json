@@ -158,7 +158,20 @@
         "external_pins_unchanged": true,
         "assembled_source_matches_edit": true
       },
-      "source_edit_scope": "A harmless core.py comment was explicitly recorded, all repository tests passed, and the changed bytes were assembled with unchanged external pins. Test-only source/map edits were restored; product code is unchanged."
+      "source_edit_scope": "A harmless core.py comment was explicitly recorded and assembled, with unchanged original/model/font pins. Runtime from the newly prepared public release was attached; --runtime-only relocated/verified it, run.py --check passed, and the edited source completed actual GUI/model smoke. Test-only checkout edits were restored.",
+      "modified_source_smoke": {
+        "status": "PASS",
+        "platform": "win32",
+        "candidate_count": 5,
+        "image_size": [
+          1280,
+          720
+        ],
+        "masked_pixels_changed": true,
+        "seconds": 19.796,
+        "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+        "worker_shutdown": "PASS"
+      }
     },
     "linux": {
       "environment": {
@@ -297,7 +310,20 @@
         "external_pins_unchanged": true,
         "assembled_source_matches_edit": true
       },
-      "source_edit_scope": "A harmless core.py comment was explicitly recorded, all repository tests passed, and the changed bytes were assembled with unchanged external pins. Test-only source/map edits were restored; product code is unchanged."
+      "source_edit_scope": "A harmless core.py comment was explicitly recorded and assembled, with unchanged original/model/font pins. Runtime from the newly prepared public release was attached; --runtime-only relocated/verified it, run.py --check passed, and the edited source completed actual GUI/model smoke. Test-only checkout edits were restored.",
+      "modified_source_smoke": {
+        "status": "PASS",
+        "platform": "linux",
+        "candidate_count": 5,
+        "image_size": [
+          1280,
+          720
+        ],
+        "masked_pixels_changed": true,
+        "seconds": 10.991,
+        "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+        "worker_shutdown": "PASS"
+      }
     }
   },
   "repository_tests": {
@@ -330,7 +356,9 @@
     "Windows source start.py does not run the EXE prerequisite installer; setup now checks the same CRT floor/aliases and fetches the same SHA-pinned OpenMP byte ranges.",
     "Linux origin_manifest_sha256 describes the original full record. Its public metadata-reduced manifest is now independently pinned; all 183 file records and the old hash were retained.",
     "The first Linux entrypoint harness used synthetic Alt-F4 and timed out. A title-targeted ICCCM WM_DELETE_WINDOW close completed normally; application code was unchanged.",
-    "Smoke PASS is now written only after worker shutdown succeeds."
+    "Smoke PASS is now written only after worker shutdown succeeds.",
+    "Initial Windows CI failed in the temporary fixture: an 8.3 TEMP path alias was compared to a resolved source path. Reproduced locally; fixture now resolves ROOT exactly as production does, retaining the containment check. All 13 tests passed on bundled Python 3.12.10 with the short-name TEMP path.",
+    "Bundled Windows embedded Python omits the script directory from sys.path. The repository test runner now explicitly adds its own scripts directory before importing assemble."
   ],
   "not_verified_here": [
     "Fresh OS installation, Git/Python installer flow, Windows CRT UAC installation/reboot.",
@@ -344,5 +372,24 @@
     "asset": "LICENSE.txt",
     "bytes": 1085,
     "note": "Actual public release redirect and hash verification tested. Large archives used the separately downloaded --archive path."
+  },
+  "followup_verification": {
+    "base_commit": "dff894b178d7e4eb3f83cf2e975de925af6b6e44",
+    "changes_under_test": {
+      "scripts/test.py": "d8e9c3a7f5e5a2a73626871d073d3592b7f2e924ddf44e99295ed2e1b82aced4",
+      "tests/repository/test_record_source_change.py": "942a4af1753a4a9adc4c5a61d8e446a606cd059525e74825dd708ad7e18c6919"
+    },
+    "windows_repository_tests": {
+      "python": "3.12.10 public embedded GUI interpreter",
+      "temporary_root": "Windows 8.3 alias resolving to the canonical work folder",
+      "passed": 13,
+      "failed": 0
+    },
+    "windows_boundaries": {
+      "command": ".local/windows/runtime/gui/python.exe -B -X utf8 scripts/test.py --suite windows-boundaries --assets-from .local/windows --work <new-folder>",
+      "status": "PASS",
+      "groups": 15,
+      "scope": "Qt/controller/model/publication boundary doubles and actual model-file hashes, not actual OS capture/clipboard or inference"
+    }
   }
 }

@@ -242,7 +242,7 @@ Linux의 기존 `setup_linux.py`는 requirements로 환경을 새로 설치하�
 | 명령 | 범위 |
 |---|---|
 | `python -B scripts/test.py` | 현재 13개 저장소 검사: 원 manifest/후속 변경 대응·조립 바이트·경로·구문·아카이브 검증·모델 핀 유지 |
-| `python -B scripts/test.py --suite windows-boundaries --assets-from .local/windows` | A1·R1~R4·B2 경계. GUI 의존성과 실제 모델 파일 해시 필요. 추론·OS 캡처·클립보드는 대역 |
+| `.local/windows/runtime/gui/python.exe -B scripts/test.py --suite windows-boundaries --assets-from .local/windows` | A1·R1~R4·B2 경계. GUI 의존성과 실제 모델 파일 해시 필요. 추론·OS 캡처·클립보드는 대역 |
 | `python3.12 -B scripts/test.py --suite linux-lifecycle` | 실제 프로세스 그룹 취소·부모 종료·세션 회수·symlink/hardlink 거부 |
 
 Windows 경계 시험은 GUI 패키지가 있는 `.local/windows/runtime/gui/python.exe`로 실행합니다. 과거 평가본·round3의 고정 Git 커밋을 읽으므로 얕은 클론에서는 `git fetch --unshallow`로 이력을 보충해야 합니다. `--work <새 폴더>`로 결과를 보존할 수 있습니다.

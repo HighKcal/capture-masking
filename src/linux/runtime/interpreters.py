@@ -1,12 +1,15 @@
 """Interpreter paths written by setup_linux.py; preserve the venv symlink itself."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = _APP_ROOT
 
 
 def python_for(role):
-    config = ROOT / 'runtime/linux-paths.json'
+    config = _APP_ROOT / 'runtime/linux-paths.json'
     if not config.is_file():
         raise RuntimeError('Run python3 setup_linux.py before starting the application')
     paths = json.loads(config.read_text(encoding='utf-8'))

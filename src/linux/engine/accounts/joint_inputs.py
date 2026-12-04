@@ -1,5 +1,6 @@
 """Admit local images and bind previous evidence before using OCR/NER/detail."""
 
+
 from contextlib import contextmanager
 import hashlib
 import json
@@ -11,11 +12,11 @@ import tempfile
 import time
 import uuid
 
-from account2_output import (ACCOUNT01, ANALYSIS_FILES, CONFIRMATION, MANIFEST, RECALL, SHARED, api,
+from linux.engine.accounts.joint_output import (ACCOUNT01, ANALYSIS_FILES, CONFIRMATION, MANIFEST, RECALL, SHARED, api,
                              confined, digest, failure, load, read, sha)
 
 
-legacy = load('_account01_inputs', ACCOUNT01 / 'runtime/inputs.py')
+legacy = load('_account01_inputs', ACCOUNT01 / 'inputs.py')
 OCR_CONFIGURATION = legacy.OCR_CONFIGURATION
 PRIOR_METHOD = 'fe0bf123287d5ae33c419ef88d1a6647e9f34ff744cd8c32f3643077b7b9ad7e'
 PRIOR_FINAL = '43ec790e45476af3890d5cbbccfd55d999a0e9c2c8e4d20fdc23e89e20bba3ae'
@@ -224,7 +225,7 @@ def prepare_fresh(specs, target, from_manifest):
         return items, run_id, timing
     stage, start = 'OCR_preparation', time.perf_counter()
     try:
-        from adapters.rapid import Adapter
+        from linux.engine.ocr.rapid import Adapter
         adapter = Adapter(api.support.ASSETS)
         if adapter.metadata != read(OCR_CONFIGURATION)['metadata']:
             raise ValueError('OCR settings differ from the pinned configuration')

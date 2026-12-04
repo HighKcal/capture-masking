@@ -6,60 +6,63 @@ METHOD_SHA/개별 알고리즘 SHA는 승인한 작업 소스의 고정 핀이�
 complete/release/ACK 순서를 양 끝에서 검증한다. 해시 갱신은 검사 해제가 아니다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 import hashlib
 from pathlib import Path
 import re
 import stat
 
-from fresh_protocol import (rc1_frozen_files, rc1_ocr_metadata,
+from linux.runtime.request_protocol import (rc1_frozen_files, rc1_ocr_metadata,
     MAX_EVENT_BYTES, MAX_RESULT_BYTES, MAX_TEXT, MAX_UNITS, ProtocolError,
     atomic_json, digest, hex_value, parse_json, read_bound_json, read_json, sha, validate_request,
 )
 
 
-HERE = Path(__file__).resolve().parent
-EXPERIMENTS = HERE.parent
-METHOD = EXPERIMENTS / 'account-field-link-v1/METHOD_FREEZE.json'
-METHOD_SHA = '15ce1dbc3b2c8eba82eeb5882aad0e6417b11752c6ecd6a70a6749ad0ec3b29b'
-ACCOUNT_JOINT_SOURCE = EXPERIMENTS / 'account2-block-fix-v0/account_joint.py'
-ACCOUNT_JOINT_SHA = '013adc295d3deea37bd41d30129cba46afdd95c4d56fbb7e2718d8f0b0fea0ba'
+HERE = _APP_ROOT / 'src/linux'
+EXPERIMENTS = _APP_ROOT / 'src/linux'
+METHOD = _APP_ROOT / 'config/linux/account-field-link-v1/METHOD_FREEZE.json'
+METHOD_SHA = 'be14ffbbc4b444efd69d1ad87cfa843f4e14bd012bb52fbcb965822c1605df1a'
+ACCOUNT_JOINT_SOURCE = _APP_ROOT / 'src/linux/engine/accounts/linking.py'
+ACCOUNT_JOINT_SHA = '4ea75ed1e98dbf88ed07576dff48dd710277a1920f727fb7f8f4d74903c0e14f'
 ACCOUNT_JOINT_VERSION = 'account-field-joint-v1.0.1'
-NAME_ACCOUNT_SOURCE = EXPERIMENTS / 'name-account-recall-v0/improvement.py'
+NAME_ACCOUNT_SOURCE = _APP_ROOT / 'src/linux/engine/detection/name_accounts.py'
 NAME_ACCOUNT_SHA = 'aa84b7d5ee0ae90eff4b737e9ab8bac50c762790a96c8967e82fed8d8d6f2460'
 NAME_ACCOUNT_VERSION = 'name-account-recall-v0.1.2'
 NAME_ACCOUNT_FEATURES = ('mention', 'account_boundary', 'account_context')
-EMAIL_TAIL_SOURCE = EXPERIMENTS / 'email-tail-fix-v0/email_tail.py'
-EMAIL_TAIL_SHA = '99c7449c88165e7c4333a7a78bb0e7b26b92bfeda933bc49ba03207a82d25571'
+EMAIL_TAIL_SOURCE = _APP_ROOT / 'src/linux/engine/contacts/email_suffix.py'
+EMAIL_TAIL_SHA = 'f88d2123b722be887cc8ba5082bf957bb682fa61f4b75d248757b77ed99ee6fb'
 EMAIL_TAIL_VERSION = 'email-tail-v0.1'
-CONTACT_COORDINATE = EXPERIMENTS / 'contact-coordinate-fix-v0'
-CONTACT_CANDIDATES_SOURCE = CONTACT_COORDINATE / 'contact_candidates.py'
-CONTACT_CANDIDATES_SHA = 'b24391ed04473626a8f67513392c39ee7484bc46432ded88924183214aadb958'
+CONTACT_COORDINATE = _APP_ROOT / 'src/linux/engine/geometry'
+CONTACT_CANDIDATES_SOURCE = _APP_ROOT / 'src/linux/engine/contacts/candidates.py'
+CONTACT_CANDIDATES_SHA = '3d4b54d7099e64a53f2f9be546172ae5d8c2fd73959b31d7fa30526605c5b0bc'
 CONTACT_CANDIDATES_VERSION = 'contact-candidates-v0.1'
-DETAIL_GEOMETRY_SOURCE = CONTACT_COORDINATE / 'detail_geometry.py'
+DETAIL_GEOMETRY_SOURCE = _APP_ROOT / 'src/linux/engine/geometry/repair.py'
 DETAIL_GEOMETRY_SHA = '9e9b31437314cc9294b291f5f3ad56677c351fbfd533a21180a4d5f5dbe56f9b'
 DETAIL_GEOMETRY_VERSION = 'detail-geometry-repair-v0.1'
-TAIL_BOUNDARY_SOURCE = CONTACT_COORDINATE / 'tail_boundary.py'
+TAIL_BOUNDARY_SOURCE = _APP_ROOT / 'src/linux/engine/geometry/boundary.py'
 TAIL_BOUNDARY_SHA = 'ec1b581446ccac34f6e6cd5ac5293d72437eebf80aef8cb13588afc5f80dc402'
-REAL_FIX_DIR = EXPERIMENTS / 'real-fix-v0'
+REAL_FIX_DIR = _APP_ROOT / 'src/linux/engine/context'
 REAL_FIX_VERSION = 'real-fix-v0.1'
-REAL_FIX_HASHES = {'layout.py': 'c34189dec0f7dc83fd7095e51c833a76cfdb9c29623c99541b85a64cdf58599e', 'phone.py': '555eff9c053824029386648bc872f8cd1bc9b8fe07c74eccea73f6923481a8a1', 'names.py': '720121cc74bb7e557da3c70bb6b0e470afa3d2a3399498277f21d667f12dc02e'}
-SPACED_EMAIL_SOURCE = EXPERIMENTS / 'spaced-email-v0/email_rule.py'
-SPACED_EMAIL_SHA = 'b7dd9ee4735cdf97dfd7fc66bbeb9e3377e9c0ed867cafffa4647af7727341ff'
+REAL_FIX_HASHES = {'layout.py': 'c34189dec0f7dc83fd7095e51c833a76cfdb9c29623c99541b85a64cdf58599e', 'phones.py': 'cd987a3be6da28d752a40a448f4175ce5bdcc6a8f9d0f5359f599d0035849ef4', 'names.py': '720121cc74bb7e557da3c70bb6b0e470afa3d2a3399498277f21d667f12dc02e'}
+SPACED_EMAIL_SOURCE = _APP_ROOT / 'src/linux/engine/contacts/spaced_email.py'
+SPACED_EMAIL_SHA = '9a505fab4743c3665b1b1008d2641347fb812b95c1df9acc12f54d47c4c5d149'
 SPACED_EMAIL_VERSION = 'spaced-email-v0.1'
-MODEL_DIR = EXPERIMENTS / 'text-detection-ab-v0'
-MODEL_SPEC = MODEL_DIR / 'models.json'
+MODEL_DIR = _APP_ROOT / 'src/linux/engine/detection'
+MODEL_SPEC = _APP_ROOT / 'config/linux/text-detection-ab-v0/models.json'
 MODEL_PIN = dict(model='A', revision='95a3af685dccf4bb3f7fff6fc81146fed71500bb',
                  weights_sha256='ca27622d097f3101f00ddee725959bdb49a68303c76c58ae579461bb54a20f35',
                  device='cpu', dtype='float32', attention='eager', batch=1,
                  argmax_basis='full_head_logits', window=256, overlap=64,
                  cpu_threads=6, interop_threads=1, deterministic_algorithms=True)
-PRODUCER_SOURCES = ('fresh_engine.py', 'fresh_worker.py', 'ner_bootstrap.py', 'fresh_protocol.py',
-                    'resident_protocol.py', 'resident_ner.py', 'resident_broker.py', 'cpu_model_adapter.py',
-                    'linux_files.py', 'process_group.py', 'runtime_paths.py')
+PRODUCER_SOURCES = ('engine/analysis.py', 'runtime/analysis_worker.py', 'runtime/name_bootstrap.py', 'runtime/request_protocol.py',
+                    'runtime/model_protocol.py', 'runtime/name_worker.py', 'runtime/name_broker.py', 'engine/detection/model.py',
+                    'runtime/linux_files.py', 'runtime/linux_process.py', 'runtime/interpreters.py')
 # app에서 flow_view로 이동한 표시 코드도 시작/epoch 소스 변경 검사 안에 둔다.
-GUI_SOURCES = PRODUCER_SOURCES + ('fresh_consumer.py', 'fresh_controller.py', 'fresh_storage.py',
-                                 'verified_input.py', 'core.py', 'app.py', 'type_labels.py', 'flow_view.py',
-                                 'capture_ui.py', 'capture_backend.py', 'capture_input.py', 'linux_clipboard.py', 'png_output.py')
+GUI_SOURCES = PRODUCER_SOURCES + ('runtime/result_consumer.py', 'runtime/controller.py', 'runtime/storage.py',
+                                 'runtime/validated_input.py', 'gui/session.py', 'gui/window.py', 'output/labels.py', 'gui/view.py',
+                                 'capture/controller.py', 'capture/backend.py', 'capture/input.py', 'output/linux_clipboard.py', 'output/png.py')
 MAX_CONTROL_BYTES = 128 * 1024
 MAX_SEQUENCE = (1 << 63) - 1
 MAX_SECONDS = 86_400
@@ -210,10 +213,10 @@ def additional_source_pins():
 def _read_frozen_pins():
     frozen = rc1_frozen_files(plain_path(METHOD), METHOD_SHA)
     pins = {name: value for name, value in frozen.items() if Path(name).suffix == '.py'}
-    for path in (MODEL_SPEC, EXPERIMENTS / 'ocr-ner-link-v0/ocr-settings.json'):
+    for path in (MODEL_SPEC, _APP_ROOT / 'config/linux/ocr-ner-link-v0/ocr-settings.json'):
         pins[str(path)] = frozen[str(path)]
     spec = read_bound_json(plain_path(MODEL_SPEC), pins[str(MODEL_SPEC)])['A']
-    model_root = plain_path(EXPERIMENTS.parent / spec['path'], directory=True)
+    model_root = plain_path(_APP_ROOT / spec['path'], directory=True)
     if spec['revision'] != MODEL_PIN['revision']:
         raise ProtocolError('ner_model_pin_changed')
     model_files = {}
@@ -230,7 +233,7 @@ def _read_frozen_pins():
         raise ProtocolError('ner_model_pin_changed')
     pins.update(model_files)
     pins.update({name: value for name, value in frozen.items()
-                 if Path(name).parent == EXPERIMENTS.parent / 'assets/rapid'})
+                 if Path(name).parent == _APP_ROOT / 'assets/rapid'})
     pins[str(METHOD)] = METHOD_SHA
     pins.update({str(path): value for path, value in additional_source_pins().items()})
     return pins
@@ -276,7 +279,7 @@ def verify_epoch_sources(epoch, *, rehash_frozen_code=True):
 def isolated_pins(producer_sha256):
     pins = _read_frozen_pins()
     pins.update({str(HERE / name): sha(plain_path(HERE / name)) for name in PRODUCER_SOURCES})
-    producer = {Path(name).relative_to(EXPERIMENTS.parent).as_posix(): value
+    producer = {Path(name).relative_to(_APP_ROOT).as_posix(): value
                 for name, value in pins.items()
                 if Path(name).suffix == '.py' or Path(name) in (METHOD, MODEL_SPEC)
                 or Path(name).name == 'ocr-settings.json'}

@@ -9,6 +9,7 @@ RGB는 [y,x,channel] 행 우선 bytes다. 화면 전체 좌표/DPI는 metadata�
 
 from __future__ import annotations
 
+
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 import math
@@ -16,7 +17,7 @@ from types import MappingProxyType
 
 import numpy as np
 
-from fresh_protocol import MAX_PIXELS, MAX_SIDE, canonical, hex_value
+from linux.runtime.request_protocol import MAX_PIXELS, MAX_SIDE, canonical, hex_value
 
 MAX_CAPTURE_METADATA_BYTES = 4096
 _METADATA_KEYS = {"attempt_id", "screen_generation"}

@@ -13,6 +13,29 @@ spec.loader.exec_module(assemble)
 
 
 class SourceLayout(unittest.TestCase):
+    def relocated_expected(self, mapping, expected):
+        if mapping['schema'] != 'garim-source-layout-v2':
+            return expected
+        previous_path = ROOT / mapping['layout_baseline']['repository_path']
+        self.assertEqual(hashlib.sha256(previous_path.read_bytes()).hexdigest(), mapping['layout_baseline']['sha256'])
+        previous = json.loads(previous_path.read_bytes())
+        for name, change in previous.get('post_import_changes', {}).items():
+            self.assertEqual(expected[name], change['before'])
+            expected[name] = change['after']
+        old_files = {name: {key: item[key] for key in ('bytes', 'sha256')} for name, item in previous['files'].items()}
+        old_files.update(previous.get('external_files', {}))
+        if mapping['platform'] == 'windows':
+            old_files = {name: item for name, item in old_files.items() if name in expected}
+        self.assertEqual(old_files, expected)
+        self.assertEqual(set(mapping['relocations']) | set(mapping['retired_from_package']), set(previous['files']))
+        self.assertFalse(set(mapping['relocations']) & set(mapping['retired_from_package']))
+        result = {new: expected[old] for old, new in mapping['relocations'].items()}
+        for name in mapping.get('external_files', {}):
+            self.assertEqual(mapping['external_files'][name], previous['external_files'][name])
+            if name in expected:
+                result[name] = expected[name]
+        return result
+
     def test_windows_matches_final_historical_manifest(self):
         original = ROOT / 'docs/history/refactoring/ui-final.json'
         mapping, data = assemble.verified_files('windows')
@@ -20,6 +43,7 @@ class SourceLayout(unittest.TestCase):
         expected = json.loads(original.read_text(encoding='utf-8'))['files']
         actual = {name.as_posix(): {'bytes': len(value), 'sha256': hashlib.sha256(value).hexdigest()}
                   for name, value in data.items()}
+        expected = self.relocated_expected(mapping, expected)
         for name, change in mapping.get("post_import_changes", {}).items():
             self.assertEqual(expected[name], change["before"])
             self.assertNotEqual(change["before"], change["after"])
@@ -35,6 +59,7 @@ class SourceLayout(unittest.TestCase):
                   for name, value in data.items()}
         self.assertFalse(set(actual) & set(mapping['external_files']))
         actual.update(mapping['external_files'])
+        expected = self.relocated_expected(mapping, expected)
         # Explicit, reviewed code changes retain the original manifest and external pins.
         for name, change in mapping.get('post_import_changes', {}).items():
             self.assertIn(name, mapping['files'])

@@ -1,9 +1,10 @@
 """Recover an existing ASCII email match rejected only for a listed Korean tail."""
 
+
 import re
 import unicodedata
 
-from fresh_protocol import digest
+from windows.runtime.request_protocol import digest
 
 
 VERSION = 'email-tail-v0.1'

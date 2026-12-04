@@ -4,6 +4,11 @@ OCR과 같은 프로세스 그룹에 남고 부모 사망 시 SIGKILL을 받는�
 개인정보를 외부로 보내지 않으며 local weights만 읽고 요청 안에 결과를 기록한다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
+
 import hashlib
 import importlib.util
 import os
@@ -12,7 +17,7 @@ import sys
 import tempfile
 
 
-HERE = Path(__file__).resolve().parent
+HERE = _APP_ROOT / 'src/linux'
 CACHE_NAMES = (
     'HF_HOME', 'HF_HUB_CACHE', 'HF_ASSETS_CACHE', 'HF_XET_CACHE', 'HF_MODULES_CACHE',
     'TRANSFORMERS_CACHE', 'TORCH_HOME', 'TORCHINDUCTOR_CACHE_DIR', 'TRITON_CACHE_DIR',
@@ -85,7 +90,8 @@ def install_guard(request_dir):
 def _load_local(name, loaded):
     if name in sys.modules:
         raise ImportError('Unexpected already loaded isolated NER module')
-    path = HERE / (name + '.py')
+    path = (_APP_ROOT / 'src').joinpath(*name.split('.')).with_suffix('.py')
+    __import__(name.rpartition('.')[0])
     source = path.read_bytes()
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -136,11 +142,11 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(HERE))
     loaded = {}
-    _load_local('process_group', loaded).arm_parent_death()
+    _load_local('linux.runtime.linux_process', loaded).arm_parent_death()
     sys.dont_write_bytecode = True
-    for name in ('fresh_protocol', 'resident_protocol'):
+    for name in ('linux.runtime.request_protocol', 'linux.runtime.model_protocol'):
         protocol = _load_local(name, loaded)
-    runtime = _load_local('resident_ner', loaded)
+    runtime = _load_local('linux.runtime.name_worker', loaded)
     pins = protocol.isolated_pins(args.producer_sha256)
     if any(pins.get(name) != digest for name, digest in loaded.items()):
         raise protocol.ProtocolError('ner_isolated_sources_changed')

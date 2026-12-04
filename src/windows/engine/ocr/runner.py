@@ -1,4 +1,9 @@
 """Local-only OCR experiment runner; never executes the downstream NER."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import argparse
 import importlib
 import json
@@ -10,7 +15,7 @@ import time
 import uuid
 from pathlib import Path
 from contextlib import contextmanager
-from common import ASSET_ROOT, load_manifest, decode, error, finalize, overlay, write_json, validate_output, sha256, no_eval_path
+from windows.engine.ocr.formats import ASSET_ROOT, load_manifest, decode, error, finalize, overlay, write_json, validate_output, sha256, no_eval_path
 
 @contextmanager
 def python_network_guard():
@@ -46,16 +51,16 @@ def main():
         manifest_sha256=sha256(args.manifest),python=sys.version,platform=platform.platform(),
         asset_root=str(args.asset_root),network_policy='local assets + Python socket guard; not whole-system proof',
         records=[],preparation_status='not_run')
-    source_root=Path(__file__).resolve().parent
-    log['source_sha256']={str(p.relative_to(source_root)):sha256(p) for p in [source_root/'run.py',source_root/'common.py',source_root/'adapters'/f'{args.engine}.py']}
+    source_root=_APP_ROOT / 'src/windows/engine/ocr'
+    log['source_sha256']={str(p.relative_to(source_root)):sha256(p) for p in [_APP_ROOT / 'src/windows/engine/ocr/runner.py',_APP_ROOT / 'src/windows/engine/ocr/formats.py',_APP_ROOT / 'src/windows/engine/ocr'/f'{args.engine}.py']}
     if args.engine=='windows':
-        helper=source_root/'windows-helper/Invoke-Ocr.ps1'
+        helper=_APP_ROOT / 'src/windows/engine/ocr/windows-helper/Invoke-Ocr.ps1'
         log['source_sha256'][str(helper.relative_to(source_root))]=sha256(helper)
     os.environ['HF_HUB_OFFLINE']='1';os.environ['TRANSFORMERS_OFFLINE']='1';os.environ['HF_HUB_DISABLE_TELEMETRY']='1'
     with python_network_guard():
         start=time.perf_counter()
         try:
-            module=importlib.import_module('adapters.'+args.engine)
+            module=importlib.import_module('windows.engine.ocr.'+args.engine)
             adapter=module.Adapter(args.asset_root)
             log.update(preparation_status='ready',load_seconds=time.perf_counter()-start,metadata=adapter.metadata,memory_after_load=memory())
         except Exception as ex:

@@ -5,21 +5,24 @@ GUI 호출은 Condition 아래 다음 Work 하나를 예약/교체한다. 실제
 무효화하지만 프로세스 종료는 비동기다. 소유 Job의 종료를 확인한 뒤에만 요청
 파일을 지우고 다음 작업을 시작한다. notify는 UI 직접 호출이 아니라 Bridge 신호다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 from dataclasses import dataclass, field, replace
 import os
 from pathlib import Path
 import threading
 import time
 
-from capture_input import CapturedInput, CaptureInputError
-from fresh_consumer import adopt
-import fresh_protocol as protocol
-from fresh_storage import Snapshot, Storage
-from verified_input import ValidatedInput
-from process_group import ManagedProcess, ProcessError
+from linux.capture.input import CapturedInput, CaptureInputError
+from linux.runtime.result_consumer import adopt
+import linux.runtime.request_protocol as protocol
+from linux.runtime.storage import Snapshot, Storage
+from linux.runtime.validated_input import ValidatedInput
+from linux.runtime.linux_process import ManagedProcess, ProcessError
 
-HERE = Path(__file__).resolve().parent
-from runtime_paths import python_for
+HERE = _APP_ROOT / 'src/linux'
+from linux.runtime.interpreters import python_for
 OCR_PY = python_for('ocr')
 MAX_REQUEST_SECONDS = 600
 CLEANUP_ERRORS = {'cleanup_failed', 'runtime_not_retired', 'snapshot_in_use'}
@@ -69,7 +72,7 @@ class FreshController:
         self._ner = None
         self._ner_directory = None
         self._blocked = False
-        from resident_protocol import GUI_SOURCES
+        from linux.runtime.model_protocol import GUI_SOURCES
         self._startup_sources = {name: protocol.sha(HERE / name) for name in GUI_SOURCES}
         self._condition = threading.Condition()
         self._pending = None
@@ -389,7 +392,7 @@ class FreshController:
 
     def _prepare_ner(self, storage):
         if self._ner is None:
-            from resident_broker import NerBroker
+            from linux.runtime.name_broker import NerBroker
             factory = self.broker_factory or NerBroker
             self._ner = factory(storage.session_dir, process_factory=self.process_factory,
                                 allocate_runtime=lambda epoch: self._allocate_runtime(storage, epoch),
@@ -495,13 +498,13 @@ class FreshController:
                    TORCH_HOME=str(directory / 'cache/torch'), MPLCONFIGDIR=str(directory / 'cache/mpl'))
         try:
             try:
-                from resident_ner import _locked_stream
+                from linux.runtime.name_worker import _locked_stream
                 import hashlib
-                bootstrap_pin = _locked_stream(HERE / 'fresh_worker.py')
-                if hashlib.file_digest(bootstrap_pin, 'sha256').hexdigest() != self._startup_sources['fresh_worker.py']:
+                bootstrap_pin = _locked_stream(_APP_ROOT / 'src/linux/runtime/analysis_worker.py')
+                if hashlib.file_digest(bootstrap_pin, 'sha256').hexdigest() != self._startup_sources['runtime/analysis_worker.py']:
                     raise protocol.ProtocolError('worker_launcher_changed')
                 process = self.process_factory([str(self.interpreter), '-B', '-I', '-S', '-X', 'utf8',
-                                                str(HERE / 'fresh_worker.py'), '--request-dir', str(directory)],
+                                                str(_APP_ROOT / 'src/linux/runtime/analysis_worker.py'), '--request-dir', str(directory)],
                                                directory, env)
             except ProcessError as error:
                 process = error.pending

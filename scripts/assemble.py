@@ -21,10 +21,53 @@ def relative(value):
     return path
 
 
+def layout_baseline(manifest):
+    """Verify relocation provenance and return the previous bytes at new paths."""
+    info = manifest['layout_baseline']
+    raw = (ROOT / relative(info['repository_path'])).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != info['sha256']:
+        raise ValueError('Previous source map differs')
+    previous = json.loads(raw)
+    if previous['platform'] != manifest['platform'] or previous['schema'] != 'garim-source-layout-v1':
+        raise ValueError('Unexpected previous source map')
+    moves = manifest['relocations']
+    retired = manifest['retired_from_package']
+    if (set(moves) & set(retired) or set(moves) | set(retired) != set(previous['files'])
+            or len(set(moves.values())) != len(moves) or set(moves.values()) != set(manifest['files'])):
+        raise ValueError('Incomplete or overlapping source relocation')
+    if manifest.get('external_files', {}) != previous.get('external_files', {}):
+        raise ValueError('Model/font pins differ from previous release')
+    for name, item in retired.items():
+        if (item['repository_path'] != previous['files'][name]['repository_path']
+                or not item['repository_path'].startswith(('docs/history/', 'tests/', 'packaging/'))):
+            raise ValueError('Active source cannot be retired from the package')
+    baseline = {}
+    for old, new in moves.items():
+        relative(old)
+        relative(new)
+        item = previous['files'][old]
+        if manifest['files'][new]['repository_path'] != item['repository_path']:
+            raise ValueError('Relocation changed repository source identity')
+        baseline[new] = {key: item[key] for key in ('bytes', 'sha256')}
+    return baseline
+
+
 def verified_files(platform):
     manifest = json.loads((ROOT / 'packaging' / platform / 'source-map.json').read_text(encoding='utf-8'))
-    if manifest['platform'] != platform or manifest['schema'] != 'garim-source-layout-v1':
+    if manifest['platform'] != platform or manifest['schema'] not in ('garim-source-layout-v1', 'garim-source-layout-v2'):
         raise ValueError('Source map platform/schema differs')
+    if manifest['schema'] == 'garim-source-layout-v2':
+        baseline = layout_baseline(manifest)
+        changes = manifest.get('post_import_changes', {})
+        if set(changes) - set(baseline):
+            raise ValueError('Unknown source change')
+        for name, before in baseline.items():
+            change = changes.get(name)
+            if change and (change['before'] != before or change['before'] == change['after'] or not change['reason'].strip()):
+                raise ValueError('Source change disagrees with previous release: ' + name)
+            expected = change['after'] if change else before
+            if {key: manifest['files'][name][key] for key in ('bytes', 'sha256')} != expected:
+                raise ValueError('Source map disagrees with change record: ' + name)
     files = {}
     names = set()
     for name, spec in manifest['files'].items():

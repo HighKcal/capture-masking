@@ -1,5 +1,10 @@
 """Compare the frozen ACCOUNT-01 path with ACCOUNT-02 on local images."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
+
 import argparse
 import copy
 import json
@@ -9,9 +14,9 @@ import time
 
 sys.dont_write_bytecode = True
 
-import account2_inputs as inputs
-import account2_output as output
-from account2_output import (ACCOUNT01, FALLBACKS, HERE, METHOD, PRODUCER, RECALL, SCHEMA, TASK,
+import windows.engine.accounts.joint_inputs as inputs
+import windows.engine.accounts.joint_output as output
+from windows.engine.accounts.joint_output import (ACCOUNT01, FALLBACKS, HERE, METHOD, PRODUCER, RECALL, SCHEMA, TASK,
                              api, digest, failure, load, old, read, sha)
 
 
@@ -185,8 +190,8 @@ def execute(target, *, images=None, reuse=None, manifest=None, joint=None):
         joint = load('account_joint', TASK / 'account_joint.py').supplement
     prior = previous_sources()
     proof01 = inputs.prior_method([*prior, *map(Path, api.source_hashes())])
-    recall = load('_account02_previous_recall', RECALL / 'improvement.py').improve
-    account01 = load('_account02_previous_account', ACCOUNT01 / 'account_stage.py').supplement
+    recall = load('_account02_previous_recall', RECALL / 'recall.py').improve
+    account01 = load('_account02_previous_account', ACCOUNT01 / 'fields.py').supplement
     producer = dict(name=PRODUCER, files={str(path): sha(path) for path in output.PRODUCER_SOURCES},
                     account01_method_freeze=proof01, method_freeze=proof, mask_method=METHOD,
                     injected_test_stage=injected)

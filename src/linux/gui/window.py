@@ -5,6 +5,11 @@
 Session의 명시 전이를 호출하고 FlowView에 표시값을 전달한다. controller 알림과 로컬 계산 결과는 Bridge 신호를 통해 돌아오며,
 현재 세대/의도/출력 token에 맞는 결과만 채택한다. start.py가 이 파일을 실행한다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import sys
 sys.dont_write_bytecode = True
 
@@ -20,17 +25,17 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
     QFileDialog, QLabel, QMainWindow, QMessageBox,
     QTextEdit, QVBoxLayout)
 
-import core
-from fresh_controller import FreshController
-from fresh_protocol import ProtocolError
-from capture_ui import CaptureFlow
-from capture_notice import CaptureNotice
-from compact_waiting import CompactWaiting
+import linux.gui.session as core
+from linux.runtime.controller import FreshController
+from linux.runtime.request_protocol import ProtocolError
+from linux.capture.controller import CaptureFlow
+from linux.gui.capture_notice import CaptureNotice
+from linux.gui.progress import CompactWaiting
 # 이전 app.ImageView/qimage 등의 이름도 import alias로 유지한다.
-from flow_view import (FlowState, FlowView, WindowPages, TYPE_NAMES, PNG_INPUT_ERRORS,
+from linux.gui.view import (FlowState, FlowView, WindowPages, TYPE_NAMES, PNG_INPUT_ERRORS,
                        ImageView, qimage, mask_image, checked_pixmap, describe_flow_state,
                        describe_input, describe_interruption, describe_progress, describe_result)
-from linux_clipboard import ClipboardError, current_sequence, publish_rgb, verify_current
+from linux.output.linux_clipboard import ClipboardError, current_sequence, publish_rgb, verify_current
 
 
 CAPTURE_NOTICES = {
@@ -1293,7 +1298,7 @@ class Window(QMainWindow):
                         or (not s.enabled and not self.original_allowed())):
                     raise core.BoundaryError('OUTPUT_CHANGED')
                 s.ready_to_publish(token, rgb)
-            from png_output import save_png
+            from linux.output.png import save_png
             save_png(path, rgb, validate)
             self.flow.status.setText('현재 결과를 PNG로 저장했습니다. 공유 전 남은 글자를 확인하세요.')
             self.statusBar().showMessage('PNG 저장 완료', 5000)
@@ -1428,7 +1433,7 @@ def main():
     app.setApplicationName('가림캡처')
     app.setDesktopFileName('org.capturemasking.Garim')
     from PySide6.QtGui import QFontDatabase, QFont
-    font_id = QFontDatabase.addApplicationFont(str(Path(__file__).resolve().parents[2] / 'assets/fonts/NotoSansCJKkr-Regular.otf'))
+    font_id = QFontDatabase.addApplicationFont(str(_APP_ROOT / 'assets/fonts/NotoSansCJKkr-Regular.otf'))
     if font_id < 0:
         raise RuntimeError('Bundled Korean font could not be loaded')
     app.setFont(QFont(QFontDatabase.applicationFontFamilies(font_id)[0], 10))

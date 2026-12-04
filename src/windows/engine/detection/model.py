@@ -6,6 +6,9 @@ models.json의 배포 상대 경로와 파일 해시를 확인해 로컬 가중�
 줄 경계를 임의 문자 위치로 고치지 않는다. 정규식 연락처/계정과 최종 이름 규칙은
 text-detection-ab-v0/pipeline.py 및 후처리 단계가 별도로 적용한다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import hashlib
 import json
 import os
@@ -17,7 +20,7 @@ os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
 os.environ['TOKENIZERS_PARALLELISM'] = 'false'
 
-SPECS = json.loads((Path(__file__).resolve().parent.parent / 'text-detection-ab-v0/models.json')
+SPECS = json.loads((_APP_ROOT / 'config/windows/text-detection-ab-v0/models.json')
                    .read_text(encoding='utf-8'))
 WINDOW = 256
 OVERLAP = 64
@@ -131,7 +134,7 @@ def verify_files(spec):
 
 class NameModel:
     def __init__(self):
-        self.spec = dict(SPECS['A'], name_entity='PERSON_NAME', path=str(Path(__file__).resolve().parents[2] / SPECS['A']['path']))
+        self.spec = dict(SPECS['A'], name_entity='PERSON_NAME', path=str(_APP_ROOT / SPECS['A']['path']))
         self.labels = {int(k): v for k, v in self.spec['id2label'].items()}
         self.num_labels = len(self.labels)
         path = Path(self.spec['path'])

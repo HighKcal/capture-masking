@@ -1,5 +1,8 @@
 """Write standard integration records and verified PNGs inside ACCOUNT-02."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+
 import json
 from pathlib import Path
 import sys
@@ -9,30 +12,30 @@ import uuid
 import numpy as np
 
 
-HERE = Path(__file__).resolve().parent
-TASK = HERE.parent
-EXPERIMENTS = TASK.parent
-ACCOUNT01 = EXPERIMENTS / 'account-field-link-v0'
-RECALL = EXPERIMENTS / 'pii-recall-v0'
-CONFIRMATION = TASK / 'confirmation'
-MANIFEST = CONFIRMATION / 'sealed/eval/manifest.jsonl'
+HERE = _APP_ROOT / 'src/windows/engine/accounts'
+TASK = _APP_ROOT / 'src/windows/engine/accounts'
+EXPERIMENTS = _APP_ROOT / 'src/windows'
+ACCOUNT01 = _APP_ROOT / 'src/windows/engine/accounts'
+RECALL = _APP_ROOT / 'src/windows/engine/detection'
+CONFIRMATION = _APP_ROOT / 'src/windows/engine/accounts/confirmation'
+MANIFEST = _APP_ROOT / 'src/windows/engine/accounts/confirmation/sealed/eval/manifest.jsonl'
 PRODUCER = 'account-field-link-v1/runtime/run.py'
 SCHEMA = 'account-field-run-v1'
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(EXPERIMENTS / 'ocr-integration-v0'))
-from dependencies import load
+sys.path.insert(0, str(_APP_ROOT / 'src/windows/engine/pipeline'))
+from windows.engine.pipeline.dependencies import load
 
-old = load('artifacts', ACCOUNT01 / 'runtime/artifacts.py')
+old = load('artifacts', _APP_ROOT / 'src/windows/engine/accounts/artifacts.py')
 api, mm = old.api, old.mask_method
 sha, digest, read, failure = old.sha, old.digest, old.read, old.failure
 SHARED, FALLBACKS, METHOD, RENDER_SCHEMA = old.SHARED, old.FALLBACKS, old.MASK_METHOD, old.RENDER_SCHEMA
 ANALYSIS_FILES = tuple(name + '.json' for name in (*SHARED, 'analysis', 'detection', 'relations', 'refined'))
-PREVIOUS_SOURCES = (ACCOUNT01 / 'account_stage.py', ACCOUNT01 / 'runtime/artifacts.py',
-                    ACCOUNT01 / 'runtime/inputs.py', RECALL / 'improvement.py', RECALL / 'runtime/artifacts.py',
+PREVIOUS_SOURCES = (_APP_ROOT / 'src/windows/engine/accounts/fields.py', _APP_ROOT / 'src/windows/engine/accounts/artifacts.py',
+                    _APP_ROOT / 'src/windows/engine/accounts/inputs.py', _APP_ROOT / 'src/windows/engine/detection/recall.py', _APP_ROOT / 'src/windows/engine/detection/artifacts.py',
                     Path(api.__file__).resolve(), api.HERE / 'dependencies.py', Path(mm.__file__).resolve(),
-                    api.LINK / 'ocr-settings.json')
-PRODUCER_SOURCES = (*PREVIOUS_SOURCES, HERE / 'run.py', HERE / 'account2_inputs.py', HERE / 'account2_output.py',
-                    TASK / 'account_joint.py', TASK / 'joint_geometry.py', TASK / 'freeze_guard.py')
+                    _APP_ROOT / 'config/windows/ocr-ner-link-v0/ocr-settings.json')
+PRODUCER_SOURCES = (*PREVIOUS_SOURCES, _APP_ROOT / 'src/windows/engine/accounts/runner.py', _APP_ROOT / 'src/windows/engine/accounts/joint_inputs.py', _APP_ROOT / 'src/windows/engine/accounts/joint_output.py',
+                    _APP_ROOT / 'src/windows/engine/accounts/account_joint.py', _APP_ROOT / 'src/windows/engine/accounts/geometry.py', _APP_ROOT / 'src/windows/engine/accounts/freeze_guard.py')
 
 
 def confined(path):
@@ -119,8 +122,8 @@ def load_analysis(directory):
     source = read(directory / 'source.json')
     path = Path(source['input_path']).resolve()
     if path.is_relative_to(CONFIRMATION):
-        guard = load('_account02_freeze', TASK / 'freeze_guard.py')
-        if (path.parent != MANIFEST.parent / 'images' or source['input_manifest'] != str(MANIFEST)
+        guard = load('_account02_freeze', _APP_ROOT / 'src/windows/engine/accounts/freeze_guard.py')
+        if (path.parent != _APP_ROOT / 'src/windows/engine/accounts/confirmation/sealed/eval/images' or source['input_manifest'] != str(MANIFEST)
                 or not producer.get('method_freeze') or producer['method_freeze'] != guard.verify_method()):
             raise ValueError('Confirmation analysis is missing frozen prediction provenance')
     analysis, blobs, rgb = api.load_analysis(directory)

@@ -8,6 +8,9 @@ O_NOFOLLOW·inode·해시와 협력적 flock을 확인한다. Windows deny-write
 
 from __future__ import annotations
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 import ctypes
 import hashlib
 import importlib
@@ -28,15 +31,15 @@ from types import MappingProxyType
 import numpy as np
 from PIL import Image
 
-from capture_input import CapturedInput, CaptureInputError, thaw_metadata
-from fresh_protocol import (
+from linux.capture.input import CapturedInput, CaptureInputError, thaw_metadata
+from linux.runtime.request_protocol import (
     ENGINE_VERSION, REQUEST_SCHEMA, MAX_EVENT_BYTES, MAX_PIXELS, MAX_PNG_BYTES, MAX_SIDE,
     ProtocolError, atomic_json, canonical, hex_value, validate_request,
 )
-from verified_input import ValidatedInput
+from linux.runtime.validated_input import ValidatedInput
 
 
-_RUNTIME = Path(__file__).resolve().parent.parent / "account-field-link-v1" / "runtime"
+_RUNTIME = _APP_ROOT / 'src/linux/engine/accounts'
 _OWNER_FILE = "owner.json"
 _OWNER_SCHEMA = "capture-masking-linux-session-v1"
 _MAX_SNAPSHOTS = 3
@@ -83,7 +86,7 @@ class Snapshot:
         return dict(image_id=self.image_id, kind=self.kind, metadata=thaw_metadata(self.metadata))
 
 
-from linux_files import (local_path as _local_path, identity as _file_identity,
+from linux.runtime.linux_files import (local_path as _local_path, identity as _file_identity,
     directory as _directory, pin_directories as _pin_directories,
     open_regular as _open_regular, remove as _remove, reap as _reap, private_root)
 

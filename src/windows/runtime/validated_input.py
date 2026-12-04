@@ -6,14 +6,15 @@ Storage가 Snapshot에서 복사하거나 저장본 Document에서 만든다. by
 OFF 원본 허가가 별도로 필요하다.
 """
 
+
 from dataclasses import dataclass, field
 import hashlib
 from types import MappingProxyType
 
 import numpy as np
 
-from capture_input import thaw_metadata
-from fresh_protocol import MAX_PIXELS, MAX_SIDE, ProtocolError, canonical, hex_value
+from windows.capture.input import thaw_metadata
+from windows.runtime.request_protocol import MAX_PIXELS, MAX_SIDE, ProtocolError, canonical, hex_value
 
 
 @dataclass(frozen=True, eq=False, slots=True)
@@ -52,7 +53,7 @@ class ValidatedInput:
         return MappingProxyType(self.input_info()['metadata'])
 
     def input_info(self):
-        from fresh_protocol import parse_json
+        from windows.runtime.request_protocol import parse_json
 
         return dict(image_id=self.image_id, kind=self.kind, metadata=parse_json(self._metadata))
 

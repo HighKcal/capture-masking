@@ -5,6 +5,9 @@ request_id와 image_id는 별개이며 상대 경로는 요청 디렉터리 기�
 canonical JSON의 UTF-8 바이트 해시를 양쪽에서 다시 계산한다. 모델 추론이나
 개인정보 원문 로그는 맡지 않으며 실패는 ProtocolError(code)로 상위에 전달한다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 import hashlib
 import json
 import os
@@ -196,7 +199,7 @@ def enforce_limits(blobs, width, height):
 
 def rc1_frozen_files(method, expected):
     """Verify the portable manifest before binding its keys to this extraction."""
-    root = Path(__file__).resolve().parents[2]
+    root = _APP_ROOT
     files = read_bound_json(method, expected)['files']
     result = {}
     for name, value in files.items():
@@ -209,8 +212,8 @@ def rc1_frozen_files(method, expected):
 
 def rc1_ocr_metadata(config):
     """Reconstitute path-valued leaves. Every setting is still compared."""
-    root = Path(__file__).resolve().parents[2]
-    anchors = {'@assets/': root / 'assets' / 'rapid', '@windows/': Path(os.environ['WINDIR'])}
+    root = _APP_ROOT
+    anchors = {'@assets/': _APP_ROOT / 'assets/rapid', '@windows/': Path(os.environ['WINDIR'])}
 
     def expand(value):
         if isinstance(value, dict):

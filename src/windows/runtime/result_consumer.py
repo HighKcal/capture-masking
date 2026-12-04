@@ -5,6 +5,9 @@ controller가 OCR Job 종료와 상주 NER 쓰기권 반납을 확인한 뒤 호
 모델 추론을 다시 하지는 않는다. 최종 RGB와 중첩 dict는 복사해 임시 요청 파일의
 수명과 분리한다. 실패는 후보 0개가 아니라 BoundaryError/ProtocolError로 전달한다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 import copy
 from pathlib import Path
 import time
@@ -12,37 +15,37 @@ import sys
 
 from PIL import Image
 
-import core
-from fresh_engine import (apply_spaced_email, apply_real_fix, apply_name_account, build_postprocess_baseline, contact_candidate_receipt, load_account_joint,
+import windows.gui.session as core
+from windows.engine.analysis import (apply_spaced_email, apply_real_fix, apply_name_account, build_postprocess_baseline, contact_candidate_receipt, load_account_joint,
                           relations_without_replay_times, repair_detail_geometry, strip_exception_text)
-import fresh_protocol as protocol
-from resident_broker import verify_release_receipt
-from resident_protocol import (ACCOUNT_JOINT_VERSION, METHOD_SHA, additional_source_pins,
+import windows.runtime.request_protocol as protocol
+from windows.runtime.name_broker import verify_release_receipt
+from windows.runtime.model_protocol import (ACCOUNT_JOINT_VERSION, METHOD_SHA, additional_source_pins,
                                read_spaced_email_source, PRODUCER_SOURCES,
                                real_fix_pins, contact_coordinate_pins, read_account_joint_source, read_email_tail_source, read_name_account_source,
                                valid_model_result)
 
-HERE = Path(__file__).resolve().parent
+HERE = _APP_ROOT / 'src/windows'
 BLOBS = {'ocr', 'baseline', 'case', 'source', 'transforms', 'detail', 'detail_geometry',
          'detection', 'relations', 'refined'}
 
 
 def verify_producer(producer):
-    method = HERE.parent / 'account-field-link-v1/METHOD_FREEZE.json'
+    method = _APP_ROOT / 'config/windows/account-field-link-v1/METHOD_FREEZE.json'
     try:
         frozen = protocol.rc1_frozen_files(method, METHOD_SHA)
     except protocol.ProtocolError:
         raise core.BoundaryError('METHOD_PIN_CHANGED')
     sources = {Path(path) for path in frozen if Path(path).suffix == '.py'}
-    sources.update({core.api.LINK / 'ocr-settings.json',
-                    HERE.parent / 'text-detection-ab-v0/models.json'})
+    sources.update({_APP_ROOT / 'config/windows/ocr-ner-link-v0/ocr-settings.json',
+                    _APP_ROOT / 'config/windows/text-detection-ab-v0/models.json'})
     expected = {}
     for path in sources:
         value = protocol.sha(path)
         if path.resolve() != path or frozen.get(str(path)) != value:
             raise core.BoundaryError('ENGINE_SOURCE_CHANGED')
-        expected[path.relative_to(HERE.parent.parent).as_posix()] = value
-    expected[method.relative_to(HERE.parent.parent).as_posix()] = METHOD_SHA
+        expected[path.relative_to(_APP_ROOT).as_posix()] = value
+    expected[method.relative_to(_APP_ROOT).as_posix()] = METHOD_SHA
     # worker와 별개로 다시 읽는다. 이 경계의 ProtocolError 변환을 유지한다.
     try:
         read_account_joint_source()
@@ -53,12 +56,12 @@ def verify_producer(producer):
         read_spaced_email_source()
     except protocol.ProtocolError:
         raise core.BoundaryError('ENGINE_SOURCE_CHANGED') from None
-    expected.update({path.relative_to(HERE.parent.parent).as_posix(): value
+    expected.update({path.relative_to(_APP_ROOT).as_posix(): value
                      for path, value in additional_source_pins().items()})
     for name in PRODUCER_SOURCES:
         path = HERE / name
-        expected[path.relative_to(HERE.parent.parent).as_posix()] = protocol.sha(path)
-    if producer != dict(name='gui-selection-v0/fresh_engine.py', version=protocol.ENGINE_VERSION, files=expected):
+        expected[path.relative_to(_APP_ROOT).as_posix()] = protocol.sha(path)
+    if producer != dict(name='src/windows/engine/analysis.py', version=protocol.ENGINE_VERSION, files=expected):
         raise core.BoundaryError('PRODUCER_CHANGED')
 
 
@@ -184,7 +187,7 @@ def _verify_ocr_binding(request, snapshot, snapshot_path, analysis, blobs):
     source = dict(input_path=str(snapshot_path), identity=identity, input_manifest=None)
     if (identity != analysis['identity'] or case != blobs['case']
             or source != blobs['source'] or source != analysis['source']
-            or ocr['engine'] != protocol.rc1_ocr_metadata(core.api.LINK / 'ocr-settings.json')):
+            or ocr['engine'] != protocol.rc1_ocr_metadata(_APP_ROOT / 'config/windows/ocr-ner-link-v0/ocr-settings.json')):
         raise core.BoundaryError('OCR_BINDING_INVALID')
     if ocr['input'].get('image_path') != str(snapshot_path) or ocr.get('input_manifest') is not None:
         raise core.BoundaryError('OCR_INPUT_PATH_INVALID')
@@ -198,11 +201,11 @@ def _verify_postprocessing(rgb, identity, case, analysis, blobs):
     """저장 OCR/NER에서 규칙→후보 구간→상세좌표→종합 상태를 독립 재계산한다."""
     ocr, baseline, detection = blobs['ocr'], blobs['baseline'], blobs['detection']
     # OCR/NER 모델을 다시 호출하지 않고 저장된 결과로 후처리를 재구성한다.
-    runtime = HERE.parent / 'account-field-link-v1/runtime'
+    runtime = _APP_ROOT / 'src/windows/engine/accounts'
     sys.path.insert(0, str(runtime))
-    run = core.load('gui02_consumer_account_run', runtime / 'run.py')
-    recall = run.load('_account02_previous_recall', run.RECALL / 'improvement.py').improve
-    account = run.load('_account02_previous_account', run.ACCOUNT01 / 'account_stage.py').supplement
+    run = core.load('gui02_consumer_account_run', _APP_ROOT / 'src/windows/engine/accounts/runner.py')
+    recall = run.load('_account02_previous_recall', _APP_ROOT / 'src/windows/engine/detection/recall.py').improve
+    account = run.load('_account02_previous_account', _APP_ROOT / 'src/windows/engine/accounts/fields.py').supplement
     item = dict(ocr=ocr, baseline=baseline, identity=identity, case=case, rgb=rgb, timing={})
     execution = analysis['execution']
     previous, prior_relations = verify_email_tail(run, item, recall, account, detection, execution)

@@ -4,6 +4,7 @@
 검정 바탕의 불투명 회색조 사각형이다. core.render가 union 전체를 먼저 지운 뒤
 patch를 쓴다. 라벨 공간이 없으면 검정 가림을 유지하고 생략 이유를 돌려준다.
 """
+
 import hashlib
 import io
 import os
@@ -177,7 +178,7 @@ def layout(masks, selected_types, configuration):
     if style == 'black' or not selected_types:
         return [], []
     # The existing image/candidate/mask budgets also bound this renderer.
-    from fresh_protocol import MAX_PIXELS, MAX_SIDE, MAX_CANDIDATES, MAX_MASK_BYTES
+    from windows.runtime.request_protocol import MAX_PIXELS, MAX_SIDE, MAX_CANDIDATES, MAX_MASK_BYTES
     if (max(shape) > MAX_SIDE or shape[0] * shape[1] > MAX_PIXELS
             or len(masks) > MAX_CANDIDATES
             or (len(masks) + 4) * shape[0] * shape[1] > MAX_MASK_BYTES):

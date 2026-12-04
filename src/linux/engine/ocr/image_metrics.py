@@ -1,5 +1,10 @@
 """Offline OCR-COMP01 analysis. No OCR/torch/ONNX imports or inference entry points."""
 from __future__ import annotations
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import argparse
 import csv
 import hashlib
@@ -11,8 +16,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-HERE = Path(__file__).resolve().parent
-DATA = HERE.parent / 'ocr-fixtures-v0'
+HERE = _APP_ROOT / 'src/linux/engine/ocr'
+DATA = _APP_ROOT / 'src/linux/ocr-fixtures-v0'
 CONFIGS = ['rapid', 'easy', 'windows2x', 'vl_no2x', 'windows_old', 'vl_old']
 LABELS = dict(zip(CONFIGS, ['RapidOCR — 한국어 PP-OCRv5', 'EasyOCR — CRAFT + korean_g2',
     'Windows OCR — 입력 2배', 'PaddleOCR-VL-1.6 — 확대 해제',
@@ -222,7 +227,7 @@ def linked(evidence, chosen):
 
 def load_mask(rel, size):
     p = (DATA / rel).resolve()
-    if not p.is_relative_to(DATA/'masks') or not p.parent.name.startswith('dev-') or 'foreground' not in p.name:
+    if not p.is_relative_to(_APP_ROOT / 'src/linux/ocr-fixtures-v0/masks') or not p.parent.name.startswith('dev-') or 'foreground' not in p.name:
         raise ValueError('only explicitly referenced dev foreground masks allowed')
     with Image.open(p) as im:
         if im.size != size or im.mode != 'L':
@@ -337,7 +342,7 @@ def font(size):
 
 
 def create_visuals(inv, outputs, golds):
-    dest = HERE / 'visuals'; dest.mkdir(exist_ok=True)
+    dest = _APP_ROOT / 'src/linux/engine/ocr/visuals'; dest.mkdir(exist_ok=True)
     for image_id, inp in inv['inputs'].items():
         base = Image.open(inp['path']).convert('RGB')
         tiles = [('원본 — '+image_id, base)]
@@ -385,9 +390,9 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-visuals', action='store_true'); args = ap.parse_args()
     from inventory import load_inventory
     inv = load_inventory(write=False)
-    if read(HERE/'inventory.json') != inv:
+    if read(_APP_ROOT / 'src/linux/engine/ocr/inventory.json') != inv:
         raise ValueError('Stored provenance differs from current sources: investigate and explicitly regenerate inventory before analysis')
-    golds = {g['image_id']: g for g in (json.loads(l) for l in (DATA/'ground_truth/dev.jsonl').read_text(encoding='utf-8').splitlines())}
+    golds = {g['image_id']: g for g in (json.loads(l) for l in (_APP_ROOT / 'src/linux/ocr-fixtures-v0/ground_truth/dev.jsonl').read_text(encoding='utf-8').splitlines())}
     assert set(golds) == {'dev-01', 'dev-02', 'dev-03', 'dev-04'}
     assert all(g['dataset_version'] == 'ocr-fixtures-v0.1.0' and g['split'] == 'dev' for g in golds.values())
     outputs = {}; results = []; occurrence_rows = []; component_rows = []; timing_rows = []
@@ -425,12 +430,12 @@ def main():
             memory_json=json.dumps(out.get('metrics', {}), ensure_ascii=False)))
         results.append(row)
     summary = aggregate(results)
-    write(HERE/'results.json', dict(schema='ocr-comparison-v0.1', method_sha256=sha(HERE/'METHOD.md'),
-        analysis_sha256=sha(__file__), inventory_sha256=sha(HERE/'inventory.json'),
+    write(_APP_ROOT / 'src/linux/engine/ocr/results.json', dict(schema='ocr-comparison-v0.1', method_sha256=sha(_APP_ROOT / 'src/linux/engine/ocr/METHOD.md'),
+        analysis_sha256=sha(__file__), inventory_sha256=sha(_APP_ROOT / 'src/linux/engine/ocr/inventory.json'),
         scope='posthoc development comparison, not PII detection/masking success', summary=summary, results=results))
-    csv_write(HERE/'occurrences.csv', occurrence_rows); csv_write(HERE/'components.csv', component_rows)
-    csv_write(HERE/'timing-records.csv', timing_rows)
-    csv_write(HERE/'summary.csv', [dict(config=s['config'], label=s['label'], group=s['group'],
+    csv_write(_APP_ROOT / 'src/linux/engine/ocr/occurrences.csv', occurrence_rows); csv_write(_APP_ROOT / 'src/linux/engine/ocr/components.csv', component_rows)
+    csv_write(_APP_ROOT / 'src/linux/engine/ocr/timing-records.csv', timing_rows)
+    csv_write(_APP_ROOT / 'src/linux/engine/ocr/summary.csv', [dict(config=s['config'], label=s['label'], group=s['group'],
         exact=s['exact_no_whitespace'], strict=s['exact_strict'], denominator=s['occurrences'], joint=s['joint_exact_link_full'],
         **s['text_metrics'], **s['unique_geometry']) for s in summary])
     if not args.no_visuals:

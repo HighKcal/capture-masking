@@ -3,6 +3,11 @@
 No ground truth imports. Raw FULL candidate IDs and original segments are opaque.
 Outputs are immutable, local experiment artifacts confined beneath this folder.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import argparse
 import copy
 import hashlib
@@ -16,7 +21,7 @@ import uuid
 
 import numpy as np
 from PIL import Image
-from dependencies import (HERE, EXP, LINK, FIELD, COORD, support, link, field,
+from linux.engine.pipeline.dependencies import (HERE, EXP, LINK, FIELD, COORD, support, link, field,
                           refine, detail_adapter, baseline_runner, source_hashes)
 
 read, sha, digest = support.read, support.sha, support.digest
@@ -217,7 +222,7 @@ def analyze(path, output):
         decode_seconds = time.perf_counter() - started
         with support.ocr_runner.python_network_guard():
             stage = 'OCR preparation'
-            from adapters.rapid import Adapter
+            from linux.engine.ocr.rapid import Adapter
             started = time.perf_counter()
             adapter = Adapter(support.ASSETS)
             if adapter.metadata != read(LINK / 'results/evaluation/ocr-run.json')['metadata']:

@@ -5,6 +5,9 @@ finalize는 어댑터 결과를 복사해 OCR 실행/이미지별 unit ID를 붙
 정상 빈 결과로 바꾸지 않는다. 아래 manifest/저장 함수는 기존 CLI도 사용한다.
 """
 from __future__ import annotations
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import copy
 import hashlib
 import json
@@ -14,8 +17,8 @@ from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-ROOT = Path(__file__).resolve().parent
-ASSET_ROOT = ROOT.parents[1]
+ROOT = _APP_ROOT / 'src/windows/engine/ocr'
+ASSET_ROOT = _APP_ROOT
 STATUSES = {'ok', 'partial_failure', 'failure', 'indeterminate'}
 TYPES = {'line', 'word', 'character', 'fragment', 'unknown'}
 

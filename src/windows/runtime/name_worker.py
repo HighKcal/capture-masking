@@ -6,6 +6,11 @@ RequestGuard는 CPython audit 대상 쓰기/네트워크 호출을 제한한다.
 모든 I/O를 격리한다고 보장하는 장치는 아니며 소스/모델 핀과 Job 수명을 함께 사용한다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
+
 import ctypes
 from ctypes import wintypes
 from contextlib import ExitStack, contextmanager
@@ -24,9 +29,9 @@ import tempfile
 import time
 
 
-HERE = Path(__file__).resolve().parent
+HERE = _APP_ROOT / 'src/windows'
 if __name__ != '__main__':
-    import resident_protocol as protocol
+    import windows.runtime.model_protocol as protocol
 
 POLL_SECONDS = 0.025
 
@@ -243,6 +248,8 @@ def lock_pins(pins, *, epoch_path=None, epoch=None):
 
 def _load_source(name, path, expected=None):
     """Load the exact source bytes, including when an older pyc exists."""
+    name = '.'.join(path.relative_to(_APP_ROOT / 'src').with_suffix('').parts)
+    __import__(name.rpartition('.')[0])
     if name in sys.modules:
         raise RuntimeError('Unexpected already loaded NER module')
     source = path.read_bytes()
@@ -282,7 +289,7 @@ class NameBackend:
             return
         started = time.perf_counter()
         if configure_caches is None:
-            configure_caches = self._load(HERE, 'ner_bootstrap').configure_caches
+            configure_caches = self._load(_APP_ROOT / 'src/windows/runtime', 'name_bootstrap').configure_caches
         configure_caches(self.root)
         if sys.flags.no_site:
             import site
@@ -290,10 +297,10 @@ class NameBackend:
             site.main()
         if any(name in sys.modules for name in ('torch', 'transformers', 'huggingface_hub')):
             raise RuntimeError('Model libraries loaded before pinned NER preparation')
-        adapter = self._load(HERE, 'cpu_model_adapter')
-        for name in ('detectors', 'improved', 'evaluate_base'):
-            self._load(protocol.MODEL_DIR, name)
-        self.single_path = self._load(protocol.MODEL_DIR, 'pipeline').single_path
+        adapter = self._load(_APP_ROOT / 'src/windows/engine/detection', 'model')
+        for name in ('candidates', 'rules', 'evaluation'):
+            self._load(_APP_ROOT / 'src/windows/engine/detection', name)
+        self.single_path = self._load(_APP_ROOT / 'src/windows/engine/detection', 'pipeline').single_path
         imported = time.perf_counter()
         self.model = adapter.NameModel()
         self.initial_library_import_seconds = imported - started
@@ -513,8 +520,8 @@ def main():
     global protocol
     sys.dont_write_bytecode = True
     loaded_pins = {}
-    for name in ('fresh_protocol', 'resident_protocol'):
-        path = HERE / (name + '.py')
+    for name in ('windows.runtime.request_protocol', 'windows.runtime.model_protocol'):
+        path = (_APP_ROOT / 'src').joinpath(*name.split('.')).with_suffix('.py')
         module, loaded_pins[str(path)] = _load_source(name, path)
     protocol = module
     root = protocol.plain_path(args.runtime_dir, directory=True)

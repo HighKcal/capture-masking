@@ -1,5 +1,8 @@
 """Bind standard analyses and save verified segment-hull masks inside this runtime."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+
 import json
 from pathlib import Path
 import sys
@@ -9,16 +12,16 @@ import uuid
 import numpy as np
 
 
-HERE = Path(__file__).resolve().parent
-EXPERIMENT = HERE.parent
-EXPERIMENTS = EXPERIMENT.parent
-RECALL = EXPERIMENTS / 'pii-recall-v0'
+HERE = _APP_ROOT / 'src/linux/engine/accounts'
+EXPERIMENT = _APP_ROOT / 'src/linux/engine/accounts'
+EXPERIMENTS = _APP_ROOT / 'src/linux'
+RECALL = _APP_ROOT / 'src/linux/engine/detection'
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(EXPERIMENTS / 'ocr-integration-v0'))
-import integration as api
-from dependencies import load
+sys.path.insert(0, str(_APP_ROOT / 'src/linux/engine/pipeline'))
+import linux.engine.pipeline.integration as api
+from linux.engine.pipeline.dependencies import load
 
-previous = load('account_previous_artifacts', RECALL / 'runtime/artifacts.py')
+previous = load('account_previous_artifacts', _APP_ROOT / 'src/linux/engine/detection/artifacts.py')
 mask_method = previous.mask_method
 MASK_METHOD = previous.MASK_METHOD
 RENDER_SCHEMA = previous.RENDER_SCHEMA
@@ -115,13 +118,13 @@ def load_own_analysis(directory):
             or any(sha(path) != expected for path, expected in producer['files'].items())):
         raise ValueError('Account analysis producer differs from saved sources')
     source = read(directory / 'source.json')
-    confirmation = EXPERIMENT / 'confirmation'
+    confirmation = _APP_ROOT / 'src/linux/engine/accounts/confirmation'
     input_path = Path(source['input_path']).resolve()
     if input_path.is_relative_to(confirmation):
-        allowed = confirmation / 'sealed/eval'
-        if (input_path.parent != allowed / 'images' or source['input_manifest'] != str(allowed / 'manifest.jsonl')
+        allowed = _APP_ROOT / 'src/linux/engine/accounts/confirmation/sealed/eval'
+        if (input_path.parent != _APP_ROOT / 'src/linux/engine/accounts/confirmation/sealed/eval/images' or source['input_manifest'] != str(_APP_ROOT / 'src/linux/engine/accounts/confirmation/sealed/eval/manifest.jsonl')
                 or not producer.get('method_freeze')
-                or producer['method_freeze'] != load('account_method_freeze', EXPERIMENT / 'freeze_guard.py').verify_method()):
+                or producer['method_freeze'] != load('account_method_freeze', _APP_ROOT / 'src/linux/engine/accounts/freeze_guard.py').verify_method()):
             raise ValueError('Confirmation analysis is missing the frozen prediction provenance')
     analysis, blobs, rgb = api.load_analysis(directory)
     verify_relation_binding(analysis['identity'], blobs['relations'])

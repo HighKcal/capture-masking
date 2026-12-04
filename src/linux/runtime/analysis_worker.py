@@ -5,6 +5,11 @@
 GUI consumer가 그룹 종료 후 현재 입력과 후처리/좌표를 독립적으로 재검증한다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
+
 import argparse
 from contextlib import contextmanager
 import hashlib
@@ -16,11 +21,12 @@ import sys
 import time
 
 
-HERE = Path(__file__).resolve().parent
+HERE = _APP_ROOT / 'src/linux'
 
 
 def _load_local(name, loaded):
-    path = HERE / (name + '.py')
+    path = (_APP_ROOT / 'src').joinpath(*name.split('.')).with_suffix('.py')
+    __import__(name.rpartition('.')[0])
     source = path.read_bytes()
     spec = spec_from_file_location(name, path)
     module = module_from_spec(spec)
@@ -32,13 +38,13 @@ def _load_local(name, loaded):
 
 @contextmanager
 def _bound_imports(pins, loaded):
-    from fresh_protocol import ProtocolError
+    from linux.runtime.request_protocol import ProtocolError
 
     for module in tuple(sys.modules.values()):
         filename = vars(module).get('__file__') if module is not None else None
         if isinstance(filename, str):
             path = Path(filename).absolute()
-            if path in pins and path != HERE / 'fresh_worker.py' and loaded.get(path) != pins[path]:
+            if path in pins and path != _APP_ROOT / 'src/linux/runtime/analysis_worker.py' and loaded.get(path) != pins[path]:
                 raise ProtocolError('worker_source_changed')
 
     original = SourceFileLoader.get_code
@@ -63,7 +69,7 @@ def _bound_imports(pins, loaded):
 
 
 def _epoch_pins(directory, descriptor, resident):
-    from fresh_protocol import ProtocolError
+    from linux.runtime.request_protocol import ProtocolError
 
     session = directory.parent.parent
     runtime = resident.runtime_dir(session, descriptor['epoch'])
@@ -81,7 +87,7 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(HERE))
     loaded = {}
-    _load_local('process_group', loaded).arm_parent_death()
+    _load_local('linux.runtime.linux_process', loaded).arm_parent_death()
     if sys.stdin.buffer.readline(4) != b'GO\n':
         return 1
 
@@ -91,9 +97,9 @@ def main():
         return 1
     sys.path.insert(0, str(HERE))
     sys.dont_write_bytecode = True
-    protocol = _load_local('fresh_protocol', loaded)
-    bootstrap = _load_local('ner_bootstrap', loaded)
-    resident = _load_local('resident_protocol', loaded)
+    protocol = _load_local('linux.runtime.request_protocol', loaded)
+    bootstrap = _load_local('linux.runtime.name_bootstrap', loaded)
+    resident = _load_local('linux.runtime.model_protocol', loaded)
 
     request_path = request_dir / 'request.json'
     if request_path.resolve(strict=True) != request_path:
@@ -123,9 +129,9 @@ def main():
     emit('startup')
     engine = None
     try:
-        engine = _load_local('fresh_engine', loaded)
+        engine = _load_local('linux.engine.analysis', loaded)
         sources = engine.frozen_sources()
-        pins = {HERE.parent.parent / name: value for name, value in sources.items()}
+        pins = {_APP_ROOT / name: value for name, value in sources.items()}
         if request['ner_session'] is not None:
             epoch_pins = _epoch_pins(request_dir, request['ner_session'], resident)
             if any(epoch_pins.get(path) != value for path, value in pins.items()):

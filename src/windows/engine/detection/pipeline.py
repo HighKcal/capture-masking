@@ -6,11 +6,12 @@ single_path는 RAW → 이름 정책 N1 + 독립 연락처 C1 → FULL 순서다
 제품의 resident_ner.require_model_success가 그 기록을 검사해 채택을 거부한다.
 원문/후보 검증은 accept_raw와 valid_candidates, 탐지 정책은 improved가 맡는다.
 """
+
 import copy
 import time
-from detectors import dedup
-from improved import improved_names, improved_contacts, field_names
-from evaluate_base import _predictions, TYPES
+from windows.engine.detection.candidates import dedup
+from windows.engine.detection.rules import improved_names, improved_contacts, field_names
+from windows.engine.detection.evaluation import _predictions, TYPES
 
 
 def combined_status(*statuses):

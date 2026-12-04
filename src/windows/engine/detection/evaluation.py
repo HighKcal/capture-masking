@@ -1,5 +1,10 @@
 """Validate and score TXT-02 JSONL using the frozen source-span contract."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
+
 import argparse
 from collections import Counter, defaultdict
 import csv

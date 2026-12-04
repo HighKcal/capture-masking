@@ -1,11 +1,12 @@
 """Prediction-only linkage. Never imports/opens gold, masks or field relationships."""
+
 import copy
 import hashlib
 import itertools
 import time
 import numpy as np
 from PIL import Image
-from support import digest, raster, validate_output, polygon_valid
+from linux.engine.pipeline.support import digest, raster, validate_output, polygon_valid
 
 TYPES = {'NAME', 'PHONE', 'EMAIL', 'ACCOUNT_ID'}
 

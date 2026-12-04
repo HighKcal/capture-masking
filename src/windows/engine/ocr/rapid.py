@@ -1,4 +1,5 @@
 """Pinned RapidOCR baseline, with non-mutating evidence hooks around native steps."""
+
 import copy
 import hashlib
 import importlib.metadata as md
@@ -7,7 +8,7 @@ import os
 import math
 from pathlib import Path
 import numpy as np
-from common import ROOT,sha256,error
+from windows.engine.ocr.formats import ROOT,sha256,error
 
 MODELS = [('ch_PP-OCRv5_det_server.onnx','0f8846b1d4bba223a2a2f9d9b44022fbc22cc019051a602b41a7fda9667e4cad'),('korean_PP-OCRv5_rec_mobile.onnx','cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b')]
 

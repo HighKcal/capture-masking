@@ -3,6 +3,9 @@
 No model inference, gold access, global monkeypatch or cross-field search.
 Original Unicode code-point intervals are the only output coordinates.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import copy
 import hashlib
 import json
@@ -10,12 +13,12 @@ from pathlib import Path
 import re
 import sys
 
-ROOT = Path(__file__).resolve().parent
-TXT = ROOT.parent / 'text-detection-ab-v0'
+ROOT = _APP_ROOT / 'src/windows/engine/detection'
+TXT = _APP_ROOT / 'src/windows/engine/detection'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(TXT))
-import improved as legacy
-from detectors import key
+import windows.engine.detection.rules as legacy
+from windows.engine.detection.candidates import key
 
 VERSION = 'pii-recall-v1'
 SETTINGS = dict(version=VERSION, names='raw_backed_coordinated_boundary',

@@ -1,4 +1,7 @@
 """Account-only post-FIELD augmentation with source intervals and conservative roles."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import copy
 from pathlib import Path
 import re
@@ -6,10 +9,10 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT.parent / 'ocr-integration-v0'))
-import dependencies as dep
-if Path(dep.__file__).resolve() != ROOT.parent / 'ocr-integration-v0/dependencies.py':
+ROOT = _APP_ROOT / 'src/linux/engine/accounts'
+sys.path.insert(0, str(_APP_ROOT / 'src/linux/engine/pipeline'))
+import linux.engine.pipeline.dependencies as dep
+if Path(dep.__file__).resolve() != _APP_ROOT / 'src/linux/engine/pipeline/dependencies.py':
     raise ImportError('Foreign dependency loader')
 f = dep.field
 VERSION = 'account-field-link-v0.1.0'

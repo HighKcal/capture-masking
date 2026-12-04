@@ -3,12 +3,13 @@
 No case IDs, gold labels, example name dictionaries, model changes or Unicode
 normalization are used. Baseline detector and model helper code stay unchanged.
 """
+
 import copy
 import re
 import time
 import unicodedata
-import detectors as baseline
-from detectors import candidate, segment, dedup, key, views, mapped_segments
+import windows.engine.detection.candidates as baseline
+from windows.engine.detection.candidates import candidate, segment, dedup, key, views, mapped_segments
 
 NAME_LABEL = r'(?:표시\s*이름|프로필\s*이름|등록\s*이름|법정\s*성명|실명|본명|성명|이름|닉네임|별명|활동명)'
 ALIAS_LABELS=('닉네임','별명','활동명')

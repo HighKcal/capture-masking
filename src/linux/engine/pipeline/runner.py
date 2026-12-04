@@ -1,4 +1,9 @@
 """Authorized saved/live OCR -> existing NER -> fragment pixel masks, local only."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import argparse
 import copy
 import os
@@ -9,10 +14,10 @@ import sys
 import time
 import uuid
 from PIL import ImageDraw
-from support import (HERE, OCR, DATA, ASSETS, NER_PY, SAVED, read, write, sha, digest,
+from linux.engine.pipeline.support import (HERE, OCR, DATA, ASSETS, NER_PY, SAVED, read, write, sha, digest,
                      load_manifest, decode, finalize, overlay, validate_output,
                      ocr_runner, confined_output, eval_rows, verify_freeze)
-from link import bind_ocr, map_candidates, save_masked
+from linux.engine.pipeline.ocr_binding import bind_ocr, map_candidates, save_masked
 
 def existing_inputs():
     items = []
@@ -56,7 +61,7 @@ def live_inputs(phase, target):
         rows = [next(r for r in load_manifest(DATA/'dev/manifest.jsonl') if r['image_id']=='dev-01'),
                 next(r for r in load_manifest(DATA/'checks/manifest.jsonl') if r['image_id']=='check-01')]
     started = time.perf_counter()
-    from adapters.rapid import Adapter
+    from linux.engine.ocr.rapid import Adapter
     reference_metadata = read(SAVED[0])['metadata']
     adapter = Adapter(ASSETS)
     if adapter.metadata != reference_metadata:

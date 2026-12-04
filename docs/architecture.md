@@ -25,9 +25,9 @@ flowchart LR
 
 표의 경로는 각각 `src/windows/`와 `src/linux/`를 기준으로 한다. 두 플랫폼은 독립된 소스 트리를 유지한다. 기존 파일을 역할별로 옮겼으며 함수나 클래스, 탐지 규칙, 화면 동작은 바꾸지 않았다. 한 파일에 여러 역할이 있는 경우에도 파일 전체를 그대로 옮겼다.
 
-GitHub에서 읽는 구조와 실행용 폴더는 `scripts/assemble.py`로 연결한다. `packaging/{platform}/source-map.json`의 키는 릴리스 내부 경로이고 `repository_path`는 현재 저장소 경로다. 조립할 때 파일의 크기와 해시를 확인하고 릴리스와 같은 위치에 배치한다. 따라서 앱의 import, 동적 로딩, 설정 참조는 기존 코드 그대로 동작한다. 실행은 저장소 루트의 `run.py`를 사용한다.
+GitHub에서 읽는 구조와 실행용 폴더는 `scripts/assemble.py`로 연결한다. `packaging/{platform}/source-map.json`의 키는 릴리스 내부 경로이고 `repository_path`는 현재 저장소 경로다. 조립할 때 파일의 크기와 해시를 확인하고 릴리스와 같은 위치에 배치한다. 0.1.2에서는 import와 동적 로딩을 플랫폼별 모듈 이름으로 연결하고, 설정과 자산 참조도 새 실행 경로에 맞췄다. 함수와 탐지 규칙, GUI 처리 흐름은 유지했다. 실행은 저장소 루트의 `run.py`를 사용한다.
 
-2026-12-04 폴더 정리에서는 Windows 63개, Linux 72개 소스 파일의 바이트를 모두 유지했다. 이동 전후 경로와 SHA-256은 [파일 이동 기록](qa/source-layout.json)에 있다. 예전 `account-field-link-v0/v1`은 `engine/accounts/`에, 좌표 보정 단계는 `engine/geometry/`와 `engine/ocr/`에 모았다. 이전 단계의 파일도 삭제하거나 다른 구현으로 교체하지 않았다. 공개 ZIP/DEB, 원본 manifest, 모델과 폰트 해시는 변경하지 않았다.
+PR #20의 저장소 폴더 정리에서는 Windows 63개, Linux 72개 소스 파일의 바이트를 모두 유지했다. 이동 전후 경로와 SHA-256은 [파일 이동 기록](qa/source-layout.json)에 있다. 예전 `account-field-link-v0/v1`은 `engine/accounts/`에, 좌표 보정 단계는 `engine/geometry/`와 `engine/ocr/`에 모았다. 이전 단계의 파일도 삭제하거나 다른 구현으로 교체하지 않았다. 이 단계에서는 공개 ZIP/DEB를 변경하지 않았다. 이후 0.1.2 배포본부터 같은 폴더 구성을 적용했다. 이전 소스 매핑표와 고정 명세는 [runtime-layout](history/runtime-layout/)에 그대로 남겼고, 새 경로와 변경 전후 해시는 현재 source-map.json에 기록한다. 모델과 폰트 해시는 유지한다.
 
 ## 상태와 개인정보 경계
 

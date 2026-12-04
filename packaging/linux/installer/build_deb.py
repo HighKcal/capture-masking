@@ -1,7 +1,4 @@
-"""Build the local amd64 Ubuntu package without modifying the tested source.
-
-Run with Ubuntu's build Python. The application itself uses the bundled Python.
-"""
+"""Build the Ubuntu package from repository source and a pinned public DEB runtime."""
 import argparse
 import hashlib
 import json
@@ -9,13 +6,15 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
-OUT = Path(__file__).resolve().parents[1]
-SOURCE = OUT.parent / 'LINUX-20261203/source'
-BASE_MANIFEST = SOURCE.parent / 'evidence/source-manifest.json'
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import assemble
+
 PREFIX = Path('/opt/garim-capture')
 PACKAGE = 'garim-capture'
-VERSION = '0.1.1-2'
+VERSION = '0.1.2-1'
 DEPENDENCIES = [
     'libc6 (>= 2.35)', 'libgcc-s1', 'libstdc++6', 'zlib1g', 'libzstd1',
     'libglib2.0-0t64', 'libdbus-1-3', 'libfontconfig1', 'libfreetype6',
@@ -42,39 +41,44 @@ def write(path, text, mode=0o644):
 
 
 def main():
-    global OUT, SOURCE, BASE_MANIFEST
     parser = argparse.ArgumentParser()
-    parser.add_argument('--cache', type=Path, required=True)
-    parser.add_argument('--runtimes', type=Path, required=True)
-    parser.add_argument('--source', type=Path, required=True, help='Assembled Linux source with pinned model/font assets')
-    parser.add_argument('--source-manifest', type=Path, required=True)
+    parser.add_argument('--base-deb', type=Path, required=True, help='Pinned public Ubuntu DEB; never modified')
+    parser.add_argument('--work', type=Path, required=True)
     parser.add_argument('--output-dir', type=Path, required=True)
     args = parser.parse_args()
-    SOURCE = args.source.absolute()
-    BASE_MANIFEST = args.source_manifest.absolute()
+    if sys.platform != 'linux':
+        parser.error('Build on Ubuntu amd64 with dpkg-deb')
     OUT = args.output_dir.absolute()
     OUT.mkdir(parents=True, exist_ok=True)
-    stage = args.cache / 'stage'
-    stage.mkdir(exist_ok=False)
+    args.work = args.work.absolute()
+    args.work.mkdir(parents=True, exist_ok=False)
+    donor_sha = digest(args.base_deb)
+    candidates = [json.loads((ROOT / name).read_text())['linux'] for name in
+                  ('packaging/runtime-donors.json', 'packaging/source-releases.json')]
+    donor_spec = next((item for item in candidates if item['sha256'] == donor_sha
+                       and item['bytes'] == args.base_deb.stat().st_size), None)
+    if donor_spec is None:
+        raise ValueError('Public runtime donor size/SHA-256 differs')
+    donor = args.work / 'donor'
+    subprocess.run(['dpkg-deb', '--extract', str(args.base_deb), str(donor)], check=True)
+    bundle = donor / str(PREFIX).lstrip('/')
+    stage = args.work / 'stage'
     app = stage / str(PREFIX).lstrip('/')
-    manifest = json.loads(BASE_MANIFEST.read_text())
-    for name, record in manifest['files'].items():
-        original = SOURCE / name
-        assert digest(original) == record['sha256'], name
-        destination = app / name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(original, destination)
-    # Keep portable CPython and its bundled licenses/standard library together.
-    shutil.copytree(args.cache / 'standalone/python', app / 'runtime/python',
-                    symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    assemble.assemble('linux', app, bundle)
+    manifest, _ = assemble.verified_files('linux')
+    for name in ('runtime', 'notices'):
+        shutil.copytree(bundle / name, app / name, dirs_exist_ok=True, symlinks=True,
+                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    for name, item in (manifest['files'] | manifest.get('external_files', {})).items():
+        if digest(app / name) != item['sha256'] or (app / name).stat().st_size != item['bytes']:
+            raise ValueError('Staged source/asset differs: ' + name)
+    # Keep portable CPython, installed wheels and their original licenses together.
     paths = {}
     for role in ('gui', 'ocr', 'ner'):
         env = app / 'runtime' / role
-        installed = args.runtimes / role / 'lib/python3.12/site-packages'
-        shutil.copytree(installed, env / 'lib/python3.12/site-packages',
-                        symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-        (env / 'bin').mkdir()
-        (env / 'bin/python').symlink_to('../../python/bin/python3.12')
+        python = env / 'bin/python'
+        if not python.is_symlink() or os.readlink(python) != '../../python/bin/python3.12':
+            raise ValueError('Unexpected public Python link: ' + str(python))
         write(env / 'pyvenv.cfg',
               f'home = {PREFIX}/runtime/python/bin\n'
               'include-system-site-packages = false\nversion = 3.12.16\n'
@@ -85,7 +89,7 @@ def main():
           '#!/bin/sh\nset -eu\nunset PYTHONHOME PYTHONPATH\n'
           'export PYTHONDONTWRITEBYTECODE=1\n'
           f'exec {PREFIX}/runtime/python/bin/python3.12 -E -s -B '
-          f'{PREFIX}/launch_linux.py "$@"\n', 0o755)
+          f'{PREFIX}/src/linux/runtime/launcher.py "$@"\n', 0o755)
     write(stage / 'usr/share/applications/org.capturemasking.Garim.desktop',
           '[Desktop Entry]\nType=Application\nVersion=1.5\n'
           'Name=Garim Capture\nName[ko]=가림캡처\n'
@@ -103,24 +107,28 @@ def main():
           '<rect x="33" y="55" width="62" height="16" rx="2" fill="#252443"/>'
           '</svg>\n')
     write(app / 'INSTALLER.txt',
-          '가림캡처 Ubuntu 패키지 0.1.1\n\n'
+          '가림캡처 Ubuntu 패키지 0.1.2\n\n'
           '앱 메뉴에서 가림캡처를 검색해 실행하세요. Python 설치와 setup_linux.py 실행은 필요 없습니다.\n'
-          '기존 GUI/분석 코드는 LINUX-01-v0.1 그대로이며, 설치 경로만 패키지 내부로 지정했습니다.\n'
+          '소스는 src/linux의 기능별 폴더에 있습니다. 기존 GUI/분석 동작과 모델은 유지했습니다.\n'
           'Python 3.12.16, CPU 실행 환경, 모델과 Noto 폰트를 함께 포함합니다.\n'
           '이미지와 분석 중간 자료는 사용자 홈의 기존 세션 경로에서 처리됩니다.\n'
           '설치/삭제 시 사용자 홈의 파일, 클립보드, 원본 이미지에 접근하지 않습니다.\n'
           '제거: Ubuntu 앱 관리 또는 sudo apt remove garim-capture\n'
           '이전 Windows용 기록과 소스 README의 수동 설치 절차는 이 패키지 설치에 필요하지 않습니다.\n'
           '전체 설치 검증/버전/출처는 함께 제공한 설치 안내와 증거를 확인하세요.\n')
+    prior_origin = json.loads((bundle / 'runtime/PACKAGE_ORIGIN.json').read_text())
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     notices = {
         'source_manifest': manifest,
-        'python_origin': json.loads((OUT / 'evidence/python-origin.json').read_text()),
+        'python_origin': prior_origin['python_origin'],
+        'source_commit': commit, 'runtime_donor': donor_spec,
         'package': PACKAGE, 'version': VERSION,
         'notes': 'Unmodified installed wheel files and their .dist-info licenses retained. '
                  'No static Qt linking; bundled libraries remain separately replaceable.',
     }
     write(app / 'runtime/PACKAGE_ORIGIN.json', json.dumps(notices, indent=2) + '\n')
-    shutil.copyfile(OUT / 'packaging/SOURCE_AND_LICENSE.md', app / 'notices/PACKAGE_SCOPE.md')
+    shutil.copyfile(Path(__file__).parent / 'SOURCE_AND_LICENSE.md', app / 'notices/PACKAGE_SCOPE.md')
+    shutil.copyfile(ROOT / 'LICENSE', app / 'LICENSE')
     shutil.copyfile('/usr/share/common-licenses/LGPL-2.1',
                     app / 'notices/upstream/LGPL-2.1-FFmpeg.txt')
     write(stage / 'usr/share/doc/garim-capture/copyright',
@@ -130,7 +138,7 @@ def main():
           'Python distribution and bundled dependency licenses: /opt/garim-capture/runtime/python.\n'
           'Wheel license files: /opt/garim-capture/runtime/{gui,ocr,ner}/lib/python3.12/site-packages.\n'
           'Package origin and exact application file hashes: runtime/PACKAGE_ORIGIN.json.\n'
-          'No new license grant is made for the original application by this packaging operation.\n')
+          'The project code is MIT licensed; third-party components retain their individual terms.\n')
     # Normalize copied file modes; retain executable binaries and native helper executables.
     size = 0
     for path in stage.rglob('*'):
@@ -165,7 +173,8 @@ def main():
                   sha256=digest(archive), bytes=archive.stat().st_size,
                   installed_bytes=size, application_source_files_verified=len(manifest['files']),
                   python='3.12.16', architecture='amd64', prefix=str(PREFIX),
-                  maintainer_scripts=False, source_original_unchanged=True)
+                  maintainer_scripts=False, source_commit=commit,
+                  source_layout='src/linux', runtime_donor_sha256=donor_spec['sha256'])
     write(OUT / 'evidence/build.json', json.dumps(report, indent=2) + '\n')
     write(OUT / (archive.name + '.sha256'), report['sha256'] + '  ' + archive.name + '\n')
     print(json.dumps(report), flush=True)

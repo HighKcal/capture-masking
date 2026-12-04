@@ -5,12 +5,13 @@ Python 코드 포인트 [start, end)와 토큰의 정확한 원문 대응만 판
 다시 찾거나 좌표를 문자 수에 비례해 나누지 않는다. possible은 대응 가능이라는
 뜻이며 글자 전체가 실제로 가려졌다는 보장은 아니다. 입력 객체는 수정하지 않는다.
 """
+
 import copy
 import hashlib
 import time
 from functools import lru_cache
 import numpy as np
-from coord_common import identity_of, digest, polygon_valid, raster
+from windows.engine.geometry.common import identity_of, digest, polygon_valid, raster
 
 METHODS = ('coarse','detail','detail_padded')
 PADDING_PIXELS = 2

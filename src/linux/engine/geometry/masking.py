@@ -4,6 +4,9 @@ geometry → candidate_mask 순서로 읽는다. 토큰의 볼록 외곽선·끝
 팽창을 순서대로 적용하며 서로 다른 구간/후보를 이어 붙이지 않는다. RGB 내용이나
 탐지 문자열은 바꾸지 않는다. 원본 위치로 검증된 좌표만 입력받는다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import hashlib
 import math
 import sys
@@ -13,9 +16,9 @@ import cv2
 import numpy as np
 
 sys.dont_write_bytecode = True
-_UPSTREAM = Path(__file__).resolve().parent.parent / 'ocr-integration-v0'
+_UPSTREAM = _APP_ROOT / 'src/linux/engine/pipeline'
 if str(_UPSTREAM) not in sys.path:sys.path.insert(0,str(_UPSTREAM))
-from dependencies import refine, support
+from linux.engine.pipeline.dependencies import refine, support
 
 METHODS = ('segment_hull_2px_v1', 'segment_hull_caps_v1')
 VERSION = 'ocr-coord02-mask-1'
@@ -37,7 +40,7 @@ def settings(method):
                 glyph_coverage='unproven; correspondence status is preserved')
 
 def method_source():
-    path = Path(__file__).resolve()
+    path = _APP_ROOT / 'src/linux/engine/geometry/masking.py'
     return {str(path): hashlib.sha256(path.read_bytes()).hexdigest()}
 
 def convex_hull(points):

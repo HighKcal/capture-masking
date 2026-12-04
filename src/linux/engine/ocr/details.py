@@ -7,6 +7,9 @@
 """
 from __future__ import annotations
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+
 import copy
 import hashlib
 import json
@@ -21,12 +24,12 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-OCR_ROOT = HERE.parent / 'ocr-adapters-v0'
+HERE = _APP_ROOT / 'src/linux/engine/geometry'
+OCR_ROOT = _APP_ROOT / 'src/linux/engine/ocr'
 if str(OCR_ROOT) not in sys.path:
     sys.path.insert(0, str(OCR_ROOT))
-from adapters.rapid import Adapter, Capture, empty_status, plain, validate_parallel
-from common import polygon_valid, validate_output
+from linux.engine.ocr.rapid import Adapter, Capture, empty_status, plain, validate_parallel
+from linux.engine.ocr.formats import polygon_valid, validate_output
 
 IDENTITY_KEYS = ('image_id', 'ocr_run_id', 'file_sha256', 'rgb_sha256',
                  'width', 'height', 'ocr_sha256')

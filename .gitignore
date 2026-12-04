@@ -56,3 +56,6 @@ results/
 /tests/private/
 /tests/contact_geometry/evidence/
 /test-artifacts/
+
+# Local agent instructions are not a project deliverable.
+/AGENTS.md

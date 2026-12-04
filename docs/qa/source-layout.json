@@ -451,7 +451,43 @@
           "sha256": "0df4a211b2d168822fa2a0a4bade8355b2f013f627635969d8b7e656e80d0a5a",
           "bytes": 6173
         }
-      ]
+      ],
+      "basic_execution": {
+        "source_commit": "7406544bdb737858ad3863c37af696bbe66a1797",
+        "environment": "Windows 11 x64, native Qt window",
+        "python": "3.12.10",
+        "script_sha256": "a6728fbfc926e73f80bf98c1e3f86a6c744a51000fd8adfee930dbffb0473ced",
+        "input": "assets/linux/examples/synthetic.png",
+        "input_sha256": "9bdbf7533720cf1fd583b6abc6c3a06ef17afd84e558ac07d533ead2015e7dcd",
+        "prepared_source_files": 152,
+        "verified_external_assets": 3,
+        "public_archive_sha256": "f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344",
+        "result": {
+          "status": "PASS",
+          "platform": "win32",
+          "candidate_count": 5,
+          "image_size": [
+            1280,
+            720
+          ],
+          "masked_pixels_changed": true,
+          "seconds": 22.125,
+          "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+          "worker_shutdown": "PASS"
+        },
+        "working_directory": "repository root at source_commit",
+        "command_argv": [
+          "<assembled-root>/runtime/gui/python.exe",
+          "-B",
+          "-X",
+          "utf8",
+          "scripts/smoke_source.py",
+          "--app-root",
+          "<assembled-root>",
+          "--output",
+          "<new-output>"
+        ]
+      }
     },
     {
       "platform": "linux",
@@ -963,7 +999,48 @@
           "sha256": "5814ebfc517df07186e04fc709c79d7d110d37f26683c3f2b19a37354cdaacfc",
           "bytes": 1354
         }
-      ]
+      ],
+      "basic_execution": {
+        "source_commit": "7406544bdb737858ad3863c37af696bbe66a1797",
+        "environment": "WSL2 Ubuntu 24.04.4 amd64, Xvfb/X11",
+        "python": "3.12.16",
+        "script_sha256": "a6728fbfc926e73f80bf98c1e3f86a6c744a51000fd8adfee930dbffb0473ced",
+        "input": "assets/linux/examples/synthetic.png",
+        "input_sha256": "9bdbf7533720cf1fd583b6abc6c3a06ef17afd84e558ac07d533ead2015e7dcd",
+        "prepared_source_files": 179,
+        "verified_external_assets": 4,
+        "public_archive_sha256": "5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5",
+        "result": {
+          "status": "PASS",
+          "platform": "linux",
+          "candidate_count": 5,
+          "image_size": [
+            1280,
+            720
+          ],
+          "masked_pixels_changed": true,
+          "seconds": 11.754,
+          "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+          "worker_shutdown": "PASS"
+        },
+        "working_directory": "repository root at source_commit",
+        "command_argv": [
+          "xvfb-run",
+          "-a",
+          "<assembled-root>/runtime/gui/bin/python",
+          "-B",
+          "scripts/smoke_source.py",
+          "--app-root",
+          "<assembled-root>",
+          "--output",
+          "<new-output>"
+        ]
+      }
     }
+  ],
+  "scope_limits": [
+    "Basic GUI launch and one public PNG only; no new regression, accuracy, capture, clipboard or physical-display evaluation.",
+    "Linux basic execution used WSL2 and Xvfb/X11, not a native Ubuntu desktop or Wayland session.",
+    "Public release archives and runtime placement are unchanged; this commit changes repository file locations only."
   ]
 }

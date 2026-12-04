@@ -199,7 +199,7 @@ python3.12 -B run.py --platform linux --app-root .local/linux \
 ## 소스를 수정하고 다시 실행하기
 
 1. `git switch -c work/my-change`로 브랜치를 만들고 `src/windows/` 또는 `src/linux/`의 기능별 폴더를 수정합니다. 예를 들어 화면은 `gui/window.py`, 선택 상태는 `gui/session.py`, OCR은 `engine/ocr/`에 있습니다. 소스 준비 도구가 `packaging/{platform}/source-map.json`에 따라 릴리스의 모듈 이름과 위치로 배치합니다. 조립된 `.local/` 파일을 직접 고치면 다음 소스 검사에서 불일치가 발생합니다.
-2. 변경 파일을 명시해 전후 해시·이유·새 소스 버전을 기록합니다. 아래 `gui/core.py`는 실제 존재하는 예시 경로이며 **수정한 파일에 맞춰** `--file`을 바꿉니다. 여러 파일이면 `--file`을 반복합니다.
+2. 변경 파일을 명시해 전후 해시·이유·새 소스 버전을 기록합니다. 아래 `gui/session.py`는 예시이므로 수정한 파일에 맞춰 `--file`을 바꿉니다. 여러 파일이면 `--file`을 반복합니다.
 
 ```powershell
 # Windows: 실제 코드 변경 후

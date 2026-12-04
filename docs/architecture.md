@@ -19,9 +19,9 @@ flowchart LR
 | 이름·연락처 | `engine/detection/`, `engine/contacts/`, `engine/context/` | 코드 포인트 `[start,end)`, 보정 전후 원문 대응 |
 | 좌표·영역 | `engine/geometry/`, `engine/fields/`, `engine/accounts/` | 원본 픽셀, 세부 위치와 넓은 대체 영역 구분 |
 | 선택·출력 상태 | `gui/session.py` | generation, 후보·선택 버전, 출력 token |
-| 처리 수명 | `runtime/controller.py`, `analysis_worker.py`, `storage.py` | 취소·부모 종료·세션 회수·입력 소속 |
+| 처리 수명 | `runtime/controller.py`, `runtime/analysis_worker.py`, `runtime/storage.py` | 취소·부모 종료·세션 회수·입력 소속 |
 | 화면 | `gui/view.py`, `gui/window.py` | 표시와 상태 소유권 분리, UI 스레드 채택 |
-| 복사·저장 | `output/windows_clipboard.py`, `linux_clipboard.py`, `png.py` | 실제 RGB, 현재 출력만 전달; PNG 저장은 Linux |
+| 복사·저장 | `output/windows_clipboard.py`, `output/linux_clipboard.py`, `output/png.py` | 실제 RGB, 현재 출력만 전달; PNG 저장은 Linux |
 
 표의 경로는 각각 `src/windows/`와 `src/linux/`를 기준으로 한다. 두 플랫폼은 독립된 소스 트리를 유지한다. 기존 파일을 역할별로 옮겼으며 함수나 클래스, 탐지 규칙, 화면 동작은 바꾸지 않았다. 한 파일에 여러 역할이 있는 경우에도 파일 전체를 그대로 옮겼다.
 

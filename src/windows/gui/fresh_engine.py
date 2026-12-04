@@ -1,4 +1,10 @@
-"""One decoded snapshot through the existing inference and refinement stages."""
+"""요청 스냅샷 하나를 OCR → NER/규칙 → 좌표 보정으로 처리하는 worker 로직.
+
+request의 image_id/request_id/generation과 파일·RGB 해시를 끝까지 붙여 반환한다.
+OCR/NER 원문은 요청 디렉터리의 산출물에만 담고 event에는 넣지 않는다. 탐지 후보의
+구간은 OCR 원문 코드 포인트 [start,end), 좌표는 원본 이미지 픽셀이다. 단계 순서와
+동결 알고리즘/모델 핀은 정책의 일부이며 버전명에 v0가 있어도 현재 제품 경로다.
+"""
 
 import hashlib
 import importlib.util
@@ -43,7 +49,7 @@ class EngineFailure(Exception):
 
 
 def strip_exception_text(value):
-    """Keep status and exact OCR/candidate text while scrubbing diagnostics."""
+    """OCR/후보 원문·상태는 보존하고 예외 진단의 자유 서술만 제거한다."""
     if isinstance(value, list):
         return [strip_exception_text(entry) for entry in value]
     if not isinstance(value, dict):
@@ -62,6 +68,8 @@ def strip_exception_text(value):
 
 
 def load_runtime():
+    # 배포본의 account-field-link-v1/runtime/run.py가 기존 단계 API를 묶는다.
+    # 개발본 LOCALAPPDATA 경로로 되돌리면 배포용 모델/설정 결합이 깨진다.
     runtime_dir = ACCOUNT2 / 'runtime'
     sys.path.insert(0, str(runtime_dir))
     name = 'gui02_account2_run'
@@ -273,6 +281,12 @@ def apply_spaced_email(ocr, case, baseline, detection, relations, rgb, legacy_co
 
 
 def frozen_sources():
+    """고정 방법 해시와 이번 실행의 GUI 생산 소스 해시를 함께 반환한다.
+
+    METHOD_FREEZE 및 개별 *_SHA는 고정 계약, PRODUCER_SOURCES는 시작 당시
+    바이트를 요청/epoch에 묶는 계약이다. 새 소스 작업본에서 GUI 수정은 가능하지만
+    실행 중 변경은 거부된다. 역사적 application.sha256을 갱신하는 함수가 아니다.
+    """
     method = ACCOUNT2 / 'METHOD_FREEZE.json'
     try:
         frozen = rc1_frozen_files(method, METHOD_SHA)
@@ -433,6 +447,12 @@ def require_candidate_budget(candidates, width, height):
 
 
 def analyze(request, request_dir, emit, *, worker_startup_seconds=None, source_hashes=None):
+    """추론 결과를 반환한다. 마스크 선택·렌더·클립보드 게시까지 하지 않는다.
+
+    timing의 *_seconds는 perf_counter 경과 초, NER의 *_ms는 밀리초다.
+    첫 모델 준비와 추론 시간은 별도 필드로 보존한다. 상태가 실패여도 빈 후보를
+    정상 결과로 바꾸지 않으며, GUI consumer가 같은 결합/후처리를 독립 재계산한다.
+    """
     started = time.perf_counter()
     emit('prepare')
     hashes = frozen_sources() if source_hashes is None else source_hashes
@@ -508,6 +528,9 @@ def analyze(request, request_dir, emit, *, worker_startup_seconds=None, source_h
         raise EngineFailure('detail_budget_exceeded')
     timing['detail_geometry_seconds'] = time.perf_counter() - repair_started
     emit('postprocess')
+    # 순서가 결과의 일부다: 이메일 꼬리/연락처 → FIELD → RECALL → ACCOUNT01
+    # → ACCOUNT2 → 이름·계정 → 실제 사례 보정 → 공백 이메일 → 최종 좌표 연결.
+    # 새 규칙은 여기와 fresh_consumer의 재검증 경로를 함께 검토해야 한다.
     recall = run.load('_account02_previous_recall', run.RECALL / 'improvement.py').improve
     account01 = run.load('_account02_previous_account', run.ACCOUNT01 / 'account_stage.py').supplement
     joint = load_account_joint()

@@ -1,4 +1,11 @@
-"""Own one GUI session and its bounded, read-locked PNG snapshots."""
+"""FreshController 소유 스레드의 입력 스냅샷·요청·NER 임시 디렉터리 저장소.
+
+사용자 파일은 읽기만 하고, 세션 아래 잠근 RGB8 PNG로 파일/캡처 입력을 통일한다.
+Windows 파일 핸들과 디렉터리 identity를 유지해 경로 교체를 검출한다. 요청별
+파일은 해당 Job 종료 후 controller가 지우며, 입력은 재시도를 위해 더 오래 남는다.
+이미지/OCR/후보를 영구 기록하는 저장소가 아니다. 종료/다음 실행 정리도 소유권을
+확인한 세션에만 적용한다. 입력 형식/크기 정책은 _decode_rgb8_png와 fresh_protocol.
+"""
 
 from __future__ import annotations
 
@@ -58,6 +65,12 @@ class StorageError(RuntimeError):
 
 @dataclass(frozen=True, eq=False)
 class Snapshot:
+    """소유권 확인용 객체. rgb는 불변 bytes를 보는 uint8[height,width,3] 배열이다.
+
+    file_sha256은 내부 input.png 바이트의 해시다. RGBA 정규화/직접 캡처에서는
+    사용자가 고른 원본 파일의 해시가 아니다. rgb_sha256은 알파 제거 후 RGB 해시다.
+    path의 읽기 잠금은 Storage가 보유하며 Snapshot 자체가 핸들을 해제하지 않는다.
+    """
     image_id: str
     path: Path
     file_sha256: str
@@ -316,13 +329,13 @@ def _read_image(path):
 def _decode_rgb8_png(data, *, allow_opaque_rgba=False):
     if len(data) > MAX_PNG_BYTES:
         raise StorageError("image_limit")
-    # File intake may normalize opaque RGBA; internal snapshots remain RGB8.
-    # Pillow also exposes some 16-bit PNGs as RGB/RGBA after dropping bits.
+    # 파일 입력의 불투명 RGBA는 RGB8로 정규화한다. Pillow는 일부 16비트 PNG도
+    # 비트를 줄인 RGB/RGBA로 열기 때문에 파일 헤더의 비트 깊이를 먼저 확인한다.
     allowed = (b"\x08\x02", b"\x08\x06") if allow_opaque_rgba else (b"\x08\x02",)
     if (data[:16] != b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" or data[24:26] not in allowed):
         raise StorageError("unsupported_format")
-    # RGBA+tRNS can be ignored by Pillow. A one-frame APNG has n_frames==1.
-    # Inspect bounded chunk headers, never compressed payload substrings.
+    # Pillow가 무시할 수 있는 RGBA+tRNS와 1프레임 APNG도 거부한다. 압축 데이터의
+    # 우연한 문자열이 아니라 길이를 검증한 PNG 청크 헤더를 순서대로 읽는다.
     offset = 8
     while True:
         if offset + 12 > len(data):
@@ -362,7 +375,7 @@ def _decode_rgb8_png(data, *, allow_opaque_rgba=False):
 
 
 class Storage:
-    """Keep the session and snapshots locked until their owning work has drained."""
+    """소유 작업 종료까지 세션/입력을 잠근다. 실제 Job 종료 확인은 controller 책임."""
 
     def __init__(self, root=None):
         self._pins = ExitStack()
@@ -412,8 +425,8 @@ class Storage:
         self._check_snapshot_slot()
         data, pixels, width, height = _read_image(path)
         if data[25] == 6:
-            # Do not publish original RGBA bytes as the RGB analysis snapshot.
-            # Release the source buffer before encoding; original is read-only.
+            # RGBA 원본 바이트를 RGB 분석 스냅샷이라고 넘기지 않는다.
+            # 다시 인코딩하기 전에 소스 버퍼를 해제하며 원본 파일은 수정하지 않는다.
             data = None
         return self._snapshot(pixels, width, height, file_data=data)
 

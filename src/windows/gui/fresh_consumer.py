@@ -1,10 +1,15 @@
-"""Accept fresh results against the parent's immutable snapshot, never their claim alone."""
+"""worker 산출물을 부모의 불변 Snapshot과 대조해 core.Document로 채택한다.
+
+controller가 OCR Job 종료와 상주 NER 쓰기권 반납을 확인한 뒤 호출한다. 파일 크기/
+해시/요청 소속/소스 핀을 확인하고, 저장 OCR·NER 결과로 후처리와 좌표를 재계산한다.
+모델 추론을 다시 하지는 않는다. 최종 RGB와 중첩 dict는 복사해 임시 요청 파일의
+수명과 분리한다. 실패는 후보 0개가 아니라 BoundaryError/ProtocolError로 전달한다.
+"""
 import copy
 from pathlib import Path
 import time
 import sys
 
-import numpy as np
 from PIL import Image
 
 import core
@@ -63,7 +68,7 @@ def verify_producer(producer):
 
 
 def semantic(value):
-    # Timing varies during independent coordinate recomputation.
+    # 독립 좌표 재계산은 시간이 달라진다. 의미 비교에서 측정 필드만 제외한다.
     if isinstance(value, dict):
         return {key: semantic(val) for key, val in value.items() if key not in {'seconds', 'timing', 'mapping_seconds'}}
     if isinstance(value, list):
@@ -104,8 +109,8 @@ def verify_detail_geometry(rgb, ocr, identity, raw, effective, receipt):
 
 def verify_name_account(run, item, before_account2, before_relations, detection, relations, stage, real_stage,
                         spaced_stage):
-    # ACCOUNT2 may only alter accounts. Validate that boundary before the
-    # independent replay of the stage which can change accounts into names.
+    # ACCOUNT2는 계정만 바꿀 수 있다. 뒤 단계는 계정을 이름으로 바꿀 수 있으므로
+    # 그 재실행 전에 ACCOUNT2 자체의 변경 경계를 먼저 검사한다.
     previous, prior_relations = run.apply_joint(item, before_account2, before_relations, load_account_joint())
     run.validate_joint(item, before_account2, before_relations, previous, prior_relations)
     joint_audit = prior_relations['account_joint']
@@ -189,7 +194,7 @@ def _adopt(directory, request, snapshot, event):
     for detected in (baseline, detection):
         core.api.verify_detection(case, detected)
     core.output.old.verify_relation_binding(identity, blobs['relations'])
-    # Reconstruct from the stored OCR and NER reply without invoking either model.
+    # OCR/NER 모델을 다시 호출하지 않고 저장된 결과로 후처리를 재구성한다.
     runtime = HERE.parent / 'account-field-link-v1/runtime'
     sys.path.insert(0, str(runtime))
     run = core.load('gui02_consumer_account_run', runtime / 'run.py')
@@ -214,6 +219,8 @@ def _adopt(directory, request, snapshot, event):
         if not candidate['segments']:
             raise core.BoundaryError('CANDIDATE_SEGMENT_INVALID')
         for segment in candidate['segments']:
+            # 정규화/규칙을 거친 후보도 반드시 원래 OCR unit의 정확한 문자열
+            # 구간으로 돌아와야 한다. end는 포함하지 않는 Python 슬라이스 끝점이다.
             text = units[segment['block_id']]['text']
             start, end = segment['start'], segment['end']
             if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text)
@@ -229,8 +236,8 @@ def _adopt(directory, request, snapshot, event):
     if (any(execution.get(k) != 'fresh' for k in ('OCR', 'NER', 'detail'))
             or execution.get('reused_analysis') is not None):
         raise core.BoundaryError('EXECUTION_IDENTITY')
-    # The controller has drained the OCR Job. An isolated NER child has
-    # exited with it. A resident NER process must have released this ticket.
+    # isolated NER는 OCR Job과 함께 종료돼 있다. 상주 NER는 살아 있어도 이번
+    # ticket의 쓰기권을 반납했다는 영수증이 있어야 결과 파일을 채택할 수 있다.
     receipt = verify_release_receipt(directory, request) if request['ner_session'] is not None else None
     ner_input = directory / 'ner-input.json'
     ner_run_path = directory / 'ner/run.json'

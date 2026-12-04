@@ -1,4 +1,10 @@
-"""One owned process tree and one replaceable pending input, off the Qt thread."""
+"""Qt 밖의 단일 소유 스레드에서 입력 스냅샷·OCR Job·상주 NER를 관리한다.
+
+GUI 호출은 Condition 아래 다음 Work 하나를 예약/교체한다. 실제 파일과 프로세스
+생성·정리·결과 검증은 _loop 스레드가 직렬로 맡는다. 취소 요청은 즉시 결과를
+무효화하지만 프로세스 종료는 비동기다. 소유 Job의 종료를 확인한 뒤에만 요청
+파일을 지우고 다음 작업을 시작한다. notify는 UI 직접 호출이 아니라 Bridge 신호다.
+"""
 from dataclasses import dataclass, field, replace
 import os
 from pathlib import Path
@@ -24,6 +30,15 @@ ANALYSIS_ERRORS_WITH_VALID_INPUT = {
 
 @dataclass
 class Work:
+    """한 번의 입력/재시도/정리 요청. generation/intent는 Window에서 온 값이다.
+
+    path와 capture는 신규 입력, retry는 기존 Snapshot 재사용이다. request_id는
+    이 객체가 아니라 Storage.request가 매 분석마다 만든다. *_seconds는
+    perf_counter 기반 경과 초이며 submitted_at은 같은 프로세스 내 기준 시각이다.
+    input_ready는 저장소에서 분리한 불변 원본이다. ON 새 분석은 입력 검증 직후
+    분석 전에 UI로 보내고, OFF/분석 재사용은 현재 작업을 마친 finally 경로에서
+    보낸다. 입력 표시용 전달과 원본 복사 허가 발급은 별개다.
+    """
     generation: int
     path: Path | None = None
     retry: bool = False
@@ -41,6 +56,7 @@ class Work:
 
 
 class FreshController:
+    """원본 복사 허가와 재시도 가능 여부까지 작업 소유권에 묶는 조정자."""
     def __init__(self, notify, *, storage_factory=Storage, process_factory=ManagedProcess,
                  consumer=adopt, interpreter=OCR_PY, analysis_mode='isolated', broker_factory=None):
         if analysis_mode not in {'isolated', 'resident-ner'}:
@@ -136,8 +152,8 @@ class FreshController:
             self._pending = replace(pending, analyze=analyze, intent=intent,
                                     reuse_analysis=reuse_analysis, cancel_only=cancel_only)
         elif self._input_generation == generation or self._running is not None:
-            # A running input validation keeps the same source. The owner
-            # finishes acquiring it before this replacement can claim it.
+            # 실행 중 입력 검증은 같은 소스를 끝까지 확보한다. 후속 요청은 소유
+            # 스레드가 확보를 마친 뒤 그 스냅샷을 재사용한다.
             self._pending = Work(generation, retry=True, analyze=analyze, intent=intent,
                                  reuse_analysis=reuse_analysis, cancel_only=cancel_only)
         else:
@@ -156,6 +172,8 @@ class FreshController:
             return accepted
 
     def can_copy_original(self, proof, generation, intent):
+        # OFF여도 종료/입력 검증이 끝나야 한다. 단순히 같은 내용이 아니라 소유
+        # 스레드가 발급한 바로 그 proof 객체여야 이전 입력 허가를 재사용하지 않는다.
         with self._condition:
             permit = self._original_permit
             return (not self._closing and not self._blocked and not self._input_failed
@@ -214,6 +232,14 @@ class FreshController:
             raise protocol.ProtocolError('application_sources_changed')
 
     def _loop(self):
+        """예약 인수 → 입력 확보 → 선택적 분석 → 정리/원본 허가 순서를 유지한다.
+
+        오류가 난 시점과 종류에 따라 입력의 재사용 가능 여부가 달라진다.
+        분석 오류 일부는 원본을 유지한다. 입력 소속 오류는 _input_failed로 현재
+        입력을 차단하며 새 입력은 받을 수 있다. 정리 오류는 _blocked로 이후
+        작업까지 전역 차단한다.
+        이 경로를 단일 '실패/후보 없음' 처리로 합치지 않는다.
+        """
         storage = None
         try:
             while True:
@@ -251,6 +277,8 @@ class FreshController:
                     if storage is None:
                         storage = self.storage_factory()
                     if not work.retry:
+                        # 새 입력만 스냅샷을 바꾼다. retry/ON 전환/취소 후 원본 확인은
+                        # 이미 잠근 같은 input.png와 RGB를 재사용한다.
                         if self._snapshot is not None:
                             storage.discard(self._snapshot)
                             self._snapshot = None
@@ -328,6 +356,8 @@ class FreshController:
                         publish_input = (latest and work.input_ready is not None
                                          and (not work.analyze or work.reuse_analysis))
                         if publish_input and not self._analysis_enabled and not work.cancel_only:
+                            # 분석 취소는 OFF 선택이 아니다. cancel_only에는 원본 복사
+                            # 허가를 발급하지 않으며, 새 의도가 없는 마지막 작업만 허가한다.
                             self._original_permit = (work.generation, work.intent, work.input_ready)
                     if publish_input:
                         self._emit_work(work, 'fresh_input_ready', work.input_ready)
@@ -372,7 +402,7 @@ class FreshController:
             self._ner_directory = None
 
     def _request_stop(self, process, generation):
-        # A failing termination API for one Job must not starve the other Job.
+        # 한 Job의 종료 API 실패가 다른 Job의 종료 요청까지 막으면 안 된다.
         for owned in (process, self._ner):
             if owned is not None:
                 try:
@@ -381,8 +411,8 @@ class FreshController:
                     self._notify_pending_cleanup(generation, getattr(error, 'code', 'process_stop_pending'))
 
     def _notify_pending_cleanup(self, generation, code):
-        # These diagnostics are transient while the owner is still active.
-        # A final cleanup error takes the separate global blocking path.
+        # 소유 작업이 아직 살아 있는 동안의 일시적 진단이다. 최종 정리 실패는
+        # generation=0의 별도 전역 차단 경로로 전달한다.
         work = getattr(self, '_running', None)
         if work is not None and work.generation == generation:
             self._emit_work(work, 'fresh_cleanup_pending', code)
@@ -419,6 +449,12 @@ class FreshController:
                 time.sleep(.05)
 
     def _run(self, storage, work):
+        """worker 결과를 검증·정리한 뒤 fresh_ready를 보낸다.
+
+        OCR은 요청별 새 프로세스, resident-ner에서는 NER 모델만 재사용한다.
+        요청 파일과 OCR/후처리 결과를 재사용하는 모드가 아니다. 결과 채택 전
+        consumer가 부모의 Snapshot과 대조하고, NER 쓰기권 반납도 확인한다.
+        """
         request_started = time.perf_counter()
         directory = None
         try:
@@ -473,8 +509,8 @@ class FreshController:
                     raise
             launch = time.perf_counter()
             if error_code is None and self._ner is not None and not self.cancelled():
-                # A failed NER launch may own a different pending Job. The
-                # OCR factory's ProcessError handler must not replace process.
+                # NER 시작 실패가 소유하는 Job은 OCR Job과 다르다. OCR의
+                # ProcessError 처리로 NER 오류를 감싸 process를 바꾸지 않는다.
                 self._ner.start()
             while True:
                 if self.cancelled() or time.perf_counter() - started > MAX_REQUEST_SECONDS or error_code:
@@ -508,7 +544,7 @@ class FreshController:
                                     stage = 'ocr_ner_prepare'
                                 self._emit_work(work, 'fresh_stage', stage)
                         except PermissionError:
-                            pass  # an atomic replacement may briefly own the pathname
+                            pass  # 원자적 파일 교체 중에는 경로가 잠깐 잠길 수 있다.
                         except Exception as error:
                             error_code = getattr(error, 'code', 'event_invalid')
                             self._request_stop(process, work.generation)
@@ -525,7 +561,7 @@ class FreshController:
             elif error_code:
                 raise protocol.ProtocolError(error_code)
             else:
-                # Read the final event after the entire tree has exited.
+                # 프로세스 트리 전체가 종료된 뒤 최종 이벤트를 다시 읽는다.
                 event = protocol.validate_event(protocol.read_json(directory / 'event.json', protocol.MAX_EVENT_BYTES), request)
                 if event['seq'] < sequence or (event['seq'] == sequence and protocol.digest(event) != event_digest):
                     raise protocol.ProtocolError('event_order')
@@ -535,6 +571,8 @@ class FreshController:
                     self._ner.require_released()
                 self._emit_work(work, 'fresh_stage', 'adoption')
                 doc, adoption_seconds = self.consumer(directory, request, self._snapshot, event)
+                # total_seconds는 worker 시작 직전~채택 완료까지다. 아래 ready에서
+                # 더하는 controller_ready_seconds는 큐/입력/정리/NER ack까지 포함한다.
                 timing = dict(input_prepare_seconds=work.input_prepare_seconds, queue_seconds=work.queue_seconds,
                               request_prepare_seconds=request_prepare_seconds, launch_seconds=launch - started,
                               process_seconds=time.perf_counter() - launch - adoption_seconds,
@@ -543,8 +581,8 @@ class FreshController:
                     timing.update(self._ner.request_timing(started))
                 ready = dict(document=doc, timing=timing)
         finally:
-            # No next request or filesystem cleanup until the full Job is quiet.
-            # Repeated status errors keep ownership and visibly block progress.
+            # Job 전체가 종료되기 전에는 파일 정리/다음 요청을 진행하지 않는다.
+            # 상태 확인 실패가 반복돼도 소유권을 버리지 않고 대기 상태를 알린다.
             if process is not None:
                 self._drain_owned(process, work.generation)
             if bootstrap_pin is not None:

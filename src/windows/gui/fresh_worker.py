@@ -1,4 +1,10 @@
-"""Job-owned fresh OCR/detail worker. Wait for GO before activating the environment."""
+"""요청 하나를 처리하는 OCR/상세좌표 자식 프로세스 진입점.
+
+controller가 Windows Job에 연결한 뒤 보내는 GO를 받아야 환경/모델을 연다.
+request.json으로 소속을 확인하고 파일 쓰기 격리를 설치한 다음 fresh_engine을
+실행한다. event.json은 순서 번호가 있는 진행/완료 알림, result.json은 검증 대상
+산출물이다. 완료 알림만으로 GUI가 결과를 신뢰하지 않고 consumer가 재검증한다.
+"""
 
 import argparse
 from contextlib import contextmanager
@@ -48,8 +54,8 @@ def _bound_imports(pins, loaded):
             raise ProtocolError('worker_source_changed')
         return loader.source_to_code(source, loader.path)
 
-    # Some frozen stages call spec.loader.exec_module directly. Match their
-    # exact paths here as well as ordinary imports, skipping any cached pyc.
+    # 동결 단계는 spec.loader.exec_module로도 로드된다. 일반 import와 같은
+    # 실제 경로로 검사하고 pyc 대신 검사한 소스 바이트를 컴파일한다.
     SourceFileLoader.get_code = get_code
     try:
         yield
@@ -153,5 +159,5 @@ if __name__ == '__main__':
     try:
         sys.exit(main())
     except Exception:
-        # The GUI handles missing/failed control messages and the nonzero exit.
+        # 제어 메시지가 없거나 실패하거나 종료 코드가 0이 아니면 GUI가 차단한다.
         sys.exit(1)

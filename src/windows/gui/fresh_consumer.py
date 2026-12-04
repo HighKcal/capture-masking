@@ -25,7 +25,7 @@ from resident_protocol import (ACCOUNT_JOINT_SHA, ACCOUNT_JOINT_SOURCE, ACCOUNT_
                                valid_model_result)
 
 HERE = Path(__file__).resolve().parent
-METHOD_SHA = 'b5f0869eaf620f03a999d90fae15076be10b4b91c805fc5bfb76f2aae4877bbb'
+METHOD_SHA = 'dcb6f7b86f0397c29769859090b9325dadab9902c11b22d2a3e11ef6d107d53b'
 BLOBS = {'ocr', 'baseline', 'case', 'source', 'transforms', 'detail', 'detail_geometry',
          'detection', 'relations', 'refined'}
 
@@ -147,7 +147,12 @@ def adopt(request_dir, request, snapshot, event):
         raise core.BoundaryError('FRESH_VALIDATION_FAILED') from None
 
 
-def _adopt(directory, request, snapshot, event):
+def _read_bound_result(directory, request, snapshot, event):
+    """완료 알림→결과 바이트→요청/부모 원본→producer 소속을 차례로 검증한다.
+
+    worker가 적은 파일명/해시만 믿지 않고 부모가 계속 소유한 Snapshot과 비교한다.
+    크기 제한을 통과하기 전에는 OCR/후보 배열을 재생하지 않는다.
+    """
     protocol.validate_request(request)
     protocol.validate_event(event, request)
     snapshot_path = protocol.validate_snapshot(directory, request)
@@ -177,6 +182,11 @@ def _adopt(directory, request, snapshot, event):
         raise core.BoundaryError('ANALYSIS_IDENTITY')
     verify_producer(analysis['producer'])
     protocol.enforce_limits(blobs, snapshot.width, snapshot.height)
+    return snapshot_path, analysis, blobs
+
+
+def _verify_ocr_binding(request, snapshot, snapshot_path, analysis, blobs):
+    """부모 원본 RGB와 OCR 변환표로 case/identity를 다시 만들고 탐지 입력을 묶는다."""
     ocr, baseline, detection = blobs['ocr'], blobs['baseline'], blobs['detection']
     rgb = Image.fromarray(snapshot.rgb)
     row = dict(image_id=request['image_id'], image_path=str(snapshot_path),
@@ -194,6 +204,12 @@ def _adopt(directory, request, snapshot, event):
     for detected in (baseline, detection):
         core.api.verify_detection(case, detected)
     core.output.old.verify_relation_binding(identity, blobs['relations'])
+    return rgb, identity, case
+
+
+def _verify_postprocessing(rgb, identity, case, analysis, blobs):
+    """저장 OCR/NER에서 규칙→후보 구간→상세좌표→종합 상태를 독립 재계산한다."""
+    ocr, baseline, detection = blobs['ocr'], blobs['baseline'], blobs['detection']
     # OCR/NER 모델을 다시 호출하지 않고 저장된 결과로 후처리를 재구성한다.
     runtime = HERE.parent / 'account-field-link-v1/runtime'
     sys.path.insert(0, str(runtime))
@@ -236,6 +252,10 @@ def _adopt(directory, request, snapshot, event):
     if (any(execution.get(k) != 'fresh' for k in ('OCR', 'NER', 'detail'))
             or execution.get('reused_analysis') is not None):
         raise core.BoundaryError('EXECUTION_IDENTITY')
+
+
+def _verify_ner_result(directory, request, case, baseline, execution):
+    """NER 바이트/모델 핀/측정값과 상주 ticket 쓰기권 반납 영수증을 연결한다."""
     # isolated NER는 OCR Job과 함께 종료돼 있다. 상주 NER는 살아 있어도 이번
     # ticket의 쓰기권을 반납했다는 영수증이 있어야 결과 파일을 채택할 수 있다.
     receipt = verify_release_receipt(directory, request) if request['ner_session'] is not None else None
@@ -284,6 +304,15 @@ def _adopt(directory, request, snapshot, event):
             or record['detection_ms'] != timing['single_path_ms']
             or 'ner_release_memory_idle' not in execution or execution['ner_release_memory_idle'] != idle_memory):
         raise core.BoundaryError('NER_RELEASE_RESULT_INVALID')
+
+
+def _adopt(directory, request, snapshot, event):
+    # 순서도 계약이다. 소속/바이트 검증 전 재생하거나, NER 반납 검증 전에
+    # Document를 노출하면 이전 요청/아직 쓰이는 파일을 현재 결과로 채택할 수 있다.
+    snapshot_path, analysis, blobs = _read_bound_result(directory, request, snapshot, event)
+    rgb, identity, case = _verify_ocr_binding(request, snapshot, snapshot_path, analysis, blobs)
+    _verify_postprocessing(rgb, identity, case, analysis, blobs)
+    _verify_ner_result(directory, request, case, blobs['baseline'], analysis['execution'])
     pixels = snapshot.rgb.copy()
     pixels.setflags(write=False)
     doc = core.Document(request['image_id'], copy.deepcopy(analysis), copy.deepcopy(blobs), pixels, '')

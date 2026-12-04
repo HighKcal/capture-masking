@@ -359,6 +359,39 @@ def render(doc, plan, presentation=None):
     return result
 
 
+@dataclass(frozen=True)
+class CaptureCopyIntent:
+    """확정한 직접 캡처 한 번에만 유효한 자동 복사 의도.
+
+    sequence는 캡처 영역 확정 후 입력 검증/분석 요청 전 읽은 Windows 번호다.
+    분석 중 다른 내용을 복사하면
+    게시를 중단한다. generation/intent/revision/mode도 현재 상태와 모두 같아야 한다.
+    """
+    generation: int
+    intent: int
+    revision: int
+    mode: str
+    sequence: int
+
+
+    @property
+    def stamp(self):
+        """입력 세대·UI 의도·선택 수정·모드의 예약 당시 값. sequence와 별개다."""
+        return self.generation, self.intent, self.revision, self.mode
+
+    def automatic_for(self, session, intent, input_kind):
+        """동일 캡처의 ON·자동 모드 예약인지 판정한다. OS에는 접근하지 않는다."""
+        return (self.mode == 'auto' and session.enabled and input_kind == 'capture'
+                and self.stamp == (session.generation, intent, session.revision, session.mode))
+
+    def current_for(self, session, intent, input_kind, context):
+        """입력 분석이 끝나도 예약을 만든 캡처 context와 검증 원본이 같아야 한다."""
+        return (context == (session.generation, intent)
+                and self.stamp == (session.generation, intent, session.revision, session.mode)
+                and input_kind == 'capture' and session.enabled and session.mode == 'auto'
+                and session.input is not None and session.input.kind == 'capture')
+
+
 class Session:
     """GUI 스레드가 소유하는 현재 입력·선택·출력 상태. 설정은 메모리에만 남는다.
 
@@ -399,6 +432,19 @@ class Session:
     def changed(self):
         self.revision += 1
         self.invalidate()
+
+    def discard_analysis(self, state, *, forget_individual=False):
+        """분석·현재 선택·파생 출력을 폐기하되 검증 원본과 차단 상태는 보존한다.
+
+        취소는 개별 선택 기억도 지운다. 분석 오류는 기존과 같이 그 기억을 남긴다.
+        프로세스 취소와 현재 입력 차단 결정은 controller/Window의 별도 책임이다.
+        """
+        self.doc = None
+        self.selected = []
+        if forget_individual:
+            self.individual_selection = None
+        self.analysis_state = state
+        self.changed()
 
     def fail_presentation(self, code):
         self.presentation_error = code
@@ -508,6 +554,47 @@ class Session:
         self.plan = plan
         return True
 
+    def has_applied_mask(self):
+        s = self
+        if not s.enabled or s.plan is None or not s.selected or not s.plan.union.any():
+            return False
+        if s.result is not None and s.result_token == s.output_token():
+            return not np.array_equal(s.result, s.doc.rgb)
+        return True
+
+    def normal_zero_capture(self):
+        """정상 완료한 직접 캡처의 후보 0개만 자동 원본 복사로 인정한다.
+
+        단순한 빈 선택·빈 마스크·실패 결과는 허용 근거가 아니다. 이 판정 뒤에도
+        Session.ready_to_publish가 문서/계획/최종 픽셀 무결성을 검사한다.
+        """
+        s, p = self, self.plan
+        if (not s.enabled or s.mode != 'auto'
+                or s.input is None or s.input.kind != 'capture' or s.doc is None or p is None
+                or s.analysis_state != 'complete' or s.input_blocked or s.presentation_error
+                or s.doc.candidates or s.selected or p.selection['selected_ids']
+                or p.union.any() or p.masks or p.segments or p.fallback_segments
+                or p.unresolved or p.overlaps or p.equivalence_unavailable):
+            return False
+        a, blobs = s.doc.analysis, s.doc.blobs
+        statuses = a.get('statuses', {})
+        ocr, refined, effective = blobs.get('ocr', {}), blobs.get('refined', {}), blobs.get('detail_geometry', {})
+        units = ocr.get('units')
+        normal_state = (statuses.get('state') == 'normal_no_text' and units == []
+                        or statuses.get('state') == 'normal_zero_candidates'
+                        and isinstance(units, list) and bool(units))
+        return (not upstream_issues(a) and a.get('arm') == 'fresh_improved'
+                and statuses.get('status') == 'ok' and statuses.get('stages', {}).get('detail') == 'ok'
+                and statuses.get('coordinates') == {} and statuses.get('coordinate_state') == 'normal_zero_candidates'
+                and normal_state and ocr.get('status') == 'ok'
+                and blobs.get('detection', {}).get('configs', {}).get('FULL') == []
+                and a.get('candidate_version') == api.digest([])
+                and refined.get('state') == 'normal_zero_candidates' and refined.get('candidates') == []
+                and refined.get('source_status') == 'ok' and refined.get('detail_status') == 'ok'
+                # consumer가 재계산한 유효 상세좌표로 상태를 판단한다. 원시 detail은
+                # 보정에 성공했을 수도 있지만 유효 결과 자체가 없는 것은 허용하지 않는다.
+                and effective.get('status') == 'ok')
+
     def preparation_token(self):
         if (not self.enabled or self.plan is None
                 or self.input_blocked or self.presentation_error):
@@ -547,8 +634,8 @@ class Session:
         """미리보기 채택과 클립보드 게시 전후에 쓰는 최종 경계 검사.
 
         분석 실패를 후보 0개로 허용하지 않는다. fallback/미해결 승인은 현재
-        plan에만 유효하다. 후보 0개와 선택 0개의 자동 복사 정책은 Window의
-        normal_zero_capture가 별도로 판정한다. 이 함수는 클립보드를 바꾸지 않는다.
+        plan에만 유효하다. 후보 0개와 선택 0개의 자동 복사 정책은
+        normal_zero_capture와 Window의 직접 캡처 의도가 별도로 판정한다. 이 함수는 클립보드를 바꾸지 않는다.
         """
         if not self.current(token):
             raise BoundaryError('STALE_RENDER')

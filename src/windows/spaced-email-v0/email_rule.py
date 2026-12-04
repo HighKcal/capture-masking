@@ -36,12 +36,18 @@ def refs(segments):
 
 
 def normalize(raw):
+    """판단용 이메일의 허용된 @/도메인 점 주변 공백만 제거한다. 원문 구간은 별도 보존한다."""
     local, domain = raw.split('@')
     # The extractor never permits gaps at local-part dots or inside tokens.
     return local.rstrip(' \t') + '@' + re.sub(r'[ \t]*\.[ \t]*', '.', domain.lstrip(' \t'))
 
 
 def _segments(mapping, start, end, units):
+    """view [start, end)를 원문 구간으로 복원하고 OCR 조각 사이 가상 공백은 생략한다.
+
+    이 모듈의 None은 _joined가 넣은 조각 구분자다. recall.normalize_view의
+    이메일 라벨 구분자와 의미가 달라, None을 거절하는 그쪽 복원 함수와 합치지 않는다.
+    """
     groups = []
     for ref in mapping[start:end]:
         if ref is None:

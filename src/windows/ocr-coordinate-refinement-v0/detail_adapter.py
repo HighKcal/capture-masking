@@ -1,8 +1,9 @@
-"""Read-only RapidOCR 3.10.0 detail extraction; no gold or detector candidates.
+"""RapidOCR 3.10.0의 상세 토큰 좌표와 원래 OCR 발생의 대응을 검증한다.
 
-The installed implementation remains unchanged. Hooks record native CTC and filter
-evidence without changing predictions. A public character box is usable only after
-the original fragment and every intervening row are proved to be the same occurrence.
+진입점은 DetailExtractor.extract다. 같은 RGB를 상세 옵션으로 다시 인식한 뒤
+원래 조각의 순서·원문·quad·점수, 필터 전후 행, crop 역변환, CTC 대응을 차례로
+검사한다. 외부 라이브러리를 수정하지 않는 관찰 hook이며 좌표는 원본 RGB 픽셀
+경계다. 재인식 결과가 다르면 같은 글자 검색으로 맞추지 않고 실패/불확실로 남긴다.
 """
 from __future__ import annotations
 
@@ -260,6 +261,11 @@ class DetailExtractor:
             box_thresh=0.5, unclip_ratio=1.6)
 
     def extract(self, rgb, original_ocr, identity):
+        """한 extractor의 변경 가능한 trace/options를 lock으로 보호해 순차 실행한다.
+
+        입력 RGB/OCR은 읽기 전용이다. 호출마다 trace를 비우고 finally에서 상세
+        옵션과 로그 handler를 복구하므로 다음 이미지에 이전 관찰 상태가 남지 않는다.
+        """
         ident = bind_identity(rgb, original_ocr, identity)
         if original_ocr['engine'] != self.metadata:
             raise ValueError('Original OCR model/settings metadata differs from pinned adapter')

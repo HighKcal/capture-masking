@@ -42,7 +42,9 @@
 
 처음 읽을 때는 [start.py](start.py) → [app.Window](experiments/gui-selection-v0/app.py) → [core.Session](experiments/gui-selection-v0/core.py) 순서로 시작하세요. `experiments/*-v0`, `*-v1`은 평가 당시 이름을 유지한 제품 코드입니다. 일반 import 외에 `dependencies.load`, `spec_from_file_location`, 검사한 소스의 `exec(compile(...))`가 있으므로 정적 참조가 적다는 이유로 삭제하거나 옮기면 안 됩니다. 빈 `catalog.json`의 저장본 입력도 `--case`/검증 API와 연결된 경로로 보존했습니다.
 
-`app.py`는 입력·완료 이벤트·승인·복사를 조정하고, `flow_view.py`는 `ImageView`/RGB→Qt 변환과 `describe_flow_state`의 표시 문구 계산·배치를 맡습니다. 표시 코드에서 `app`를 역으로 import하지 않습니다. 기존 호출자는 `app.ImageView`, `app.qimage`, `Window.flow_state()` 등 같은 이름을 계속 사용할 수 있습니다. 화면 문구 계산은 기존 상태/버튼 조회 순서 그대로이며 상태를 바꾸거나 복사 허가를 내리지 않습니다.
+`app.py`는 Qt 이벤트·비동기 작업·모달 승인·OS 게시를 조정합니다. `core.Session`은 현재 입력/선택/출력 상태와 정상 0개·실제 가림 사실을, `core.CaptureCopyIntent`는 한 캡처의 복사 예약 소속을 맡습니다. `flow_view.py`의 `describe_input`, `describe_interruption`, `describe_progress`, `describe_result`는 명시적으로 받은 입력만 읽어 문구를 만듭니다. Window 전체를 전달해 내부 필드를 읽던 계산은 제거했습니다. `Window.flow_state`에는 정리 실패→입력 차단→취소→분석 실패의 화면 우선순위와 Qt 작업 상태 조회가 남습니다. 문구 계산은 상태를 바꾸거나 복사 허가를 내리지 않습니다.
+
+기존 `app.ImageView`, `app.qimage`, `app.CaptureCopyIntent`, `Window.flow_state()` 이름을 유지합니다. `flow_view.describe_flow_state(window)`는 이전 호출자용 위임 함수이고 실제 문구 함수에서는 Window/위젯을 읽지 않습니다. 표시 모듈은 `app`를 역으로 import하지 않습니다.
 
 | 단계와 진입점 | 받는 것 → 넘기는 것 / 소유권 |
 |---|---|
@@ -79,12 +81,40 @@
 | 변경 대상 | 먼저 확인할 코드와 경계 |
 |---|---|
 | 기본 ON/자동·개별 선택 기억 | `core.Session.__init__`, `_apply_selection`, `app.Window`의 대기창 설정. 개별 승인 최초 상태는 전체 선택입니다. |
-| 자동 복사·후보 0개·넓은 대체/미해결 승인 | `Window.normal_zero_capture`, `automatic_prepare`, `confirm_plan`, `publish_result`, `Session.ready_to_publish`. 빈 선택과 정상 후보 0개의 자동 원본 복사를 합치지 않습니다. |
+| 자동 복사·후보 0개·넓은 대체/미해결 승인 | `core.CaptureCopyIntent`, `Session.normal_zero_capture`, `Window.normal_zero_capture`, `automatic_prepare`, `confirm_plan`, `publish_result`, `Session.ready_to_publish`. 빈 선택과 정상 후보 0개의 자동 원본 복사를 합치지 않습니다. |
 | PNG/크기/메모리 한도·임시 입력 수명 | `fresh_storage._decode_rgb8_png`, `fresh_protocol.MAX_*`, `Storage`와 `FreshController._loop`. |
 | OCR/이름 모델·후처리 순서 | `fresh_engine.analyze`, `cpu_model_adapter`, `resident_protocol.MODEL_PIN`, 동결 알고리즘 파일. producer와 consumer가 함께 확인해야 합니다. |
 | 좌표·마스크 모양 | 동결된 `ocr-coordinate-refinement-v0/refine.py`, `ocr-coordinate-refinement-v1/mask_method.py`, `contact-coordinate-fix-v0/tail_boundary.py`, 그 호출자인 `core._build_candidate_mask`. |
 | 유형 라벨·화면 유형명 | 실제 픽셀은 `type_labels.py`, 화면 명칭은 `flow_view.TYPE_NAMES`. 화면 명칭과 출력 라벨은 서로 다른 표현 정책입니다. |
 
-이번 리팩터링은 위 정책·프로토콜·모델·처리 순서를 변경하지 않습니다. 후보별 마스크 계산과 GUI 완료 처리를 작은 함수로 나누고, 표시 책임은 기존 `flow_view.py`로 모았으며 같은 화면 유형명 사전 3곳을 하나로 합쳤습니다. AST에서 읽히지 않고 제품/검증 코드의 외부 참조도 없는 import 및 이동 후 불필요한 Qt import를 제거했습니다. `Document/Plan` 재검사, consumer의 독립 재계산, 렌더 후와 복사 전후 픽셀 검증은 서로 다른 시점의 변경을 검출하므로 유지했습니다.
+이번 리팩터링은 위 정책·프로토콜·모델·처리 순서를 변경하지 않습니다. 첫 검토에서는 후보별 마스크 계산·GUI 완료 처리·표시 코드를 분리하고 유형명 사전 3곳을 합쳤습니다. 두 번째 검토에서는 GUI에서 처리 계층까지 전체 흐름을 확인해 아래와 같이 실제 개선·유지·보류를 결정했습니다. “유지”는 검토 제외라는 뜻이 아니라 현재 책임이 응집돼 있거나 검사 시점/실패 의미가 달라 합치지 않았다는 뜻입니다.
 
-해시 경계는 세 종류입니다. `METHOD_FREEZE.json`의 40개 파일 및 `resident_protocol`의 개별 알고리즘 `*_SHA`는 고정돼 있어 **주석만 바꿔도** 실행이 거부됩니다. 이 파일들은 원 바이트로 보존했고 위 표와 호출부 주석에서 설명합니다. 반면 GUI/worker 생산 파일은 시작 당시 해시를 요청/epoch에 결합해 **실행 중 변경**을 막습니다. 기존 `app.py` 검사 범위에서 이동한 표시 코드도 계속 보호하려고 `resident_protocol.GUI_SOURCES`에 `flow_view.py`를 추가했습니다. 검사 해제나 고정 방법 핀 갱신은 하지 않았습니다. 수정 후 새 프로세스로 실행해야 합니다. 마지막으로 `application.sha256`·런처·`release/source-runtime-map.json`은 원 배포의 고정 기록입니다. 개발용 `distribution/rc1/build.py`가 수행했던 경로 치환은 이미 이 소스에 반영돼 있으며, 수정 작업본을 원 평가 ZIP처럼 재조립하려고 과거 대응표를 덮어쓰면 안 됩니다.
+| 책임과 실제 파일·함수 | 판단과 구현 결과 / 남긴 이유 |
+|---|---|
+| 시작·배포 경로: `start.py`, `release/BUILD.md`, 개발본 `distribution/rc1/build.py` | **유지.** 시작 코드는 작업본의 GUI 경로를 실행합니다. 원 평가 소스에는 빌드 당시 경로 치환이 이미 반영됐습니다. experiments 버전명은 제품 import 경로이므로 정리 대상 이름으로 취급하지 않습니다. |
+| 캡처 좌표·버퍼: `capture_backend.RasterTransform/_read_screen`, `capture_ui.CaptureFlow/SelectionOverlay` | **유지+설명.** native 화면·Qt 논리 좌표·원본 픽셀 사이 변환과 숨김/future/overlay 수명이 이미 한 책임으로 묶여 있습니다. 반개구간 ROI, RGB 사본, 취소 후 큐 회수 전 창 복원 금지를 한국어로 명시했습니다. 임의 DPI/다중 모니터 확장은 별도 정책입니다. |
+| 파일·원본: `fresh_storage._decode_rgb8_png/Storage`, `capture_input.CapturedInput`, `verified_input.ValidatedInput` | **유지.** 두 입력을 RGB8 스냅샷/불변 pixels로 합치되 파일 해시와 RGB 해시는 구별합니다. 경로/소유 잠금/재검사/정리 검사는 대상 시점이 달라 제거하지 않습니다. 입력 소속 실패는 현재 입력을 차단하고 새 입력은 허용합니다. |
+| 작업·취소·정리: `FreshController._loop/_run`, `fresh_worker.main`, `win_job.ManagedProcess` | **유지+설명.** 소유 스레드가 Work·Storage·프로세스를 함께 관리해야 오류 뒤 무엇을 정리할지 알 수 있습니다. 별도 controller/mixin으로 분산하지 않았습니다. root 종료와 Job 자손 종료를 구별하며 정리 실패는 전체 복사를 잠급니다. |
+| OCR 표준화: `ocr-adapters-v0/common.finalize/_normalize_unit`, `adapters/rapid.Adapter.infer` | **개선.** 닫힌 지역 함수에 섞여 있던 unit 정규화를 명시 입력/이슈 반환 helper로 분리했습니다. caller unit은 먼저 복사하며 전체 상태/부모 연결은 finalize가 집계합니다. 정상 빈 결과·실패·indeterminate와 오류 검사 순서를 유지합니다. |
+| 이름·연락처: `cpu_model_adapter.NameModel/assemble`, `text-detection-ab-v0/pipeline.accept_raw/single_path`, `improved` | **유지+설명.** RAW→N1, 독립 C1→FULL과 block 단위 실패 의미를 한국어로 밝혔습니다. 연락처가 성공해도 이름 모델 실패를 정상으로 바꾸지 않습니다. 이름·정규식/BIO 정책은 변경하지 않았습니다. |
+| 판단 문자열→원문: `detectors.views/mapped_segments`, `pii-recall/improvement.normalize_view/mapped_segments`, `spaced-email/email_rule.normalize/_segments` | **유지+설명.** 일반 Unicode 정규화가 아니라 허용한 구분자/공백만 변환합니다. recall의 None mapping은 후보 포함 시 거부, spaced-email의 None은 OCR 조각 사이 가상 문자이므로 생략합니다. 비슷한 코드를 합치면 의미가 달라져 유지했습니다. |
+| 후처리 순서: `fresh_engine.build_postprocess_baseline/apply_*`, FIELD/RECALL/ACCOUNT 규칙 | **유지.** FIELD→RECALL→ACCOUNT1→ACCOUNT2→이름/실제사례/공백 이메일의 순서를 보존합니다. 후보 중복 제거·보정도 단계별 감사/실패 의미가 달라 공통화하지 않았습니다. 변경 시 consumer의 독립 재생도 함께 검토해야 합니다. |
+| 상세 OCR·좌표: `detail_adapter.extract`, `refine.refine_candidates/_detail_correspondence`, `detail_geometry.repair` | **개선.** segment의 상세 추출/부모·자식/토큰 정렬을 helper로 나눴습니다. 입력 소속·원문/coarse 검증과 전체 상태 집계는 호출자에 남습니다. 실패 polygon은 비우되 이미 확인한 token_mapping 진단은 보존합니다. native trace lock·finally 복원·원본 pixel 계약을 명시했습니다. |
+| 좌표→mask: `mask_method.geometry/_envelope_geometry/candidate_mask`, `core._build_candidate_mask` | **개선.** 검증된 quad의 읽기 방향·끝 확장·볼록 외곽선 계산을 상태/fallback/계획 행 구성에서 분리했습니다. 수식/연산 순서/상수/픽셀 중심 포함 규칙은 유지합니다. GUI 후보별 검증·선택별 mask 합성도 분리했습니다. |
+| 결과 채택: `fresh_consumer._read_bound_result/_verify_ocr_binding/_verify_postprocessing/_verify_ner_result/_adopt` | **개선.** 요청/부모 원본/파일 바이트→OCR binding→후처리/구간/좌표 재생→NER 영수증의 명시 단계로 분리했습니다. 검증 순서·오류 코드·마지막 deepcopy를 보존하며 모델을 재추론하지 않습니다. |
+| 선택·무효화: `Session.begin_input/changed/discard_analysis/accept_*`, `Window._completed/fresh_completed` | **개선.** 분석 폐기와 파생 결과 무효화를 Session에 모았습니다. 취소는 개별 선택 기억도 지우지만 오류는 기존처럼 그 기억을 남깁니다. ON 재분석 시작의 선택 초기화는 이미 set_enabled로 revision을 변경한 경로이므로 discard_analysis를 재사용해 이중 증가시키지 않습니다. |
+| 표시·검토: `flow_view.describe_*`, `ImageView`, `Window.flow_state` | **개선.** 거대한 Window를 읽는 문구 함수 대신 입력/차단/진행/결과 별 필요한 값과 Session을 받습니다. 실제 마스크 판정은 Session, 화면 요약은 flow_view가 소유합니다. 위젯 배치 자체는 명확하므로 추가 재구성하지 않았습니다. |
+| 자동 복사·OS 게시: `CaptureCopyIntent.automatic_for/current_for`, `Session.normal_zero_capture/has_applied_mask`, `Window.automatic_prepare/confirm_plan/publish_result`, `win_clipboard.publish_rgb` | **개선+유지.** 예약은 캡처 확정 후 검증/분석 요청 전 sequence·세대·의도·revision·모드를 묶습니다. 값 판정은 core로 옮겼고 모달 후 현재성 확인, 게시 전후 픽셀 재검사, OS 영수증·오류 처리는 Window에 남겼습니다. CF_DIB 잠금·소유권 이전·부분 게시물 회수는 단일 트랜잭션이므로 쪼개지 않았습니다. |
+| 최종 라벨: `type_labels.settings/layout/_best_rectangle`, `core.render/validate_pixels` | **유지+설명.** 유형명만 받는 독립 픽셀 renderer이며 원문/RGB/Qt를 받지 않습니다. 전체 union을 지운 뒤 patch를 쓰고 공간이 없으면 검정 가림을 유지합니다. 원본과 mask 밖 픽셀 및 최종 재현 결과 검사는 시점이 달라 유지합니다. |
+| 상주/isolated NER: `resident_broker.NerBroker`, `resident_ner.Runtime/RequestGuard`, `ner_bootstrap` | **유지+설명.** 모델만 유지하고 case/result는 요청 수명으로 한정합니다. complete→release→부모 정리→ACK 순서를 유지합니다. Python audit 범위와 native I/O 격리의 한계를 명확히 했습니다. |
+| 저장본·옛 CLI: `core.load_document`, `Window.open_key`, `runtime/run.py`, `integration.reused_inputs`, `coord_common.verify_freeze` | **보류.** 빈 catalog라도 `--case`/검증 API 참조가 있어 삭제하지 않았습니다. 옛 CLI 일부는 배포에 없는 freeze_guard/ner_worker/gallery에 의존하지만 동일 모듈의 apply_joint/validate_joint/api/load는 현재 GUI에서 사용합니다. CLI 재지원이나 모듈 API 분리는 별도 범위입니다. |
+
+실제로 제거한 것은 중복 후보 tree 구성, 화면 유형명 사전, 읽히지 않는 import와 이동 뒤 불필요한 Qt import, 기존 큰 함수 안에 중복돼 있던 책임 경계입니다. 제품 API/파일을 “미사용처럼 보인다”는 이유로 삭제하지 않았습니다. `Document/Plan` 재검사, producer와 consumer의 독립 검증, 렌더 후/복사 전후 검사는 서로 다른 시점의 변조·불일치를 검출합니다.
+
+해시 경계는 세 종류입니다.
+
+1. **현재 작업 소스의 고정 핀:** 첫 검토에서는 원 알고리즘 바이트를 보존했습니다. 두 번째 검토에서는 필요한 구조/계약 주석을 바꾼 7개 파일의 `account-field-link-v1/METHOD_FREEZE.json.files`와 그 manifest의 `METHOD_SHA` 3곳, `resident_protocol.SPACED_EMAIL_SHA`를 실제 바이트로 갱신했습니다. 40개 파일 검증과 producer/consumer 양쪽 검증은 계속 활성입니다. manifest의 `baseline_method_sha256`는 과거 기준 식별자라 유지합니다. 모델/가중치 핀은 바꾸지 않았습니다.
+2. **시작/요청 소스 핀:** GUI/worker 생산 파일은 시작 당시 해시를 요청/epoch에 묶어 실행 중 변경을 거부합니다. 첫 검토 때 `app.py`에서 이동한 표시 코드의 보호를 유지하려고 `GUI_SOURCES`에 `flow_view.py`를 추가했습니다. 이번에는 새 제품 모듈을 만들지 않았습니다. 수정 뒤에는 새 프로세스로 실행해야 합니다.
+3. **역사적 배포·캐시 기록:** `application.sha256`, 런처, `release/source-runtime-map.json`과 원 평가 ZIP은 변경하지 않았습니다. `account2_inputs.PRIOR_METHOD`는 옛 run.py CLI의 prior_method 경로, `integration.reused_inputs`는 과거 캐시 재사용, `coord_common.verify_freeze`는 옛 검증 API의 핀입니다. 현재 fresh_engine/consumer는 이 세 함수를 호출하지 않고 working METHOD 핀으로 검증합니다. 이들을 최신 GUI 성공처럼 재작성하거나 과거 캐시를 새 방법과 같다고 인정하지 않습니다. 이 작업본은 원 평가 ZIP 재조립의 대체 증거가 아닙니다.
+
+검증 기록은 작업본 밖 `../evidence/round2`에 있습니다. 처리 계층의 같은 합성/저장된 좌표 79건은 원 평가본·첫 검토 스냅샷·이번 코드에서 의미 결과가 같았습니다(`processing-comparison.json`). 저장 좌표 재적용은 새로운 OCR/NER 추론 검증과 구별합니다. 실제 Windows 시작·OCR/NER worker·CF_DIB와 합성 CapturedInput 이후 캡처 처리 경로 및 전체 결과 비교는 최종 동결본의 별도 `test-*` 기록을 확인해야 합니다. 운영체제의 새 화면 영역 획득과 외부 앱 붙여넣기는 이번에 재실행하지 않았습니다. 이전 evidence/평가 결과를 이번 최종 실행 결과로 바꾸지 않습니다. 이번 변경에 정책 추가나 재현된 버그 수정은 포함하지 않았고, 지원 입력/DPI 확대·옛 CLI 재지원은 별도 판단으로 남겼습니다.

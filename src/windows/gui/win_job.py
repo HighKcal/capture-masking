@@ -1,4 +1,9 @@
-"""Own a trusted worker's Windows process tree and poll it from the GUI."""
+"""신뢰한 worker의 Windows 프로세스 트리를 Job으로 소유하고 종료를 확인한다.
+
+프로세스는 실행 재개 전에 Job에 귀속된다. root 프로세스 종료와 모든 자손 종료는
+다르므로 finished는 둘 다 확인한다. cancel은 종료 요청, close는 종료 후 handle
+반납이다. 부분 시작 실패의 ProcessError.pending도 호출자가 회수할 소유권이다.
+"""
 
 from __future__ import annotations
 
@@ -315,7 +320,7 @@ class ManagedProcess:
                 setattr(self, attr, None)
 
     def __del__(self):
-        # The Job's last handle kills its members if a caller drops ownership.
+        # 호출자가 소유권을 놓친 경우에도 마지막 Job handle이 남은 프로세스를 종료한다.
         for attr in ("_job", "_process"):
             handle = getattr(self, attr, None)
             if handle:

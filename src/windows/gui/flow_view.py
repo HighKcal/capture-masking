@@ -327,59 +327,85 @@ class ImageView(QGraphicsView):
             self.centerOn(path.boundingRect().center())
 
 
-def describe_flow_state(window):
-    """상태 값에서 표시 문구를 만든다. 화면 문구를 분석해 동작을 결정하지 않는다.
-
-    위쪽의 정리 실패/입력 차단/취소/분석 실패가 결과 표시보다 우선한다.
-    이 우선순위와 출력 허용 검사는 다르다. 복사는 Session에서 다시 검증한다.
-    """
-    s, p = window.session, window.session.plan
-    source_name = {'capture': '화면 캡처', 'file': 'PNG 파일', 'saved': '합성 저장본'}[window.input_kind]
-    source = window.input_basename if window.input_kind == 'file' and window.input_basename else source_name
+def describe_input(s, input_kind, basename, automatic_copy_pending):
+    """입력 출처·원본 픽셀 크기·선택 모드의 표시값만 만든다."""
+    source_name = {'capture': '화면 캡처', 'file': 'PNG 파일', 'saved': '합성 저장본'}[input_kind]
+    source = basename if input_kind == 'file' and basename else source_name
     if s.input is not None:
         source += f' · {s.input.width} × {s.input.height} 픽셀'
     mode = '마스킹 OFF · 원본' if not s.enabled else '개별 승인' if s.mode == 'individual' else '완전 자동'
     metadata = source + ' · ' + mode
     next_step = ('원본을 확인하고 직접 복사해요.' if not s.enabled else
                  '체크한 결과를 확인한 뒤 직접 복사해요.' if s.mode == 'individual' else
-                 '정상 처리 후 이번 캡처를 한 번 복사해요.' if window.auto_capture_pending() else
+                 '정상 처리 후 이번 캡처를 한 번 복사해요.' if automatic_copy_pending else
                  '가림 결과를 확인하고 직접 복사해요.')
 
-    def state(page, title, **values):
-        return FlowState(page=page, title=title, metadata=metadata, source=source, mode=mode,
-                         next_step=next_step, **values)
+    return dict(metadata=metadata, source=source, mode=mode, next_step=next_step)
 
-    if window.closing:
-        return state('progress', '작업을 정리하고 있어요', heading='처리 종료와 임시 자료 정리를 확인하고 있어요',
+
+def describe_interruption(reason, *, input_kind, error=None, retry_available=False):
+    """Window가 선택한 차단/취소 이유를 문구로 바꾼다. 오류 우선순위는 호출자가 소유한다."""
+    if reason == 'closing':
+        return FlowState('progress', '작업을 정리하고 있어요', heading='처리 종료와 임시 자료 정리를 확인하고 있어요',
                      description='정리가 끝나면 창이 닫혀요.', tone='working')
-    blocked = s.input_blocked or window.fresh.blocked or window.fresh.cleanup_error
-    if window.fresh.blocked or window.fresh.cleanup_error:
-        return state('recovery', '작업 정리를 확인하지 못했어요', heading='앱을 다시 시작해 주세요',
+    if reason == 'cleanup':
+        return FlowState('recovery', '작업 정리를 확인하지 못했어요', heading='앱을 다시 시작해 주세요',
                      description='현재 작업의 종료나 임시 자료 정리를 확인하지 못해 복사를 잠갔어요.',
                      detail_title='다음 단계', detail_text='앱을 종료한 뒤 다시 실행해 정리 상태를 확인해 주세요.', tone='error')
-    if blocked or (s.enabled and s.presentation_error):
-        return state('recovery', '이미지를 준비하지 못했어요', heading='입력을 다시 열어 주세요',
-                     description=PNG_INPUT_ERRORS.get(window.last_error, '현재 입력의 표시나 검증을 마치지 못해 복사를 잠갔어요.'),
+    if reason == 'input':
+        return FlowState('recovery', '이미지를 준비하지 못했어요', heading='입력을 다시 열어 주세요',
+                     description=PNG_INPUT_ERRORS.get(error, '현재 입력의 표시나 검증을 마치지 못해 복사를 잠갔어요.'),
                      detail_title='다음 단계', detail_text='영역을 다시 잡거나 PNG 파일을 새로 열어 주세요.', tone='error')
-    if window.cancel_waiting:
-        return state('progress', '분석을 취소하고 있어요', heading='현재 작업의 종료를 확인하고 있어요',
+    if reason == 'cancelling':
+        return FlowState('progress', '분석을 취소하고 있어요', heading='현재 작업의 종료를 확인하고 있어요',
                      description='종료 후 같은 입력을 재시도하거나 새 입력을 열 수 있어요.', tone='working')
-    if s.enabled and s.analysis_state == 'cancelled':
-        return state('recovery', '분석이 취소됐어요', heading='아직 가림 결과를 복사하지 않았어요',
+    if reason == 'cancelled':
+        return FlowState('recovery', '분석이 취소됐어요', heading='아직 가림 결과를 복사하지 않았어요',
                      description='같은 입력을 다시 분석하거나 다른 영역과 파일을 선택해 주세요.',
                      detail_title='현재 입력', detail_text='취소된 분석 결과는 현재 출력에 사용하지 않아요.', tone='neutral')
-    if s.enabled and (s.analysis_state == 'failed' or (s.doc is not None and core.upstream_issues(s.doc.analysis))):
-        action = ('같은 입력 재시도를 누르거나 새 입력을 열어 주세요.' if window.retry_button.isEnabled()
+    if reason == 'analysis':
+        action = ('같은 입력 재시도를 누르거나 새 입력을 열어 주세요.' if retry_available
                   else '영역을 다시 잡거나 PNG 파일을 새로 열어 주세요.')
-        return state('recovery', '캡처 분석 실패' if window.input_kind == 'capture' else '이미지 분석 실패',
+        return FlowState('recovery', '캡처 분석 실패' if input_kind == 'capture' else '이미지 분석 실패',
                      heading='가림 결과를 준비하지 못했어요', description=action,
                      detail_title='분석이 완료되지 않았어요',
-                     detail_text=PNG_INPUT_ERRORS.get(window.last_error, '처리를 마치지 못해 현재 입력의 복사를 잠갔어요.'), tone='error')
+                     detail_text=PNG_INPUT_ERRORS.get(error, '처리를 마치지 못해 현재 입력의 복사를 잠갔어요.'), tone='error')
 
-    ready = s.result is not None and s.result_token == s.output_token() and s.current(s.result_token)
-    busy = (window.busy_render or window.preparing or window.plan_pending is not None
-            or window.fresh.active or window.load_pending == s.generation
-            or s.analysis_state == 'running')
+    if reason == 'empty':
+        return FlowState('recovery', '입력이 필요해요', heading='캡처하거나 PNG 파일을 열어 주세요',
+                         description='새 입력을 확인한 뒤 분석과 미리보기를 준비해요.', tone='neutral')
+    raise ValueError(reason)
+
+
+def describe_progress(*, input_kind, enabled, stage, has_plan, broad_approved):
+    """분석 단계는 controller 알림 값이며 시간 추정값이나 완료 허가가 아니다."""
+    stage_text = {
+        'startup': '분석 작업을 시작하고 있어요.', 'prepare': '입력 이미지와 처리 환경을 확인하고 있어요.',
+        'ocr': '글자와 위치를 확인하고 있어요.', 'ocr_ner_prepare': '글자를 읽고 이름 탐지를 준비하고 있어요.',
+        'ner_prepare': '이름 탐지를 준비하고 있어요.', 'ner': '이름과 연락처 후보를 찾고 있어요.',
+        'detail': '후보가 있는 글자 위치를 확인하고 있어요.', 'postprocess': '후보와 원본 위치를 연결하고 있어요.',
+        'complete': '분석 작업 종료를 확인하고 있어요.', 'adoption': '현재 입력과 결과를 다시 검증하고 있어요.',
+    }.get(stage, '현재 입력과 결과를 확인하고 있어요.')
+    heading = ('원본 이미지를 확인하고 있어요' if not enabled else
+               '최종 가림 이미지를 준비하고 있어요' if has_plan else '글자와 위치를 확인하고 있어요')
+    title = ('이번 캡처 분석 중' if input_kind == 'capture' else
+             '파일 분석 중' if input_kind == 'file' else '저장본 확인 중')
+    if not enabled:
+        title = '이번 캡처 확인 중' if input_kind == 'capture' else '원본 확인 중'
+    if broad_approved:
+        stage_text = '승인한 넓은 대체 영역을 포함해 최종 이미지를 준비하고 있어요.'
+    return FlowState('progress', title, heading=heading, description=stage_text, tone='working')
+
+
+def describe_result(s, *, ready, input_kind, unresolved_review_token, prepare_action,
+                    publication_state, has_receipt):
+    """현재 Session의 검토/출력 상태를 읽기만 한다. 결과 화면이 아니면 None이다.
+
+    정상 후보 0개 표시와 자동 원본 복사 허가는 다른 판정이다. 여기서는 설명을
+    만들고, 실제 복사는 Session.normal_zero_capture/ready_to_publish가 검증한다.
+    Qt 위젯이나 Window를 받지 않으므로 표시 계산은 독립적으로 비교할 수 있다.
+    """
+    p = s.plan
     individual = s.enabled and s.mode == 'individual' and s.doc is not None
     unresolved = p.unresolved if p is not None else []
     broad = p.fallback_segments if p is not None else []
@@ -391,25 +417,7 @@ def describe_flow_state(window):
     # 경고가 있어도 사용자가 원본의 문제 구간을 볼 수 있어야 한다.
     result_page = ready or individual or needs_review or bool(unresolved)
     if not result_page:
-        if not busy and s.input is None and s.doc is None:
-            return state('recovery', '입력이 필요해요', heading='캡처하거나 PNG 파일을 열어 주세요',
-                         description='새 입력을 확인한 뒤 분석과 미리보기를 준비해요.', tone='neutral')
-        stage_text = {
-            'startup': '분석 작업을 시작하고 있어요.', 'prepare': '입력 이미지와 처리 환경을 확인하고 있어요.',
-            'ocr': '글자와 위치를 확인하고 있어요.', 'ocr_ner_prepare': '글자를 읽고 이름 탐지를 준비하고 있어요.',
-            'ner_prepare': '이름 탐지를 준비하고 있어요.', 'ner': '이름과 연락처 후보를 찾고 있어요.',
-            'detail': '후보가 있는 글자 위치를 확인하고 있어요.', 'postprocess': '후보와 원본 위치를 연결하고 있어요.',
-            'complete': '분석 작업 종료를 확인하고 있어요.', 'adoption': '현재 입력과 결과를 다시 검증하고 있어요.',
-        }.get(window.analysis_stage, '현재 입력과 결과를 확인하고 있어요.')
-        heading = ('원본 이미지를 확인하고 있어요' if not s.enabled else
-                   '최종 가림 이미지를 준비하고 있어요' if p is not None else '글자와 위치를 확인하고 있어요')
-        title = ('이번 캡처 분석 중' if window.input_kind == 'capture' else
-                 '파일 분석 중' if window.input_kind == 'file' else '저장본 확인 중')
-        if not s.enabled:
-            title = '이번 캡처 확인 중' if window.input_kind == 'capture' else '원본 확인 중'
-        if broad_approved:
-            stage_text = '승인한 넓은 대체 영역을 포함해 최종 이미지를 준비하고 있어요.'
-        return state('progress', title, heading=heading, description=stage_text, tone='working')
+        return None
 
     total = len(s.doc.candidates) if s.doc is not None else None
     selected = len(s.selected)
@@ -432,7 +440,7 @@ def describe_flow_state(window):
                        and not s.selected and not p.union.any() and not unresolved and not detail_failure
                        and s.doc.analysis['statuses'].get('status') == 'ok'
                        and s.doc.analysis['statuses'].get('state') in {'normal_no_text', 'normal_zero_candidates'})
-    masked = window.has_applied_mask()
+    masked = s.has_applied_mask()
     tone = 'neutral'
     title = '가림 검토' if individual else '가림 결과'
     heading = '가릴 항목' if individual else f'후보 {selected}개를 가렸어요'
@@ -443,7 +451,7 @@ def describe_flow_state(window):
     detail_title, detail_text = ('선택한 후보', type_counts) if not individual and type_counts else ('', '')
     if unresolved:
         title = ('불완전한 가림 결과' if ready or s.incomplete_confirmed == p.token else '가리지 못한 구간'
-                 if window.unresolved_review_token == p.token else '가림 결과 검토 필요')
+                 if unresolved_review_token == p.token else '가림 결과 검토 필요')
         tone = 'warning'
         detail_title, detail_text = '가리지 못한 구간', segments_text(unresolved)
         if individual:
@@ -466,7 +474,7 @@ def describe_flow_state(window):
         description = '마스킹을 끈 원본이에요. 복사 전에 내용을 확인해 주세요.'
         detail_title, detail_text = '가림 없음', '검증한 원본 RGB를 그대로 복사해요.'
     elif normal_zero:
-        title = '가림 검토' if individual else '이번 캡처 원본' if window.input_kind == 'capture' else '원본 미리보기'
+        title = '가림 검토' if individual else '이번 캡처 원본' if input_kind == 'capture' else '원본 미리보기'
         if not individual:
             heading = '탐지된 후보가 없어요'
             description = '분석에서 후보를 찾지 못했어요. 공유 전 남아 있는 내용을 확인해 주세요.'
@@ -491,38 +499,43 @@ def describe_flow_state(window):
     if not ready:
         if needs_review:
             footer_title = '확인이 필요해요 · 아직 복사 안 됨'
-            footer_text = window.prepare_button.text() + ' 버튼에서 구간을 확인한 뒤 미리보기를 준비해 주세요.'
+            footer_text = prepare_action + ' 버튼에서 구간을 확인한 뒤 미리보기를 준비해 주세요.'
         else:
             tone = 'working'
             footer_title = '미리보기 갱신 중 · 복사 잠김'
             footer_text = '최신 선택의 실제 이미지가 준비되면 복사할 수 있어요.'
-    elif window.publication_state == 'publishing':
+    elif publication_state == 'publishing':
         tone = 'working'
         footer_title, footer_text = '클립보드 게시·확인 중', '검증을 마친 뒤 복사 완료를 표시해요.'
-    elif window.receipt is not None:
+    elif has_receipt:
         footer_title = ('불완전한 가림 결과 복사됨' if unresolved else
                         '원본 복사됨 · 가림 없음' if not s.enabled or selected == 0 and not normal_zero else
-                        '후보 0개 · 이번 캡처 원본 복사됨' if normal_zero and window.input_kind == 'capture' else
+                        '후보 0개 · 이번 캡처 원본 복사됨' if normal_zero and input_kind == 'capture' else
                         '후보 0개 · 원본 복사됨' if normal_zero else '가린 이미지 복사됨')
         footer_text = 'Ctrl+V로 붙여넣으세요. 공유 전 남은 글자를 확인해 주세요.'
         if not (unresolved or broad or detail_failure):
             tone = 'success'
-    elif window.publication_state == 'superseded':
+    elif publication_state == 'superseded':
         title, detail_title = '자동 복사 중지', '다른 복사물 보존'
         detail_text = '대기 중 다른 내용을 복사해 자동 게시를 중지했어요.'
         tone, footer_title = 'warning', '다른 내용을 복사하여 자동 복사 중지됨'
         footer_text = '다른 클립보드 내용은 유지했어요. 현재 이미지가 필요하면 복사 버튼을 눌러 주세요.'
-    elif window.publication_state in {'failed', 'unavailable'}:
+    elif publication_state in {'failed', 'unavailable'}:
         tone, footer_title = 'warning', '복사 완료를 확인하지 못했어요'
         footer_text = '이 이미지 복사를 다시 누른 뒤 붙여넣어 주세요.'
-    elif window.publication_state == 'changed':
+    elif publication_state == 'changed':
         tone, footer_title = 'warning', '클립보드 확인이 해제됐어요'
         footer_text = '클립보드가 변경됐거나 확인할 수 없어요. 이 이미지 복사를 다시 눌러 주세요.'
     if unresolved and ready:
         footer_text = '가리지 못한 글자가 현재 이미지에 남아 있어요. ' + footer_text
-    return state('result', title, heading=heading, description=description,
+    return FlowState('result', title, heading=heading, description=description,
                  detail_title=detail_title, detail_text=detail_text, footer_title=footer_title,
                  footer_text=footer_text, tone=tone, individual=individual)
+
+
+def describe_flow_state(window):
+    """이전 호출자를 위한 이름. Window의 내부 상태를 읽는 표시 구현은 제거했다."""
+    return window.flow_state()
 
 
 class FlowView:

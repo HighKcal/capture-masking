@@ -1,4 +1,10 @@
-"""Bounded, file-based GUI-07 protocol. No inference or private-text logging."""
+"""GUI 부모와 worker의 크기 제한·소속 검사가 있는 파일 기반 프로토콜.
+
+request는 입력/세대/소스 핀, event는 단계/완료 파일 해시, result는 분석과 증거다.
+request_id와 image_id는 별개이며 상대 경로는 요청 디렉터리 기준으로만 해석한다.
+canonical JSON의 UTF-8 바이트 해시를 양쪽에서 다시 계산한다. 모델 추론이나
+개인정보 원문 로그는 맡지 않으며 실패는 ProtocolError(code)로 상위에 전달한다.
+"""
 import hashlib
 import json
 import os

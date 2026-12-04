@@ -1,4 +1,10 @@
-"""Bounded, text-free controls for the GUI-06 CPU NER epoch."""
+"""상주 CPU NER의 모델 세션(epoch)과 원문 없는 제어 메시지 계약.
+
+METHOD_SHA/개별 알고리즘 SHA는 승인한 작업 소스의 고정 핀이다. GUI/producer
+목록은 시작 때 계산한 바이트 해시를 epoch/요청에 묶어 실행 중 변경을 거부한다.
+본문 case/result는 별도 요청 파일에만 두며 제어 메시지의 sequence·ticket·소속과
+complete/release/ACK 순서를 양 끝에서 검증한다. 해시 갱신은 검사 해제가 아니다.
+"""
 
 import hashlib
 from pathlib import Path
@@ -14,7 +20,7 @@ from fresh_protocol import (rc1_frozen_files, rc1_ocr_metadata,
 HERE = Path(__file__).resolve().parent
 EXPERIMENTS = HERE.parent
 METHOD = EXPERIMENTS / 'account-field-link-v1/METHOD_FREEZE.json'
-METHOD_SHA = 'b5f0869eaf620f03a999d90fae15076be10b4b91c805fc5bfb76f2aae4877bbb'
+METHOD_SHA = 'dcb6f7b86f0397c29769859090b9325dadab9902c11b22d2a3e11ef6d107d53b'
 ACCOUNT_JOINT_SOURCE = EXPERIMENTS / 'account2-block-fix-v0/account_joint.py'
 ACCOUNT_JOINT_SHA = '013adc295d3deea37bd41d30129cba46afdd95c4d56fbb7e2718d8f0b0fea0ba'
 ACCOUNT_JOINT_VERSION = 'account-field-joint-v1.0.1'
@@ -38,7 +44,7 @@ REAL_FIX_DIR = EXPERIMENTS / 'real-fix-v0'
 REAL_FIX_VERSION = 'real-fix-v0.1'
 REAL_FIX_HASHES = {'layout.py': 'c34189dec0f7dc83fd7095e51c833a76cfdb9c29623c99541b85a64cdf58599e', 'phone.py': '555eff9c053824029386648bc872f8cd1bc9b8fe07c74eccea73f6923481a8a1', 'names.py': '720121cc74bb7e557da3c70bb6b0e470afa3d2a3399498277f21d667f12dc02e'}
 SPACED_EMAIL_SOURCE = EXPERIMENTS / 'spaced-email-v0/email_rule.py'
-SPACED_EMAIL_SHA = 'a393374e43dc449dfc41bea058bca868734321517ae48b7af73286b596824399'
+SPACED_EMAIL_SHA = 'b7dd9ee4735cdf97dfd7fc66bbeb9e3377e9c0ed867cafffa4647af7727341ff'
 SPACED_EMAIL_VERSION = 'spaced-email-v0.1'
 MODEL_DIR = EXPERIMENTS / 'text-detection-ab-v0'
 MODEL_SPEC = MODEL_DIR / 'models.json'

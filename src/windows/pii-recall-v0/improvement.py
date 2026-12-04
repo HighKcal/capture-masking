@@ -90,6 +90,7 @@ def name_additions(baseline, case):
 
 
 def mapped_segments(mapping, a, z, texts):
+    """판단 문자열 [a, z)를 정확한 원문 구간으로 복원한다. 가상 문자는 허용하지 않는다."""
     groups=[]
     for ref in mapping[a:z]:
         if ref is None:raise ValueError('Candidate contains virtual character')
@@ -103,7 +104,12 @@ def mapped_segments(mapping, a, z, texts):
 
 
 def normalize_view(text, mapping, accepted_email_relation=False):
-    """Only explicit mail-label boundary and 1–2 spaces immediately before +."""
+    """이메일 판단용 view에만 허용된 구분자 삽입·+ 앞 1~2칸 공백 생략을 적용한다.
+
+    반환 mapping의 (block_id, offset)은 원문의 코드 포인트이고 삽입 문자는 None이다.
+    후보는 mapped_segments로 원문에 되돌리며 None을 포함하면 거절한다. 원문이나
+    Unicode 정규화 자체는 바꾸지 않는다. edits는 이 대응 변경의 감사 기록이다.
+    """
     inserts={m.end():m.group('label') for m in MAIL_LABEL.finditer(text)}
     # A normal word followed by a valid +tag address is not evidence of one value.
     # Demand an explicit mail label or an already accepted FIELD email relation.

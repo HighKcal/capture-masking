@@ -1,4 +1,9 @@
-"""Parent-owned NER Job; requests are reusable only after release, cleanup and ACK."""
+"""FreshController 소유 스레드가 상주 CPU NER Job과 요청 ticket을 관리한다.
+
+모델 재사용은 complete만으로 허용되지 않는다. release로 요청 쓰기권을 반납하고
+부모가 결과 채택·요청 디렉터리 정리를 마친 뒤 ACK해야 다음 ticket을 예약한다.
+phase는 이 교환 순서, dispatch_seq는 같은 모델 세션 안의 요청 번호다.
+"""
 
 import os
 import hashlib
@@ -69,7 +74,7 @@ def verify_release_receipt(directory, request):
 
 
 class NerBroker:
-    """Used solely by FreshController's owner thread; never by the Qt thread."""
+    """FreshController의 소유 스레드만 호출한다. Qt 스레드가 phase를 바꾸지 않는다."""
     def __init__(self, session_dir, *, process_factory=ManagedProcess, interpreter=NER_PY,
                  allocate_runtime=None, expected_sources=None):
         self.session_dir = Path(session_dir).resolve(strict=True)
@@ -114,7 +119,7 @@ class NerBroker:
         self.phase = 'waiting_input'
 
     def start(self):
-        """Called by the owner only after this request's OCR Job has received GO."""
+        """이번 OCR Job에 GO를 보낸 뒤에만 소유 스레드가 호출한다."""
         if self.phase != 'waiting_input':
             raise protocol.ProtocolError('ner_start_state')
         if self.process is not None:

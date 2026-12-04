@@ -1,4 +1,9 @@
-"""Explainable baselines. No case IDs, gold spans or name dictionary are used."""
+"""탐지 후보·원문 구간·중복 제거와 연락처 규칙의 공통 함수.
+
+제품 pipeline/improved 및 후처리가 segment/dedup/views/mapped_segments를
+사용한다. 같은 텍스트라도 block_id가 다른 OCR 발생은 별개다. 모델 추론이나
+픽셀 좌표 변환은 하지 않으며 정답·사례 ID·이름 사전을 판단에 사용하지 않는다.
+"""
 import re
 import unicodedata
 import time
@@ -9,6 +14,7 @@ ORG_END = r'(?:기념재단|재단|주식회사|대학교|학교|병원|회사|�
 HONOR = r'(?:선생님|교수님|과장님|부장님|팀장님|대표님|님|씨)'
 
 def segment(block_id, text, start, end):
+    """OCR block 원문의 Python 코드 포인트 [start, end)를 보존한다(end 제외)."""
     return dict(block_id=block_id, start=start, end=end, text=text[start:end])
 
 def candidate(kind, segs, source, **extra):
@@ -115,7 +121,11 @@ def raw_rule_names(blocks):
     return dedup(out)
 
 def views(case):
-    """Identity mappings plus explicit synthetic-layout joins; no inferred column stitching."""
+    """원문 view와 명시된 same_field 연결만 만들고 각 문자의 원문 위치를 붙인다.
+
+    이 함수는 Unicode 정규화나 열 추정을 하지 않는다. 연결 view의 문자열 위치는
+    임시 판단용이며, 후보 저장 전에 mapped_segments로 원문 구간으로 돌려야 한다.
+    """
     by_id = {b['id']: b['text'] for b in case['blocks']}
     for b in case['blocks']:
         yield b['text'], [(b['id'], i) for i in range(len(b['text']))], 'original'
@@ -129,6 +139,11 @@ def views(case):
         yield text, mapping, 'explicit_same_field'
 
 def mapped_segments(text, mapping, start, end, blocks):
+    """view의 [start, end)를 block별 원문 구간으로 복원한다.
+
+    줄바꿈은 제외하고 구간 양끝의 수평 공백만 제거한다. 결과 순서는 원래 block
+    순서와 시작 위치이며 text는 정규화된 값이 아닌 정확한 원문 slice다.
+    """
     by_id = {b['id']: b['text'] for b in blocks}
     points = [(mapping[i][0], mapping[i][1]) for i in range(start,end) if text[i] not in '\r\n']
     groups = []

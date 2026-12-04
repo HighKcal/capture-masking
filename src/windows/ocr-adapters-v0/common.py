@@ -1,4 +1,9 @@
-"""Experiment-only input, geometry, occurrence and persistence contracts."""
+"""제품 OCR의 공통 이미지·발생 단위 계약. decode → finalize 순서로 읽는다.
+
+decode는 파일을 닫아도 유효한 RGB 사본과 원본 픽셀 변환 기록을 반환한다.
+finalize는 어댑터 결과를 복사해 OCR 실행/이미지별 unit ID를 붙이며, 위치 오류를
+정상 빈 결과로 바꾸지 않는다. 아래 manifest/저장 함수는 기존 CLI도 사용한다.
+"""
 from __future__ import annotations
 import copy
 import hashlib
@@ -67,6 +72,7 @@ def load_manifest(path):
     return rows
 
 def decode(row):
+    """검증한 파일 바이트를 원래 방향·크기의 RGB 사본으로 디코딩한다."""
     path = row['_path']
     data = Path(path).read_bytes()
     actual = hashlib.sha256(data).hexdigest()
@@ -108,7 +114,43 @@ def polygon_valid(poly, width, height):
 def error(stage, ex, **kw):
     return dict(stage=stage, type=type(ex).__name__, message=str(ex), **kw)
 
+def _normalize_unit(unit, uid, image_input):
+    """finalize가 소유한 사본 하나를 정리하고 위치 검증 이슈를 반환한다.
+
+    image_input의 크기와 polygons는 디코딩 원본 픽셀 경계다. 좌표가 잘못된
+    발생은 텍스트를 보존하고 위치만 unavailable로 바꾼다. 구조/점수 오류는
+    예외로 남겨 호출자가 분석 실패로 처리하게 한다.
+    """
+    if not isinstance(unit, dict) or not isinstance(unit.get('text'), str) or unit.get('unit_type') not in TYPES:
+        raise ValueError('malformed occurrence text/type')
+    unit['id'] = uid
+    if unit.get('location_status') not in {'valid','unavailable','uncertain'}:
+        raise ValueError('invalid location_status')
+    polygons = unit.get('polygons')
+    if not isinstance(polygons, list):
+        raise ValueError('polygons must be a list')
+    if polygons and unit['location_status']!='valid':
+        raise ValueError('unverified geometry must be retained in native output only')
+    issues = []
+    if any(not polygon_valid(p,image_input['width'],image_input['height']) for p in polygons) or (unit['location_status']=='valid' and not polygons):
+        issues.append(dict(stage='geometry_validation',type='InvalidPolygon',message='invalid geometry retained only in native output',unit_id=uid))
+        unit['polygons'] = []
+        unit['location_status'] = 'unavailable'
+    conf = unit.get('confidence')
+    if conf is not None and (type(conf) not in (int,float) or not math.isfinite(conf)):
+        raise ValueError('invalid native confidence')
+    unit['confidence'] = conf
+    unit.setdefault('geometry_source','unspecified')
+    return issues
+
+
 def finalize(result, row, run_id, metadata):
+    """어댑터 입력을 변경하지 않고 한 OCR 실행의 표준 결과를 만든다.
+
+    구조 검사 → 원문 단위/위치 검사 → 자식 연결 → 전체 상태 결정 순서다.
+    자식 span은 부모 원문의 Python 코드 포인트 [start, end), end는 제외한다.
+    metadata는 호출자가 제공한 설정 기록이며 이 함수에서 수정하지 않는다.
+    """
     if not isinstance(result, dict) or result.get('status') not in STATUSES:
         raise ValueError('malformed adapter result/status')
     result = copy.deepcopy(result)
@@ -117,32 +159,12 @@ def finalize(result, row, run_id, metadata):
     units, details, issues = result['units'], result.get('details',[]), []
     if not isinstance(result.get('metrics',{}),dict):
         raise ValueError('metrics must be an object')
-    def check_unit(unit, uid):
-        if not isinstance(unit, dict) or not isinstance(unit.get('text'), str) or unit.get('unit_type') not in TYPES:
-            raise ValueError('malformed occurrence text/type')
-        unit['id'] = uid
-        if unit.get('location_status') not in {'valid','unavailable','uncertain'}:
-            raise ValueError('invalid location_status')
-        polygons = unit.get('polygons')
-        if not isinstance(polygons, list):
-            raise ValueError('polygons must be a list')
-        if polygons and unit['location_status']!='valid':
-            raise ValueError('unverified geometry must be retained in native output only')
-        if any(not polygon_valid(p,row['width'],row['height']) for p in polygons) or (unit['location_status']=='valid' and not polygons):
-            issues.append(dict(stage='geometry_validation',type='InvalidPolygon',message='invalid geometry retained only in native output',unit_id=uid))
-            unit['polygons'] = []
-            unit['location_status'] = 'unavailable'
-        conf = unit.get('confidence')
-        if conf is not None and (type(conf) not in (int,float) or not math.isfinite(conf)):
-            raise ValueError('invalid native confidence')
-        unit['confidence'] = conf
-        unit.setdefault('geometry_source','unspecified')
     for i,u in enumerate(units):
-        check_unit(u, f'{run_id}:{row["image_id"]}:u{i:04d}')
+        issues.extend(_normalize_unit(u, f'{run_id}:{row["image_id"]}:u{i:04d}', row))
     if not isinstance(details, list):
         raise ValueError('details must be a list')
     for i,d in enumerate(details):
-        check_unit(d, f'{run_id}:{row["image_id"]}:d{i:04d}')
+        issues.extend(_normalize_unit(d, f'{run_id}:{row["image_id"]}:d{i:04d}', row))
         p = d.get('parent_index')
         if type(p) is not int or not 0 <= p < len(units):
             raise ValueError('invalid detail parent')

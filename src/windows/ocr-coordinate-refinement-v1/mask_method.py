@@ -1,7 +1,8 @@
-"""OCR-COORD02: per-segment convex envelope, optionally bounded end caps.
+"""원본 픽셀 토큰 quad를 구간별 가림 geometry와 bool 마스크로 바꾼다.
 
-Only verified original-coordinate token polygons enter this module. No RGB,
-truth, text recognition, case identifiers or candidate-boundary edits are used.
+geometry → candidate_mask 순서로 읽는다. 토큰의 볼록 외곽선·끝 확장·래스터
+팽창을 순서대로 적용하며 서로 다른 구간/후보를 이어 붙이지 않는다. RGB 내용이나
+탐지 문자열은 바꾸지 않는다. 원본 위치로 검증된 좌표만 입력받는다.
 """
 import hashlib
 import math
@@ -58,7 +59,7 @@ def convex_hull(points):
     return [list(p) for p in result]
 
 def raster_convex(polygon, size):
-    """Raster polygon boundaries, not integer vertex fill; clip only to input frame."""
+    """원본 픽셀 중심 (x+0.5, y+0.5)의 포함 여부를 계산하고 영상 경계로 자른다."""
     out=np.zeros(size[::-1],bool)
     p=np.asarray(polygon,float)
     if p.ndim!=2 or p.shape[1]!=2 or len(p)<3 or not np.isfinite(p).all():
@@ -79,7 +80,41 @@ def _quads(polygons,size):
         raise ValueError('Possible segment must contain valid original-coordinate token quads')
     return np.asarray(polygons,float)
 
+def _envelope_geometry(quads, method):
+    """검증된 한 구간의 quad에서 방향·끝 확장·볼록 외곽선을 계산한다.
+
+    이 단계의 좌표는 연속 원본 픽셀 경계다. 래스터화와 2픽셀 팽창은 아직 하지
+    않으며, 좌표가 겹치는 토큰은 첫 토큰의 변 방향을 쓰는 기존 규칙을 유지한다.
+    """
+    direction=(quads[-1].mean(0)-quads[0].mean(0)) if len(quads)>1 else quads[0,1]-quads[0,0]
+    length=float(np.linalg.norm(direction))
+    direction_basis='first-to-last token center' if len(quads)>1 else 'single-token first edge'
+    if length<=1e-12:
+        direction=quads[0,1]-quads[0,0]
+        length=float(np.linalg.norm(direction))
+        direction_basis='coincident-centers first-token edge'
+    if length<=1e-12:raise ValueError('Invalid token edge')
+    direction/=length
+    # 토큰 세로 변은 인식 crop의 높이를 나타내며 검증된 역변환 후 원본 픽셀 단위다.
+    height=float(np.median((np.linalg.norm(quads[:,3]-quads[:,0],axis=1)+np.linalg.norm(quads[:,2]-quads[:,1],axis=1))/2))
+    total=min(6,max(2,math.ceil(0.2*height))) if method==METHODS[1] else 2
+    extra=total-2
+    points=quads.reshape(-1,2)
+    base=convex_hull(points)
+    expanded=convex_hull(np.concatenate([points-extra*direction,points+extra*direction]))
+    return dict(polygons=[expanded],base_hull=base,reading_direction=direction.tolist(),direction_basis=direction_basis,
+                median_token_height=height,extra_tangent_pixels=extra,
+                cap_total_nominal_pixels=total,raster_dilation_pixels=PADDING,
+                polygon_meaning='continuous envelope with tangent cap before raster dilation')
+
+
 def geometry(candidate,size,method=METHODS[0],fallback=False):
+    """구간별 대응 상태를 보존하며 가림 계획용 geometry를 반환한다.
+
+    possible만 상세 토큰 계산을 한다. 그 외 상태에서 fallback을 요청하면 원래
+    coarse를 확장 없이 사용한다. 결과의 segment/source 배열은 입력 참조이므로
+    읽기 전용으로 다루며, 새 외곽선·수치 필드만 이 함수가 생성한다.
+    """
     settings(method)
     if type(fallback) is not bool or len(size)!=2 or any(type(n)is not int or n<=0 for n in size):
         raise ValueError('Expected bool fallback and positive integer original dimensions')
@@ -93,33 +128,12 @@ def geometry(candidate,size,method=METHODS[0],fallback=False):
         if s['status']!='possible':
             if row['used_fallback']:row['polygons']=s['coarse_polygons']
             rows.append(row);continue
-        q=_quads(s['detail_polygons'],size)
-        direction=(q[-1].mean(0)-q[0].mean(0)) if len(q)>1 else q[0,1]-q[0,0]
-        length=float(np.linalg.norm(direction))
-        direction_basis='first-to-last token center' if len(q)>1 else 'single-token first edge'
-        if length<=1e-12:
-            # Valid CTC token quads may overlap completely despite distinct spans.
-            direction=q[0,1]-q[0,0]
-            length=float(np.linalg.norm(direction))
-            direction_basis='coincident-centers first-token edge'
-        if length<=1e-12:raise ValueError('Invalid token edge')
-        direction/=length
-        # The native token vertical edges span the recognition crop height; their
-        # mean lengths retain original pixel scale under accepted transformations.
-        height=float(np.median((np.linalg.norm(q[:,3]-q[:,0],axis=1)+np.linalg.norm(q[:,2]-q[:,1],axis=1))/2))
-        total=min(6,max(2,math.ceil(0.2*height))) if method==METHODS[1] else 2
-        extra=total-2
-        points=q.reshape(-1,2)
-        base=convex_hull(points)
-        expanded=convex_hull(np.concatenate([points-extra*direction,points+extra*direction]))
-        row.update(polygons=[expanded],base_hull=base,reading_direction=direction.tolist(),direction_basis=direction_basis,
-                   median_token_height=height,extra_tangent_pixels=extra,
-                   cap_total_nominal_pixels=total,raster_dilation_pixels=PADDING,
-                   polygon_meaning='continuous envelope with tangent cap before raster dilation')
+        row.update(_envelope_geometry(_quads(s['detail_polygons'],size), method))
         rows.append(row)
     return rows
 
 def candidate_mask(candidate,size,method=METHODS[0],fallback=False):
+    """후보 하나의 [y, x] bool 마스크와 coarse 대체 기록을 반환한다. 입력은 보존한다."""
     mask=np.zeros(size[::-1],bool);substitutions=[]
     for row in geometry(candidate,size,method,fallback):
         if row['used_fallback']:

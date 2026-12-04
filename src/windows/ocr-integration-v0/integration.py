@@ -119,6 +119,17 @@ def verify_detection(case, detection):
         raise ValueError('Detection belongs to another image/OCR case')
 
 
+def verify_relation_binding(identity, relations):
+    """관계 결과를 이번 원본 이미지와 OCR 실행에 묶는다.
+
+    세 키의 순서·직접 접근을 유지한다. 다른 값은 ValueError, 누락은 KeyError로
+    호출 경계에 전달하며, 저장본과 실시간 consumer가 각각 채택 전에 호출한다.
+    """
+    for key in ('image_id', 'ocr_run_id', 'ocr_sha256'):
+        if relations[key] != identity[key]:
+            raise ValueError('Relations belong to another image or OCR result')
+
+
 def aggregate_status(ocr, baseline, improved, relations, detail, refined):
     stages = dict(OCR=ocr['status'], NER=baseline.get('raw_names_status', 'failure'),
                   detection=improved['status'], **improved['config_statuses'],

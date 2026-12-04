@@ -1,14 +1,14 @@
 {
   "schema": "garim-source-layout-v1",
   "platform": "windows",
-  "version": "round3",
+  "version": "round4",
   "origin": "Verified refactoring archive; imported on 2026-12-04, not newly performed historical work",
-  "original_manifest_sha256": "4009f2c74de4a965aa49f3db3c0d94f9e9891c9c16aed80bde845acc5e660b84",
+  "original_manifest_sha256": "e30cb82870d0030821a903cbeb9858c317ba8141b953f2ce97025e65136ec26f",
   "files": {
     "README.md": {
       "repository_path": "docs/history/refactoring/windows-source-notes.md",
-      "sha256": "d4c047fbb078f557527838386ced5e56be03fcc994ac98f7a2bb4c7dd2919823",
-      "bytes": 29203
+      "sha256": "dd2595feae6fb5c1e45b97704e59d241f9eb81491b272affed306ef9f5d28371",
+      "bytes": 35626
     },
     "application.sha256": {
       "repository_path": "packaging/windows/evaluation/application.sha256",
@@ -27,8 +27,8 @@
     },
     "experiments/account-field-link-v0/runtime/artifacts.py": {
       "repository_path": "src/windows/account-field-link-v0/runtime/artifacts.py",
-      "sha256": "c78a732ad53e1baf6a9d4e7740634057dd5ad1fa49e25abc700571c598aa57a5",
-      "bytes": 9600
+      "sha256": "d02ebea7e96da4d25ea94515c26c51b25ee12478b1654beede0c4199bf869836",
+      "bytes": 9523
     },
     "experiments/account-field-link-v0/runtime/inputs.py": {
       "repository_path": "src/windows/account-field-link-v0/runtime/inputs.py",
@@ -37,7 +37,7 @@
     },
     "experiments/account-field-link-v1/METHOD_FREEZE.json": {
       "repository_path": "config/windows/account-field-link-v1/METHOD_FREEZE.json",
-      "sha256": "40073628b6e319ccad8143c407167bc8532efe1995fc9f66ac2679cb52b73834",
+      "sha256": "c203f937267cb55ca28da791936721de40e74bc79c6b71d4a138b80be45f7988",
       "bytes": 4902
     },
     "experiments/account-field-link-v1/joint_geometry.py": {
@@ -87,8 +87,8 @@
     },
     "experiments/gui-selection-v0/app.py": {
       "repository_path": "src/windows/gui/app.py",
-      "sha256": "24ec161f642fc791eb8ea0afdf211e9ff26f85348d2b7b54af79f093d71c96ad",
-      "bytes": 76022
+      "sha256": "03c5f964ad05246b631c86c546da227ed29634c8b70e786d4b2e3b1550b2d67c",
+      "bytes": 76847
     },
     "experiments/gui-selection-v0/capture_backend.py": {
       "repository_path": "src/windows/gui/capture_backend.py",
@@ -147,8 +147,8 @@
     },
     "experiments/gui-selection-v0/core.py": {
       "repository_path": "src/windows/gui/core.py",
-      "sha256": "1e1111eb412564afdf5bf3c618ca89ab6a86485f0de1f54ecd08fa0c8b719fc0",
-      "bytes": 36391
+      "sha256": "284afaf201c879d724745e3328b07874937ae147eaaabd873844ff23a2813c46",
+      "bytes": 36735
     },
     "experiments/gui-selection-v0/cpu_model_adapter.py": {
       "repository_path": "src/windows/gui/cpu_model_adapter.py",
@@ -227,8 +227,8 @@
     },
     "experiments/gui-selection-v0/fresh_consumer.py": {
       "repository_path": "src/windows/gui/fresh_consumer.py",
-      "sha256": "75039eddd1e7867311691d54641891c20428af2a70170049c5e45a73cb6ec195",
-      "bytes": 20036
+      "sha256": "b92bc1b74ca06f546540f9851b31b806213c7dd8d405a0465c19deb9ede70cd1",
+      "bytes": 19197
     },
     "experiments/gui-selection-v0/fresh_controller.py": {
       "repository_path": "src/windows/gui/fresh_controller.py",
@@ -237,8 +237,8 @@
     },
     "experiments/gui-selection-v0/fresh_engine.py": {
       "repository_path": "src/windows/gui/fresh_engine.py",
-      "sha256": "c581b4497e0878f912be20c8ae88f994d33d06061c961491375d32531544aa3c",
-      "bytes": 33060
+      "sha256": "5c5688fd1dc3699527e6856efc258716fa688b9cc8922e8161be887c2b464b60",
+      "bytes": 33025
     },
     "experiments/gui-selection-v0/fresh_protocol.py": {
       "repository_path": "src/windows/gui/fresh_protocol.py",
@@ -267,13 +267,13 @@
     },
     "experiments/gui-selection-v0/resident_ner.py": {
       "repository_path": "src/windows/gui/resident_ner.py",
-      "sha256": "b5fe43c52369dd5a4c18992704d0346ff818fd9e27c0b7a3e8866217cab9553e",
-      "bytes": 23237
+      "sha256": "5272dc71d77b345d8578c26a9847801ac3afbebba10d2ce5315209c82b61b894",
+      "bytes": 23285
     },
     "experiments/gui-selection-v0/resident_protocol.py": {
       "repository_path": "src/windows/gui/resident_protocol.py",
-      "sha256": "5decc3ff45fd16a0775943897742a3aef1dbf99c05ca8215aa2a9fabb50b8924",
-      "bytes": 27062
+      "sha256": "153d6dc2eedc79b6433216ec0a834f8350dca2ee61fe834929d8f6d3f7cb67a1",
+      "bytes": 27399
     },
     "experiments/gui-selection-v0/type_labels.py": {
       "repository_path": "src/windows/gui/type_labels.py",
@@ -357,8 +357,8 @@
     },
     "experiments/ocr-integration-v0/integration.py": {
       "repository_path": "src/windows/ocr-integration-v0/integration.py",
-      "sha256": "f779eb1f73533e0706ae67a1014c859c315a1f9e3cb13cfbc8fb561a9b605a2d",
-      "bytes": 20827
+      "sha256": "b8b16337ebedc0e34658ef5e3c8c343aff1df7b43620b52d09734b08091dcb8a",
+      "bytes": 21352
     },
     "experiments/ocr-ner-link-v0/link.py": {
       "repository_path": "src/windows/ocr-ner-link-v0/link.py",
@@ -432,8 +432,8 @@
     },
     "experiments/text-detection-ab-v0/pipeline.py": {
       "repository_path": "src/windows/text-detection-ab-v0/pipeline.py",
-      "sha256": "0bdbbdbe2b6b372901c31c0fd12eaff2ea985f1bba090abef8dc948e3cbd19a4",
-      "bytes": 5981
+      "sha256": "0df4a211b2d168822fa2a0a4bade8355b2f013f627635969d8b7e656e80d0a5a",
+      "bytes": 6173
     },
     "models/name/README.md": {
       "repository_path": "assets/windows/models/name/README.md",
@@ -732,8 +732,8 @@
     },
     "validation/refactor_core_cases.py": {
       "repository_path": "tests/windows/refactor_core_cases.py",
-      "sha256": "7e0f6edc35ee4f9ff635f012406118d8b8f492e50e32ba1dbdd4472db18ce497",
-      "bytes": 9842
+      "sha256": "b1272e925f9af61733d8924e57313510498a6fc39306323929773f2ffbeffc13",
+      "bytes": 10133
     },
     "validation/check_refactor_guards.py": {
       "repository_path": "tests/windows/check_refactor_guards.py",
@@ -752,13 +752,18 @@
     },
     "validation/refactor_view_cases.py": {
       "repository_path": "tests/windows/refactor_view_cases.py",
-      "sha256": "c1e89ef19a02bf14c0969ae3189b48ea52db2c1bb1aedd888c9a4314129debdd",
-      "bytes": 5105
+      "sha256": "b0c90a818b4bec34335fd7a8d9b6c47622aea9a7db03474e55b0344b8959a1dc",
+      "bytes": 5206
     },
     "validation/check_refactor_state.py": {
       "repository_path": "tests/windows/check_refactor_state.py",
       "sha256": "f38fcf97db5832ccc0e5dfe175db2d161277aa4cfb36324260293e3ffd0a8fd7",
       "bytes": 21760
+    },
+    "validation/check_refactor_round4.py": {
+      "repository_path": "tests/windows/check_refactor_round4.py",
+      "sha256": "63de51262017805a76320a451f31208529ceccf18bc4d76db72095dfad8cd8c7",
+      "bytes": 31363
     }
   }
 }

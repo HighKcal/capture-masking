@@ -25,8 +25,10 @@ DEFAULT_PRESENTATION = 'type_label'
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'ocr-integration-v0'))
 from dependencies import load
-output = load('gui_account2_output', HERE.parent / 'account-field-link-v1/runtime/account2_output.py')
-api, mm = output.api, output.mm
+# 계산 API의 실제 소유 모듈을 기존 이름으로 한 번만 로드한다. 저장 분석의
+# 재수출 사슬을 거치지 않으며, 나중에 저장본/worker가 import해도 같은 객체다.
+api = load('integration', HERE.parent / 'ocr-integration-v0/integration.py')
+mm = load('mask_method', HERE.parent / 'ocr-coordinate-refinement-v1/mask_method.py')
 _TAIL_PATH = HERE.parent / 'contact-coordinate-fix-v0/tail_boundary.py'
 _TAIL_BYTES = _TAIL_PATH.read_bytes()
 _TAIL_SHA = hashlib.sha256(_TAIL_BYTES).hexdigest()
@@ -134,6 +136,7 @@ def load_document(key):
             raise BoundaryError('INPUT_FORMAT_UNSUPPORTED')
     # 일반 JSON 로더로 대체하지 않는다. 생산 코드·입력·동결 방법·관계 소속을
     # account2_output의 전용 로더가 함께 검증한다. 배포 catalog는 기본적으로 비어 있다.
+    output = load('gui_account2_output', HERE.parent / 'account-field-link-v1/runtime/account2_output.py')
     analysis, blobs, pil = output.load_analysis(directory)
     if (analysis['arm'] != 'improved' or analysis['analysis_digest'] != arm['analysis_digest']
             or analysis['identity']['image_id'] != key or pil.mode != 'RGB'

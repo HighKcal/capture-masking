@@ -261,8 +261,8 @@ def _load_source(name, path, expected=None):
 
 
 def require_model_success(result):
-    # single_path recomputes RAW status from block statuses. An exception on
-    # empty input can therefore return status=ok with a model_case error.
+    # single_path의 RAW 상태는 block별 결과에서 재집계된다. 빈 입력의 모델
+    # 예외는 status=ok여도 model_case 오류가 남으므로 채택 전에 별도로 거부한다.
     if protocol.has_model_error(result):
         raise protocol.ProtocolError('ner_model_inference_failed')
 

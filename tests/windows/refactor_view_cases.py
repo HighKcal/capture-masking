@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 def run(window, core, named_document, zero_document):
     records = []
-    fields = ('session', 'fresh', 'closing', 'cancel_waiting', 'last_error', 'busy_render', 'preparing',
+    assert not window.busy_render  # 표시 fixture가 실행 중인 요청을 덮어쓰지 않는다.
+    fields = ('session', 'fresh', 'closing', 'cancel_waiting', 'last_error', 'preparing',
               'plan_pending', 'load_pending', 'analysis_stage', 'publication_state', 'receipt',
               'input_kind', 'input_basename', 'capture_copy_context', 'capture_copy_intent',
               'unresolved_review_token', 'review_token')
@@ -19,9 +20,10 @@ def run(window, core, named_document, zero_document):
     prepare_text, retry_enabled = window.prepare_button.text(), window.retry_button.isEnabled()
     try:
         def reset(doc=named_document, *, mode='auto', selected=None, prepared=True, approved=False):
+            window.clear_result()
             window.session = s = core.Session()
             window.fresh = SimpleNamespace(active=False, blocked=False, cleanup_error=None)
-            window.closing = window.cancel_waiting = window.busy_render = window.preparing = False
+            window.closing = window.cancel_waiting = window.preparing = False
             window.last_error = window.plan_pending = window.load_pending = None
             window.analysis_stage, window.publication_state = None, 'idle'
             window.receipt = window.capture_copy_context = window.capture_copy_intent = None

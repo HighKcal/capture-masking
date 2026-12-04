@@ -1,8 +1,10 @@
 """이름 모델 결과와 연락처 규칙을 결합하는 제품 NER 워커 경로.
 
 single_path는 RAW → 이름 정책 N1 + 독립 연락처 C1 → FULL 순서다. 이름 모델이
-실패해도 C1은 실행하지만 FULL의 실패 상태를 정상 후보 0개로 바꾸지 않는다.
-원문/후보 검증은 accept_raw와 valid_candidates, 정책은 improved가 맡는다.
+실패해도 C1은 실행한다. accept_raw가 block 상태를 재집계하므로 빈 block 입력의
+모델 예외는 status=ok가 될 수 있지만 errors의 model_case 기록은 남는다.
+제품의 resident_ner.require_model_success가 그 기록을 검사해 채택을 거부한다.
+원문/후보 검증은 accept_raw와 valid_candidates, 탐지 정책은 improved가 맡는다.
 """
 import copy
 import time

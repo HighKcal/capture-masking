@@ -111,7 +111,7 @@
 | 파일·원본: `fresh_storage._decode_rgb8_png/Storage`, `capture_input.CapturedInput`, `verified_input.ValidatedInput` | **유지.** 두 입력을 RGB8 스냅샷/불변 pixels로 합치되 파일 해시와 RGB 해시는 구별합니다. 경로/소유 잠금/재검사/정리 검사는 대상 시점이 달라 제거하지 않습니다. 입력 소속 실패는 현재 입력을 차단하고 새 입력은 허용합니다. |
 | 작업·취소·정리: `FreshController._loop/_run`, `fresh_worker.main`, `win_job.ManagedProcess` | **유지+설명.** 소유 스레드가 Work·Storage·프로세스를 함께 관리해야 오류 뒤 무엇을 정리할지 알 수 있습니다. 별도 controller/mixin으로 분산하지 않았습니다. root 종료와 Job 자손 종료를 구별하며 정리 실패는 전체 복사를 잠급니다. |
 | OCR 표준화: `ocr-adapters-v0/common.finalize/_normalize_unit`, `adapters/rapid.Adapter.infer` | **개선.** 닫힌 지역 함수에 섞여 있던 unit 정규화를 명시 입력/이슈 반환 helper로 분리했습니다. caller unit은 먼저 복사하며 전체 상태/부모 연결은 finalize가 집계합니다. 정상 빈 결과·실패·indeterminate와 오류 검사 순서를 유지합니다. |
-| 이름·연락처: `cpu_model_adapter.NameModel/assemble`, `text-detection-ab-v0/pipeline.accept_raw/single_path`, `improved` | **유지+설명.** RAW→N1, 독립 C1→FULL과 block 단위 실패 의미를 한국어로 밝혔습니다. 연락처가 성공해도 이름 모델 실패를 정상으로 바꾸지 않습니다. 이름·정규식/BIO 정책은 변경하지 않았습니다. |
+| 이름·연락처: `cpu_model_adapter.NameModel/assemble`, `text-detection-ab-v0/pipeline.accept_raw/single_path`, `improved` | **유지+설명.** RAW→N1, 독립 C1→FULL과 block 단위 실패 의미를 한국어로 밝혔습니다. 빈 block의 모델 예외는 RAW 상태 재집계에서 ok가 될 수 있으나 오류 기록을 지우지 않고 resident_ner.require_model_success가 채택을 거부합니다. 이름·정규식/BIO 정책은 변경하지 않았습니다. |
 | 판단 문자열→원문: `detectors.views/mapped_segments`, `pii-recall/improvement.normalize_view/mapped_segments`, `spaced-email/email_rule.normalize/_segments` | **유지+설명.** 일반 Unicode 정규화가 아니라 허용한 구분자/공백만 변환합니다. recall의 None mapping은 후보 포함 시 거부, spaced-email의 None은 OCR 조각 사이 가상 문자이므로 생략합니다. 비슷한 코드를 합치면 의미가 달라져 유지했습니다. |
 | 후처리 순서: `fresh_engine.build_postprocess_baseline/apply_*`, FIELD/RECALL/ACCOUNT 규칙 | **유지.** FIELD→RECALL→ACCOUNT1→ACCOUNT2→이름/실제사례/공백 이메일의 순서를 보존합니다. 후보 중복 제거·보정도 단계별 감사/실패 의미가 달라 공통화하지 않았습니다. 변경 시 consumer의 독립 재생도 함께 검토해야 합니다. |
 | 상세 OCR·좌표: `detail_adapter.extract`, `refine.refine_candidates/_detail_correspondence`, `detail_geometry.repair` | **개선.** segment의 상세 추출/부모·자식/토큰 정렬을 helper로 나눴습니다. 입력 소속·원문/coarse 검증과 전체 상태 집계는 호출자에 남습니다. 실패 polygon은 비우되 이미 확인한 token_mapping 진단은 보존합니다. native trace lock·finally 복원·원본 pixel 계약을 명시했습니다. |
@@ -132,6 +132,33 @@
 2. **시작/요청 소스 핀:** GUI/worker 생산 파일은 시작 당시 해시를 요청/epoch에 묶어 실행 중 변경을 거부합니다. 첫 검토 때 `app.py`에서 이동한 표시 코드의 보호를 유지하려고 `GUI_SOURCES`에 `flow_view.py`를 추가했습니다. 이번에는 새 제품 모듈을 만들지 않았습니다. 수정 뒤에는 새 프로세스로 실행해야 합니다.
 3. **역사적 배포·캐시 기록:** `application.sha256`, 런처, `release/source-runtime-map.json`과 원 평가 ZIP은 변경하지 않았습니다. `account2_inputs.PRIOR_METHOD`는 옛 run.py CLI의 prior_method 경로, `integration.reused_inputs`는 과거 캐시 재사용, `coord_common.verify_freeze`는 옛 검증 API의 핀입니다. 현재 fresh_engine/consumer는 이 세 함수를 호출하지 않고 working METHOD 핀으로 검증합니다. 이들을 최신 GUI 성공처럼 재작성하거나 과거 캐시를 새 방법과 같다고 인정하지 않습니다. 이 작업본은 원 평가 ZIP 재조립의 대체 증거가 아닙니다.
 
-첫·두 번째 검토의 증거는 작업본 밖 기존 evidence와 `../evidence/round2`에 보존했고, 현재 세 번째 검토의 제품/검증 기록은 `../evidence/round3`에 남깁니다. 처리 계층의 같은 합성/저장된 좌표 79건은 원 평가본·두 번째 스냅샷·이번 코드에서 의미 결과가 같았습니다(`processing-comparison.json`). 저장 좌표 재적용은 새로운 OCR/NER 추론 검증과 구별합니다. 실제 Windows 시작·OCR/NER worker·CF_DIB와 합성 CapturedInput 이후 캡처 처리 경로 및 전체 결과 비교는 해당 동결본의 별도 `test-*` 기록을 확인해야 합니다. 운영체제의 새 화면 영역 획득과 외부 앱 붙여넣기를 이번 검증에서 재실행했다는 뜻은 아닙니다. 기존 그림판 픽셀 차이와 긴 임시 경로의 worker 실패도 이번 리팩터링이 해결했다고 보지 않습니다.
+첫·두 번째 검토의 증거는 작업본 밖 기존 evidence와 `../evidence/round2`에 보존했고, 세 번째 검토의 제품/검증 기록은 `../evidence/round3`에 보존했습니다. 처리 계층의 같은 합성/저장된 좌표 79건은 원 평가본·두 번째 스냅샷·이번 코드에서 의미 결과가 같았습니다(`processing-comparison.json`). 저장 좌표 재적용은 새로운 OCR/NER 추론 검증과 구별합니다. 실제 Windows 시작·OCR/NER worker·CF_DIB와 합성 CapturedInput 이후 캡처 처리 경로 및 전체 결과 비교는 해당 동결본의 별도 `test-*` 기록을 확인해야 합니다. 운영체제의 새 화면 영역 획득과 외부 앱 붙여넣기를 이번 검증에서 재실행했다는 뜻은 아닙니다. 기존 그림판 픽셀 차이와 긴 임시 경로의 worker 실패도 이번 리팩터링이 해결했다고 보지 않습니다.
 
-별도 AGY 작업본은 읽기 참고만 했습니다. 핀 수집의 OSError를 다른 예외로 바꾸는 공통화와 controller의 지역 소유 상태를 함수 반환으로 옮기는 단계화는 실패/정리 계약을 바꿀 수 있어 가져오지 않았습니다. 이번 변경에 새 정책이나 재현된 버그 수정은 포함하지 않았고, 지원 입력/DPI 확대·옛 CLI 재지원은 별도 판단으로 남겼습니다.
+별도 AGY 작업본은 읽기 참고만 했습니다. 핀 수집의 OSError를 다른 예외로 바꾸는 공통화와 controller의 지역 소유 상태를 함수 반환으로 옮기는 단계화는 실패/정리 계약을 바꿀 수 있어 가져오지 않았습니다. 1~3차 변경에는 새 정책이나 재현된 버그 수정을 포함하지 않았습니다. 아래 4차의 A1은 별도로 승인된 결함 수정이며, 지원 입력/DPI 확대·옛 CLI 재지원은 계속 별도 판단으로 남깁니다.
+
+
+## 4차 최종 전달 정리
+
+계속 사용하는 제품 경로는 `C:\capture-masking\output\REFACTOR-20261125\source`입니다. 3차 소스·시험·설정은 `../snapshots/round3-source`, 4차의 단계별 diff/해시와 검증은 `../evidence/round4`에 구분했습니다. 실행 ZIP을 다시 만들거나 역사적 `application.sha256`/`release/source-runtime-map.json`을 갱신하지 않았습니다. 이 폴더는 기존 런타임·모델을 사용하는 작업본이며, 런처의 과거 배포 해시와 다른 현재 소스를 직접 확인하려면 다음 명령을 사용합니다.
+
+```powershell
+Set-Location C:\capture-masking\output\REFACTOR-20261125\source
+.\runtime\gui\python.exe -B -X utf8 .\start.py
+```
+
+| 항목 / 수정 위치 | 줄어든 관계와 유지한 계약 |
+|---|---|
+| **A1 빈 저장본 결함** — `Window.choose_input/open_key` | 목록이 비면 열기 버튼을 비활성화합니다. 키가 문자열이고 catalog에 정확히 한 번 있어야 현재 분석을 종료하고 새 입력을 시작합니다. 잘못된 키·중복 키는 입력/세대/선택/미리보기를 바꾸지 않습니다. 다이얼로그 진입의 자동 복사 의도 철회와 취소 정책은 유지합니다. 이는 3차와 의도적으로 다른 결함 수정입니다. |
+| **R2 재계산 시간 비교** — `fresh_engine.relations_without_replay_times` | producer의 두 입력 영수증과 consumer 비교가 한 순수 projection을 사용합니다. relation 최상위와 account_stage/account_joint의 seconds만 제외하며 입력과 나머지 의미 필드는 보존합니다. 다른 범위인 run._without_timing 및 재귀 좌표 semantic은 합치지 않습니다. |
+| **R1 렌더 요청** — `app.RenderRequest`, `Window.start_render/_complete_render/revoke_copy` | 태그와 캡처 복사 의도가 한 요청에 속하고 busy_render는 요청 존재에서 계산합니다. 요청 폐기는 Future 종료를 뜻하지 않습니다. 복사 없는 미리보기는 복사 의도 철회 뒤에도 완료할 수 있고, 복사할 렌더는 폐기합니다. 태그 확인 전 값/오류를 읽지 않는 검사와 출력 token·복사 시도·게시 직전 확인은 남깁니다. busy_copy/preparing/plan_request/plan_pending은 수명이 달라 유지합니다. |
+| **R3 소스 선언** — `resident_protocol.METHOD_SHA/additional_source_pins` | METHOD 기대값과 추가 고정 소스 구성원은 한 곳에 선언합니다. helper는 파일을 읽거나 현재 해시를 기대값으로 채택하지 않습니다. worker는 기본 소스를 모두 읽은 뒤 비교하고 consumer는 파일마다 비교하는 기존 차이, 추가 소스 읽기 순서와 각 경계의 오류 변환은 그대로입니다. GUI/producer 목록 및 epoch 자산/모델 목록은 서로 다른 소속 계약입니다. |
+| **B2 실패 설명** — `pipeline`/`resident_ner.require_model_success` | 빈 block에서 모델 예외 후 상태가 ok로 재집계될 수 있는 사실과 model_case 오류를 보고 채택을 거부하는 책임을 한국어로 명시합니다. 상태 계산·실패 정책은 바꾸지 않았습니다. |
+| **R4 계산과 저장본** — `core`/`integration.verify_relation_binding` | core는 계산 소유처 integration과 mask_method를 기존 동적 모듈 이름으로 직접 로드합니다. account2_output은 load_document 안에서 저장본 검증에만 사용합니다. 관계 결합 검증은 integration이 소유하고 consumer가 직접 호출합니다. 과거 artifacts.verify_relation_binding 이름은 같은 함수를 가리켜 저장본/worker 호출자를 보존합니다. 저장본 재수출 사슬 자체와 옛 CLI를 삭제하지는 않습니다. |
+
+고정 파일의 실제 바이트 변경은 METHOD_FREEZE의 해당 항목과 **한 곳의** resident_protocol.METHOD_SHA에 반영했습니다. 4차에서 pipeline은 설명만, integration과 ACCOUNT-01 artifacts는 관계 결합 검증의 위치만 바꿨습니다. 모델·가중치 핀과 검사 범위·횟수·실패 거부를 유지하며 실행 중 소스 변경은 계속 거부합니다. core의 직접 로더는 integration/mask_method의 기존 캐시 이름을 사용하고, 다른 경로의 동명 모듈은 거부합니다.
+
+`validation/check_refactor_round4.py --stage a1|r2|r1|r3|r4|all`은 작은 경계 회귀입니다. 번들 GUI Python에 `-B -X utf8`을 주고 `--app-root`와 **새** `--work` 경로를 지정합니다. offscreen Qt·controller/게시/모델 대역을 사용하므로 실제 캡처나 OCR/NER/클립보드 검사라고 부르지 않습니다. R4는 원 평가본·3차·현재본을 별도 프로세스에서 로드해 두 import 순서와 계산 모듈 동일성을 비교합니다. 저장본 정상 fixture는 실제 catalog/run/PNG/Document 경계까지 통과하지만 account2_output.load_analysis 반환은 대역입니다. 실제 저장 loader의 경로 거부와 함수 불변은 별도로 확인하며, 빈 배포 catalog와 누락된 과거 CLI 생산 파일 때문에 완전한 과거 저장본의 정상 로딩은 확인하지 않았습니다.
+
+최종 통합 검사는 기존 `check_refactor.py`, `check_refactor_transitions.py`, `check_refactor_state.py`, `check_refactor_guards.py`, `refactor_processing_cases.py` 및 새 round4 harness를 사용합니다. 4차의 core/view fixture는 private 렌더 필드 대입을 실제 start_render/clear_result 호출로 바꿨으므로 과거 시험 파일 해시와 다릅니다. 의미 결과·좌표·픽셀 비교와 이 시험 소스 차이는 별도로 보고합니다. 실제 실행 결과와 독립 리뷰 판정은 `../evidence/round4`의 최종 기록을 기준으로 하며, 과거 round3 결과를 현재 실행 결과로 대신하지 않습니다.
+
+Window에는 Qt 이벤트·모달 반환 후 현재성 재검사·OS 게시 조정이 남습니다. controller의 작업/프로세스/파일 정리와 consumer의 독립 재계산도 각 소유권과 실패 의미 때문에 유지합니다. 기존 그림판 붙여넣기 색상 차이, 긴 작업 경로에서의 프로세스 시작 제약, 새 PC·실제 캡처/DPI 지원 확인은 이번 내부 정리로 해결됐다는 뜻이 아닙니다.

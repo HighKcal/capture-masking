@@ -1,0 +1,247 @@
+[
+  {
+    "file": "upstream/model-card.ko-pii-ner-roberta-base.md",
+    "url": "https://huggingface.co/seongyeon1/ko-pii-ner-roberta-base/resolve/95a3af685dccf4bb3f7fff6fc81146fed71500bb/README.md",
+    "bytes": 8410,
+    "sha256": "70bc716fe98f9b3025387be048d0be46cb99a7cfea3506afedd3fc9d44c3e040",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/RapidOCR-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/RapidAI/RapidOCR/bd941dae09da793e76c6ba15c7aaf40f8424232a/LICENSE",
+    "bytes": 11422,
+    "sha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/RapidOCR-model-card.md",
+    "url": "https://www.modelscope.cn/api/v1/models/RapidAI/RapidOCR/repo?Revision=v3.10.0&FilePath=README.md",
+    "bytes": 1140,
+    "sha256": "3dc91bb3cb667df783178917d69b38bfabb8c935596f34243a1c9f0d36916b6e",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/PaddleOCR-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/a8474288ad53c0f439c272b786c5fa6240f0cf27/LICENSE",
+    "bytes": 11376,
+    "sha256": "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/CC-BY-SA-4.0.txt",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+    "bytes": 20138,
+    "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/CC-BY-4.0.txt",
+    "url": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+    "bytes": 18657,
+    "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/LGPL-3.0-only.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtbase/v6.12.0/LICENSES/LGPL-3.0-only.txt",
+    "bytes": 7651,
+    "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/GPL-3.0-only.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtbase/v6.12.0/LICENSES/GPL-3.0-only.txt",
+    "bytes": 35147,
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/Shapely-install_geos.cmd",
+    "url": "https://raw.githubusercontent.com/shapely/shapely/229c71f7128713b37201f3c77336d32b52467454/ci/install_geos.cmd",
+    "bytes": 1100,
+    "sha256": "540ece44323dfdff7cabd8cee8c4206fd086cfeeda9d9672845c6be251f2b89e",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/Shapely-release.yml",
+    "url": "https://raw.githubusercontent.com/shapely/shapely/229c71f7128713b37201f3c77336d32b52467454/.github/workflows/release.yml",
+    "bytes": 8525,
+    "sha256": "2f6c2cfe1954b6b969519badd332f64b17f089d8dbd18475089bf6f1bdd7578f",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/Shapely-pyproject.toml",
+    "url": "https://raw.githubusercontent.com/shapely/shapely/229c71f7128713b37201f3c77336d32b52467454/pyproject.toml",
+    "bytes": 4818,
+    "sha256": "b3fbd82ba76d0cd6fa32e3698f5c6a3d45b6b3b1730c3ec3f6cfcc733267354c",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/tokenizers-0.20.3-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/huggingface/tokenizers/b63262a481495453011bf7a3b27995d6611dfae7/LICENSE",
+    "bytes": 11357,
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/safetensors-0.5.3-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/huggingface/safetensors/066773fe638fa62e79c704e25772520a00ea35e7/LICENSE",
+    "bytes": 11357,
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/flatbuffers-25.12.19-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/google/flatbuffers/7e163021e59cca4f8e1e35a7c828b5c6b7915953/LICENSE",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/OpenSSL-3.0.16-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/openssl/openssl/fa1e5dfb142bb1c26c3c38a10aafa7a095df52e5/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/OpenSSL-3.0.16-crypto-info.c",
+    "url": "https://raw.githubusercontent.com/openssl/openssl/fa1e5dfb142bb1c26c3c38a10aafa7a095df52e5/crypto/info.c",
+    "bytes": 8117,
+    "sha256": "ab1c339d6a3771806d8e315a08f696cbdcd49da318a3afd522d99195964feb4d",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/SQLite-copyright.html",
+    "url": "https://www.sqlite.org/copyright.html",
+    "bytes": 8351,
+    "sha256": "44ca9f793055c8e32fc65f65a4f5bcf813a33f5bdaaa084067dd617a4ed3cc70",
+    "checked_at": "2026-11-19",
+    "status": "downloaded"
+  },
+  {
+    "file": "upstream/IntelOpenMP2025.1.0-LICENSE.txt",
+    "url": "https://files.pythonhosted.org/packages/f2/f3/f82d1fb65898cb134ba6a55de6310e6f97e4c05f6bf1d9670b09cb523d71/intel_openmp-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "intel_openmp-2025.1.0.dist-info/LICENSE.txt",
+    "bytes": 25224,
+    "sha256": "febfb69a5b058f55892dc7f341108a9ca29d50e9fe85723a57eebbb826436958",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "deaee4886f0c18219cbc4caacfac91cd4487f6fd5648bc53420a6a9756412b39"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-IntelMPI.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-IntelMPI.txt",
+    "bytes": 77510,
+    "sha256": "82fa46762c37662a52ab9df58781813c1dc6c268ae2b6f9cf2d83183e706aa09",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-benchmarks.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-benchmarks.txt",
+    "bytes": 5234,
+    "sha256": "1f1224af12a7d3e51150ce6f762e32472076a31f6e44db41d3b651a7fa20f2f5",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-level-zero.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-level-zero.txt",
+    "bytes": 1124,
+    "sha256": "cfe7d2ba4b4cd53271c7f91937e906256c0f14ea62ba33ffb556664b8d39aa59",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-oneMath.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-oneMath.txt",
+    "bytes": 6777,
+    "sha256": "2ba4e9858c253331691370f4e8e3899ca6a5baa20907f189f5970635870b860d",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-oneTBB.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-oneTBB.txt",
+    "bytes": 19504,
+    "sha256": "d507da4fffae647ebc1bbb7e12cc5cca8087d36b0d78cc75caa96cae37688cb1",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-openmp.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-openmp.txt",
+    "bytes": 31028,
+    "sha256": "8fdfbbdfed13bca3641da35182e7ee1bb92a99f302ce8b0deb981ac1f18adee2",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs-safestring.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs-safestring.txt",
+    "bytes": 2448,
+    "sha256": "415000d1887939ffc6826e0ed3f099cebcab6aaeda2da0acb017110a456b3d42",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-third-party-programs.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.data/data/share/doc/mkl/licensing/third-party-programs.txt",
+    "bytes": 65770,
+    "sha256": "6fb57367c2107b8b3347e0e9db10d368c7b9ea898a08132b2f841b24b86f076f",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL2025.1.0-LICENSE.txt",
+    "url": "https://files.pythonhosted.org/packages/ae/d9/aff62746c4acfc320f45b4ce2616ec10a168f30777f755fc6ad1d78dac39/mkl_include-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_include-2025.1.0.dist-info/LICENSE.txt",
+    "bytes": 4105,
+    "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+    "checked_at": "2026-11-19",
+    "status": "downloaded",
+    "whole_wheel_sha256": "8361fd26c11426aab482d7f8ed39ae9cc4d3c5be931cca3c780d42ee7adfb103"
+  },
+  {
+    "file": "upstream/oneMKL-static2025.1.0-LICENSE.txt",
+    "url": "https://files.pythonhosted.org/packages/22/77/70cc339afef306bd4320db14fdc96e9068d6812a81515a8f14676593d00d/mkl_static-2025.1.0-py2.py3-none-win_amd64.whl",
+    "zip_entry": "mkl_static-2025.1.0.dist-info/LICENSE.txt",
+    "bytes": 4105,
+    "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+    "checked_at": "2026-11-19",
+    "status": "downloaded_ranges_crc_verified"
+  }
+]

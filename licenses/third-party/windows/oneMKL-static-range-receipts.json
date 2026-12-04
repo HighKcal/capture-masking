@@ -1,0 +1,48 @@
+{
+  "source_url": "https://files.pythonhosted.org/packages/22/77/70cc339afef306bd4320db14fdc96e9068d6812a81515a8f14676593d00d/mkl_static-2025.1.0-py2.py3-none-win_amd64.whl",
+  "whole_wheel_bytes": 193621938,
+  "whole_wheel_sha_verification": "not downloaded in full; HTTPS ranges, ZIP CRC and extracted file SHA verified",
+  "ranges": [
+    {
+      "start": 193621916,
+      "end": 193621937,
+      "bytes": 22
+    },
+    {
+      "start": 193621896,
+      "end": 193621915,
+      "bytes": 20
+    },
+    {
+      "start": 193619644,
+      "end": 193621915,
+      "bytes": 2272
+    },
+    {
+      "start": 193615449,
+      "end": 193615478,
+      "bytes": 30
+    },
+    {
+      "start": 193615479,
+      "end": 193615519,
+      "bytes": 41
+    },
+    {
+      "start": 193615520,
+      "end": 193617439,
+      "bytes": 1920
+    }
+  ],
+  "files": [
+    {
+      "file": "upstream/oneMKL-static2025.1.0-LICENSE.txt",
+      "url": "https://files.pythonhosted.org/packages/22/77/70cc339afef306bd4320db14fdc96e9068d6812a81515a8f14676593d00d/mkl_static-2025.1.0-py2.py3-none-win_amd64.whl",
+      "zip_entry": "mkl_static-2025.1.0.dist-info/LICENSE.txt",
+      "bytes": 4105,
+      "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+      "checked_at": "2026-11-19",
+      "status": "downloaded_ranges_crc_verified"
+    }
+  ]
+}

@@ -14,3 +14,5 @@
 이후 #5는 인계본 구조 정리, #6은 로컬 AGENTS.md 공개 제외다. #7~#12는 [실제 보관된 리팩터링 단계](history/refactoring/README.md)의 순차 공개이며 새로 여러 날짜에 개발한 기록을 만들기 위한 날짜 조작을 하지 않았다. #13은 최종 Windows·Linux 소스 구조, #14는 최종 검증 중 발견한 Windows 클립보드 경합 보완이다.
 
 현재 수정은 새 작업 브랜치에서 수행하고, 관련 검증·한계를 PR 본문에 적고 main에 통합한다. 이미 기록된 결과는 당시 버전을 유지한다. 새 파일 구조가 예전 커밋의 원본 작성일이나 당시 검증 범위를 바꾸지는 않는다.
+
+[#20](https://github.com/HighKcal/capture-masking/pull/20)에서 Windows와 Linux 파일을 각각 기능별 폴더로 정리했다. [#21](https://github.com/HighKcal/capture-masking/pull/21)에서는 이 구조를 실행판에도 적용하고 0.1.2의 실행·배포 연결을 확인했다. 두 플랫폼의 구현과 모델은 각각 유지한다.

@@ -8,7 +8,7 @@
 
 | 항목 | Windows | Linux |
 |---|---|---|
-| 아키텍처·OS | Windows 10 이상 x64, 이번 실행은 Windows 11 | Ubuntu 24.04 amd64 데스크톱, X11 또는 GNOME Wayland |
+| 아키텍처·OS | Windows 10 이상 x64, 소스 실행 확인: Windows 11 | Ubuntu 24.04 amd64 데스크톱, X11 또는 GNOME Wayland |
 | 준비 도구 | Git 2.x, CPython **3.12 x64**, PowerShell | Git 2.x, Python **3.12**, curl, dpkg-deb, APT |
 | 앱 Python | 공개 ZIP의 **3.12.10**, GUI/OCR/NER 3환경 | 공개 DEB의 portable **3.12.16**, GUI/OCR/NER 3환경 |
 | OS 의존성 | Visual C++ v14 x64 **14.44.35229.0 이상**, Windows 글꼴 | DEB의 `Depends`에 선언된 Qt/X11/Wayland·시스템 라이브러리, 화면 공유 포털 |
@@ -141,7 +141,7 @@ python3.12 -B scripts/setup_source.py --platform linux \
   --archive .local/downloads/garim-capture_0.1.2-1_amd64.deb
 ```
 
-이 명령은 해시를 다시 검사한 뒤 `dpkg-deb --extract`로 풉니다. DEB 설치 스크립트를 실행하지 않습니다. 모델 3개와 Noto 폰트 1개의 원래 해시를 확인하고 소스와 설정 등 145개 파일를 새 실행 폴더로 조립합니다.
+이 명령은 해시를 다시 검사한 뒤 `dpkg-deb --extract`로 풉니다. DEB 설치 스크립트를 실행하지 않습니다. 모델 3개와 Noto 폰트 1개의 원래 해시를 확인하고 소스와 설정 등 145개 파일을 새 실행 폴더로 조립합니다.
 
 ```text
 .local/downloads/garim-capture_0.1.2-1_amd64.deb
@@ -187,7 +187,9 @@ python3.12 -B run.py --platform linux --app-root .local/linux \
 | `garim-capture-windows-x64-0.1.2.zip` | 855875735 | `a807fef85c562fa41a402712fe670b6c651652f38bb406b9f885184486dbc077` |
 | `garim-capture_0.1.2-1_amd64.deb` | 1059709756 | `e46753b54d339c82a4e24d54dbf07bd224ddc1567f02c15df1cf0d61082921c9` |
 
-파일은 [Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2)에서 각각 받습니다. 도구가 읽는 정확한 URL, 크기, 해시는 [`packaging/source-releases.json`](../packaging/source-releases.json)에 있습니다. 모델과 폰트는 이 아카이브에 포함되어 있어 Hugging Face의 최신 파일을 따로 받을 필요가 없습니다.
+파일은 [Windows 0.1.2](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2)와 [Ubuntu 0.1.2-1](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2)에서 각각 받습니다. 현재 다운로드 주소, 크기, 해시의 기준은 [`packaging/source-releases.json`](../packaging/source-releases.json)입니다. 모델과 폰트는 이 아카이브에 포함되어 있어 Hugging Face의 최신 파일을 따로 받을 필요가 없습니다.
+
+이전 릴리스는 삭제했습니다. 과거 검증 JSON과 빌드 출처 기록의 이전 URL·파일명·해시는 당시 결과를 추적하기 위한 정보입니다. 새 환경을 준비할 때는 위 두 파일을 사용하세요.
 
 - 코드·작은 자산·설정: 현재 Git 체크아웃과 `packaging/{windows,linux}/source-map.json`의 파일별 크기·해시를 비교합니다.
 - 대용량 OCR ONNX 2개·이름 모델 가중치 1개: 같은 대응표의 `external_files`로 검증합니다. 원 모델 저장소·revision·원 취득 경로는 [Windows 모델 취득 기록](../licenses/third-party/windows/models-acquisition.json)과 [Linux 모델 취득 기록](../licenses/third-party/linux/models-acquisition.json)에 있습니다.
@@ -226,6 +228,8 @@ python3.12 -B run.py --platform linux --app-root .local/linux-dev1
 3. 수정한 흐름의 플랫폼 시험과 공개 합성 smoke를 실행하고 코드·대응표·검증 결과를 함께 검토합니다. 이 도구는 **기존 `src/<platform>/` 파일의 명시적 변경만** 기록합니다. 미지정 파일의 변경, 모델/폰트 핀 변경, 원본 이력 변경은 거부합니다. 모델·새 파일·계약 변경은 이 도구로 자동 승인되지 않으며 별도 설계·대응표 검토가 필요합니다.
 
 Windows에 이미 있던 클립보드 후속 변경처럼 원 manifest와 `post_import_changes`를 구분합니다. 전후 해시 기록은 행동의 정확성을 증명하지 않으므로 관련 시험을 생략하지 않습니다. 원본 파일·원본 manifest를 현재 내용에 맞춰 덮어쓰지 마세요.
+
+`METHOD_FREEZE.json`이나 `runtime/model_protocol.py`에 소스 해시가 별도로 고정된 분석 모듈은 위 도구만으로 실행 기준이 갱신되지 않습니다. 해당 모듈을 수정할 때는 이전 명세를 이력으로 남기고 변경된 소스의 해시를 관련 명세와 매핑표에 함께 반영합니다. 모델과 폰트의 고정 해시는 유지합니다.
 
 <a id="retry"></a>
 ## 중단·재시도
@@ -271,4 +275,6 @@ python3.12 -B packaging/linux/installer/build_deb.py \
   --work .local/linux-build --output-dir .local/dist
 ```
 
-0.1.2를 처음 빌드할 때 사용한 이전 공개 런타임의 URL과 해시는 [`runtime-donors.json`](../packaging/runtime-donors.json)에 있습니다. 빌드 도구는 현재 실행판과 이 고정 이전 버전만 입력으로 받습니다. Windows의 `release/FINAL_BUILD.json`, Ubuntu의 `runtime/PACKAGE_ORIGIN.json`에 소스 커밋과 런타임 출처를 기록합니다. 코드를 수정해 배포할 때는 새 버전과 파일명을 정하고 소스·모델 검사와 플랫폼 실행을 확인합니다.
+현재 빌드 입력은 위 명령의 Windows 0.1.2 ZIP과 Ubuntu 0.1.2-1 DEB입니다. [`runtime-donors.json`](../packaging/runtime-donors.json)은 0.1.2를 처음 빌드할 때 사용한 이전 런타임의 출처 기록입니다. 그 파일의 URL은 삭제된 릴리스를 가리키며, 빌드 도구의 이전 버전 허용 목록은 해당 파일을 이미 보관한 경우에만 사용할 수 있습니다.
+
+Windows의 `release/FINAL_BUILD.json`, Ubuntu의 `runtime/PACKAGE_ORIGIN.json`에 소스 커밋과 런타임 출처를 기록합니다. 코드를 수정해 배포할 때는 새 버전과 파일명을 정하고 소스·모델 검사와 플랫폼 실행을 확인합니다.

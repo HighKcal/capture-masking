@@ -11,8 +11,8 @@
 | 4차 | 빈 저장본 결함, 렌더 요청·소스 선언·계산 의존 보완 | [#11](https://github.com/HighKcal/capture-masking/pull/11) |
 | UI 보완 | 버튼·보조문구·안내 가독성, 4개 파일 | [#12](https://github.com/HighKcal/capture-masking/pull/12) |
 
-각 단계의 JSON은 원 보관 manifest다. 현재 [Windows 소스 맵](../../../packaging/windows/source-map.json)은 이 파일 목록의 실행용 경로와 저장소 경로를 연결한다. `scripts/assemble.py`는 제품 파일의 바이트와 동결 해시를 보존해 실행용 배치를 복원한다.
+각 단계의 JSON은 원 보관 manifest다. 현재 [Windows 소스 맵](../../../packaging/windows/source-map.json)은 이전 파일 목록과 0.1.2의 경로·해시 변경 기록을 연결한다. `scripts/assemble.py`는 이 매핑표를 검사해 현재 제품 파일을 `src/windows/` 구조로 배치한다. 원 manifest와 모델·폰트의 해시는 별도로 유지한다.
 
-과거 GUI·모델·클립보드 시험과 이번 저장소 복원·회귀 검증은 서로 다른 실행이다. 4차 경계 회귀는 이번에 Git의 original/round3 기준본을 읽어 다시 실행한다. 모델 추론을 생략해도 실제 모델 파일의 핀 검사는 유지한다.
+과거 GUI·모델·클립보드 시험과 저장소 복원 검증은 대상 버전이 다르다. 4차 경계 시험은 Git의 original/round3와 64511bc 기준본을 읽어 당시 실행을 재현한다. 0.1.2의 기본 실행은 [별도 기록](../../qa/runtime-layout.json)에 있다.
 
-`windows-source-notes.md`, `windows-evaluation-quickstart.txt`와 플랫폼 소스의 `release/` 대응 자료는 당시 실행용 폴더를 기준으로 작성한 기록이다. 현재 저장소 경로와 사용자 실행 안내는 루트 README와 개발 안내를 따른다.
+`windows-source-notes.md`, `windows-evaluation-quickstart.txt`와 평가 배포 자료는 당시 실행용 폴더를 기준으로 작성한 기록이다. 그 안의 상대 경로와 이전 릴리스 URL은 현재 다운로드 안내가 아니다. 최신 파일과 실행 절차는 [README](../../../README.md), [설치 안내](../../installation.md), [개발 안내](../../development.md)를 따른다.

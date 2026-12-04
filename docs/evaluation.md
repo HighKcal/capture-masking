@@ -2,7 +2,9 @@
 
 ## 최종본 실행·배포 검증
 
-현재 결과는 [공개 소스 재현](qa/source-reproduction.json), [플랫폼 통합 기록](qa/platform-integration.json), [Windows 실제 GUI 기록](qa/windows-native.json), [Windows ZIP 구성 검사](qa/windows-release-build.json), [Linux 설치 검증](qa/linux-installer.json)과 [배포 파일 동일성](qa/linux-release.json)에 연결된다. 공개 릴리스와 새 클론의 합성 예제 성공은 실행 경로의 확인이며 아래 과거 정확도 표본을 새로 평가한 것이 아니다. 단위/대역, 실제 추론, native 복사, 설치 검증은 서로 다른 수준이다.
+0.1.2의 결과는 [기본 실행·배포 구조 기록](qa/runtime-layout.json)에 있다. Windows 11과 WSL2 Ubuntu 24.04.4의 Xvfb/X11에서 공개 PNG의 후보 5개와 가림 픽셀을 확인했고, 새 ZIP/DEB의 소스·설정·모델·폰트 해시를 검사했다. EXE와 Linux 진입점의 창 표시 및 정상 종료도 확인했다. 0.1.2의 APT 설치·업그레이드, 물리 캡처·클립보드 전체 시험은 다시 수행하지 않았다.
+
+[이전 소스 재현](qa/source-reproduction.json), [플랫폼 통합](qa/platform-integration.json), [Windows GUI](qa/windows-native.json), [이전 Windows ZIP](qa/windows-release-build.json), [이전 Linux 설치](qa/linux-installer.json), [이전 DEB 파일 검사](qa/linux-release.json)는 각 기록에 적힌 버전의 결과다. 삭제된 릴리스의 URL과 해시도 당시 출처로 남겨 두었다. 아래 정확도 평가는 별도의 과거 표본이며, 0.1.2에서 재측정한 수치가 아니다.
 
 ## 이름 모델 비교: 2026-11-09
 

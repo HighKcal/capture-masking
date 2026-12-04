@@ -1,6 +1,6 @@
 # 설치와 실행
 
-다운로드: [Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2) | [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2). 실행판과 `SHA256SUMS.txt`는 같은 플랫폼의 릴리스에서 받는다. 이 문서는 모델·Python 환경이 포함된 **실행판** 안내다. 저장소 소스를 수정하며 실행하려면 [개발 안내](development.md)를 따른다. GitHub의 자동 생성 Source code ZIP에는 모델·런타임이 포함되지 않는다.
+다운로드: [Windows 0.1.2](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2) | [Ubuntu 0.1.2-1](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2). 실행판과 `SHA256SUMS.txt`는 같은 플랫폼의 릴리스에서 받는다. 이 문서는 모델·Python 환경이 포함된 **실행판** 안내다. 저장소 소스를 수정하며 실행하려면 [개발 안내](development.md)를 따른다. GitHub의 자동 생성 Source code ZIP에는 모델·런타임이 포함되지 않는다.
 
 ## Windows x64
 
@@ -11,7 +11,7 @@
 
 최초 실행은 누락된 Intel OpenMP 파일 다운로드와 Microsoft 런타임 설치에 인터넷이 필요할 수 있다. 해당 취득은 원본 이미지의 외부 전송과 별개다. 배포 ZIP에 Windows 시스템 글꼴이나 실행 중 취득한 DLL을 임의로 넣지 않았다. 자세한 조건은 [취득·재배포 고지](../licenses/third-party/windows/ACQUISITION_AND_REDISTRIBUTION.ko.md)에 있다.
 
-기존 최종 native 시험은 검증한 DLL과 Windows CRT를 별도의 시험 폴더에 준비한 상태에서 수행했다. 이후 [공개 소스 재현](qa/source-reproduction.json)에서는 OpenMP 최초 네트워크 취득도 확인했다. 새 Windows의 CRT 설치·UAC는 재시험하지 않았다. 초기 임시 시험 경로가 깊을 때 시작 실패와 지연을 관찰해 짧은 경로를 사용했다. 모든 긴 경로가 지원된다고 안내하지 않는다.
+0.1.2의 EXE 실행과 공개 PNG 분석 결과는 [기본 실행 기록](qa/runtime-layout.json)에 있다. [이전 구조의 소스 재현 기록](qa/source-reproduction.json)에는 OpenMP 최초 다운로드 결과가 있다. 새 Windows의 CRT 설치·UAC는 재시험하지 않았다. 깊은 임시 경로에서 시작 실패와 지연을 관찰했으므로 짧은 설치 경로를 권장한다.
 
 ```powershell
 $Zip = '.\garim-capture-windows-x64-0.1.2.zip'

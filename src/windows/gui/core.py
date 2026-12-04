@@ -437,7 +437,8 @@ class Session:
         """분석·현재 선택·파생 출력을 폐기하되 검증 원본과 차단 상태는 보존한다.
 
         취소는 개별 선택 기억도 지운다. 분석 오류는 기존과 같이 그 기억을 남긴다.
-        프로세스 취소와 현재 입력 차단 결정은 controller/Window의 별도 책임이다.
+        프로세스 취소는 controller/Window 책임이다. 입력 차단은 fail_analysis 등
+        호출한 전이가 결정하며 이 공통 폐기 연산이 임의로 해제하지 않는다.
         """
         self.doc = None
         self.selected = []
@@ -445,6 +446,86 @@ class Session:
             self.individual_selection = None
         self.analysis_state = state
         self.changed()
+
+    def prepare_reanalysis_after_toggle(self):
+        """ON/OFF 변경 뒤 분석 재사용 여부와 선택 기억의 폐기를 함께 결정한다.
+
+        set_enabled가 이미 revision을 올리고 출력을 무효화했다. 여기서는 다시
+        changed를 부르지 않는다. OFF는 기존 분석/개별 선택 기억을 유지하며,
+        ON인데 정상 분석을 재사용할 수 없을 때만 분석·선택 기억을 함께 지운다.
+        controller의 제출 수락 여부와 프로세스 실행은 이 연산 밖에서 결정된다.
+        """
+        reusable = self.doc is not None and not upstream_issues(self.doc.analysis)
+        if self.enabled and not reusable:
+            self.doc = None
+            self.selected = []
+            self.individual_selection = None
+        return reusable
+
+    def analysis_requested(self):
+        """새 입력/재시도/ON 재분석을 표시한다. 원본·세대·revision은 바꾸지 않는다."""
+        if self.enabled and self.doc is None:
+            self.analysis_state = 'running'
+
+    def reject_analysis_request(self):
+        """재시도/ON 전환 제출이 거부되면 입력을 잠그고 실패로 남긴다.
+
+        begin_input 또는 set_enabled에서 이미 출력이 무효화된 경로다.
+        기존 Document와 개별 선택 기억은 여기서 추가로 지우지 않는다.
+        """
+        self.input_blocked = True
+        self.analysis_state = 'failed'
+
+    def fail_analysis(self, *, has_snapshot):
+        """실패한 분석은 버리고, 검증 원본이 없으면 현재 입력도 차단한다.
+
+        원본 객체와 개별 선택 기억은 보존한다. 기존 입력 차단을 해제하지 않으며
+        새 입력의 begin_input만 차단을 초기화한다. 출력 revision은 한 번 증가한다.
+        """
+        self.input_blocked = self.input_blocked or not has_snapshot
+        self.discard_analysis('failed')
+
+    def cancel_analysis(self):
+        """UI 취소 의도에서 분석·개별 선택 기억·출력을 폐기하고 원본은 남긴다."""
+        self.discard_analysis('cancelled', forget_individual=True)
+
+    def finish_analysis_cancellation(self):
+        """현재 취소 완료 알림을 반영한다. 이미 채택한 완료 분석은 덮지 않는다."""
+        if self.analysis_state != 'complete':
+            self.analysis_state = 'cancelled'
+
+    def block_input(self):
+        """입력의 복사 허가만 잠근다. 취소 거부 시 이미 폐기한 결과를 재변경하지 않는다."""
+        self.input_blocked = True
+
+    def block_cleanup(self):
+        """작업 종료/파일 정리 실패는 ON/OFF 모두 차단하고 출력 revision을 바꾼다."""
+        self.input_blocked = True
+        self.changed()
+
+    def reject_input_result(self, code):
+        """표시/결합 검증 실패: 원본과 분석은 남기고 현재 출력만 무효화한다.
+
+        오류 문자열 변환 전 차단, 변환 성공 후 무효화 순서를 보존한다.
+        문자열 변환 자체가 실패해도 입력이 잠긴 상태로 남는다.
+        """
+        self.input_blocked = True
+        error = str(code)
+        self.invalidate()
+        return error
+
+    def validate_analysis_provenance(self, info, analysis):
+        """worker 분석을 기존 검증 원본에 연결한다. Document 채택 검증과 시점이 다르다."""
+        if (self.input is None or info != self.input.input_info()
+                or info['image_id'] != analysis['document'].key):
+            raise BoundaryError('INPUT_PROVENANCE_MISMATCH')
+
+    def confirm_fallback(self, token):
+        # Window가 모달 반환 후 현재성을 확인한 token만 넘긴다. 새 계획은 승인을 지운다.
+        self.fallback_confirmed = token
+
+    def confirm_incomplete(self, token):
+        self.incomplete_confirmed = token
 
     def fail_presentation(self, code):
         self.presentation_error = code

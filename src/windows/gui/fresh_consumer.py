@@ -25,7 +25,7 @@ from resident_protocol import (ACCOUNT_JOINT_SHA, ACCOUNT_JOINT_SOURCE, ACCOUNT_
                                valid_model_result)
 
 HERE = Path(__file__).resolve().parent
-METHOD_SHA = 'dcb6f7b86f0397c29769859090b9325dadab9902c11b22d2a3e11ef6d107d53b'
+METHOD_SHA = '40073628b6e319ccad8143c407167bc8532efe1995fc9f66ac2679cb52b73834'
 BLOBS = {'ocr', 'baseline', 'case', 'source', 'transforms', 'detail', 'detail_geometry',
          'detection', 'relations', 'refined'}
 

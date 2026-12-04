@@ -111,37 +111,88 @@ def refine_candidates(rgb, ocr, identity, candidates, details):
     detail은 구간 안에 완전히 들어오는 토큰 quad다. 후보별 상태 집계와 정상 0개
     판단은 모든 구간 대응 이후에 한다. 선택·fallback 적용은 출력 계층의 책임이다.
     """
-    started=time.perf_counter()
-    identity=identity_of(identity)
-    validate_binding(rgb,ocr,identity,details)
-    units={u['id']:u for u in ocr['units']}
-    children={u['unit_id']:u for u in details['units']}
-    output=[]; seen=set()
+    started = time.perf_counter()
+    identity = identity_of(identity)
+    validate_binding(rgb, ocr, identity, details)
+    units_by_id = {unit['id']: unit for unit in ocr['units']}
+    details_by_unit_id = {detail['unit_id']: detail for detail in details['units']}
+    refined_candidates = []
+    seen_candidate_ids = set()
+
     for candidate in candidates:
-        if candidate['id'] in seen or not candidate['segments'] or candidate['type'] not in {'NAME','PHONE','EMAIL','ACCOUNT_ID'}:
+        if (candidate['id'] in seen_candidate_ids
+                or not candidate['segments']
+                or candidate['type'] not in {'NAME', 'PHONE', 'EMAIL', 'ACCOUNT_ID'}):
             raise ValueError('Invalid candidate identity/type/segments')
-        seen.add(candidate['id']); segments=[]
-        for si,s in enumerate(candidate['segments']):
-            u=units[s['block_id']]; a,b=s['start'],s['end']
-            if type(a) is not int or type(b) is not int or not 0<=a<b<=len(u['text']) or u['text'][a:b]!=s['text']:
+        seen_candidate_ids.add(candidate['id'])
+        segment_results = []
+
+        for segment_index, segment in enumerate(candidate['segments']):
+            ocr_unit = units_by_id[segment['block_id']]
+            start, end = segment['start'], segment['end']
+            # 원문 [start, end) 검증을 coarse 좌표와 상세 토큰 검사보다 먼저 한다.
+            if (type(start) is not int
+                    or type(end) is not int
+                    or not 0 <= start < end <= len(ocr_unit['text'])
+                    or ocr_unit['text'][start:end] != segment['text']):
                 raise ValueError('Segment must be an exact original code-point slice')
-            coarse=copy.deepcopy(u['polygons']) if u['location_status']=='valid' else []
-            if any(not polygon_valid(p,rgb.width,rgb.height) for p in coarse):
+
+            if ocr_unit['location_status'] == 'valid':
+                coarse_polygons = copy.deepcopy(ocr_unit['polygons'])
+            else:
+                coarse_polygons = []
+            if any(not polygon_valid(polygon, rgb.width, rgb.height) for polygon in coarse_polygons):
                 raise ValueError('Invalid source polygon')
-            child=children.get(u['id'])
-            correspondence = _detail_correspondence(u, child, s, details['status'], rgb.size)
-            segments.append(dict(segment_index=si,segment=copy.deepcopy(s),unit_id=u['id'],
-                **correspondence,detail_reasons=copy.deepcopy(child.get('reasons',[])) if child else [],
-                coarse_polygons=coarse,
+
+            detail_unit = details_by_unit_id.get(ocr_unit['id'])
+            correspondence = _detail_correspondence(
+                ocr_unit, detail_unit, segment, details['status'], rgb.size)
+            segment_results.append(dict(
+                segment_index=segment_index,
+                segment=copy.deepcopy(segment),
+                unit_id=ocr_unit['id'],
+                **correspondence,
+                detail_reasons=copy.deepcopy(detail_unit.get('reasons', [])) if detail_unit else [],
+                coarse_polygons=coarse_polygons,
                 coordinate_source='RapidOCR CTC estimate restored to original pixel boundaries',
                 glyph_coverage='unproven; status describes correspondence only'))
-        statuses=[s['status'] for s in segments]
-        status='possible' if all(s=='possible' for s in statuses) else 'uncertain' if 'uncertain' in statuses or 'possible' in statuses else 'unavailable'
-        output.append(dict(id=candidate['id'],type=candidate['type'],segments=copy.deepcopy(candidate['segments']),
-            original_candidate=copy.deepcopy(candidate),status=status,segment_results=segments))
-    return dict(schema='ocr-coordinate-refinement-v0',identity=identity,source_status=ocr['status'],
-        detail_status=details['status'],state='normal_zero_candidates' if not candidates and ocr['status']=='ok' and details['status']=='ok' else 'candidates' if candidates else 'incomplete',
-        candidates=output,methods=list(METHODS),
+
+        # 모든 구간이 가능해야 후보도 possible이다. 일부 구간만 가능하거나
+        # 불확실하면 후보 전체는 uncertain이고, 나머지 경우만 unavailable이다.
+        segment_statuses = [result['status'] for result in segment_results]
+        if all(status == 'possible' for status in segment_statuses):
+            candidate_status = 'possible'
+        elif 'uncertain' in segment_statuses or 'possible' in segment_statuses:
+            candidate_status = 'uncertain'
+        else:
+            candidate_status = 'unavailable'
+        refined_candidates.append(dict(
+            id=candidate['id'],
+            type=candidate['type'],
+            segments=copy.deepcopy(candidate['segments']),
+            original_candidate=copy.deepcopy(candidate),
+            status=candidate_status,
+            segment_results=segment_results))
+
+    # 빈 후보는 OCR와 상세 추출이 모두 성공했을 때만 정상 0개로 표현한다.
+    # 기존 반환식과 같이 OCR 상태를 먼저 읽고 그다음 상세 추출 상태를 읽는다.
+    source_status = ocr['status']
+    detail_status = details['status']
+    if not candidates and source_status == 'ok' and detail_status == 'ok':
+        state = 'normal_zero_candidates'
+    elif candidates:
+        state = 'candidates'
+    else:
+        state = 'incomplete'
+
+    return dict(
+        schema='ocr-coordinate-refinement-v0',
+        identity=identity,
+        source_status=source_status,
+        detail_status=detail_status,
+        state=state,
+        candidates=refined_candidates,
+        methods=list(METHODS),
         settings=dict(detail_padded=dict(operation='binary raster Chebyshev dilation',
                       radius_original_pixels=PADDING_PIXELS,border='clip to original frame',
                       scope='each supported segment; no expansion of coarse fallback')),

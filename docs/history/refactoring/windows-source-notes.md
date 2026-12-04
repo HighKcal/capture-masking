@@ -42,9 +42,9 @@
 
 처음 읽을 때는 [start.py](start.py) → [app.Window](experiments/gui-selection-v0/app.py) → [core.Session](experiments/gui-selection-v0/core.py) 순서로 시작하세요. `experiments/*-v0`, `*-v1`은 평가 당시 이름을 유지한 제품 코드입니다. 일반 import 외에 `dependencies.load`, `spec_from_file_location`, 검사한 소스의 `exec(compile(...))`가 있으므로 정적 참조가 적다는 이유로 삭제하거나 옮기면 안 됩니다. 빈 `catalog.json`의 저장본 입력도 `--case`/검증 API와 연결된 경로로 보존했습니다.
 
-`app.py`는 Qt 이벤트·비동기 작업·모달 승인·OS 게시를 조정합니다. `core.Session`은 현재 입력/선택/출력 상태와 정상 0개·실제 가림 사실을, `core.CaptureCopyIntent`는 한 캡처의 복사 예약 소속을 맡습니다. `flow_view.py`의 `describe_input`, `describe_interruption`, `describe_progress`, `describe_result`는 명시적으로 받은 입력만 읽어 문구를 만듭니다. Window 전체를 전달해 내부 필드를 읽던 계산은 제거했습니다. `Window.flow_state`에는 정리 실패→입력 차단→취소→분석 실패의 화면 우선순위와 Qt 작업 상태 조회가 남습니다. 문구 계산은 상태를 바꾸거나 복사 허가를 내리지 않습니다.
+`app.py`는 Qt 이벤트·비동기 작업·모달 승인·OS 게시를 조정합니다. `core.Session`은 현재 입력/선택/출력 상태와 그 전이, 정상 0개·실제 가림 사실을, `core.CaptureCopyIntent`는 한 캡처의 복사 예약 소속을 맡습니다. `FlowView(QWidget)`는 검토 화면의 위젯 생성·배치·후보 행·편집 중 재진입 방지·확대/포커스를 소유합니다. Window는 Qt signals를 구독하고 상태/활성화/표시값을 전달하며, FlowView는 Qt parent의 Window 필드나 Session을 읽지 않습니다. `flow_view.py`의 `describe_input`, `describe_interruption`, `describe_progress`, `describe_result`는 명시적으로 받은 입력만 읽어 문구를 만듭니다. Window 전체를 전달해 내부 필드를 읽던 계산은 제거했습니다. `Window.flow_state`에는 정리 실패→입력 차단→취소→분석 실패의 화면 우선순위와 Qt 작업 상태 조회가 남습니다. 문구 계산은 상태를 바꾸거나 복사 허가를 내리지 않습니다.
 
-기존 `app.ImageView`, `app.qimage`, `app.CaptureCopyIntent`, `Window.flow_state()` 이름을 유지합니다. `flow_view.describe_flow_state(window)`는 이전 호출자용 위임 함수이고 실제 문구 함수에서는 Window/위젯을 읽지 않습니다. 표시 모듈은 `app`를 역으로 import하지 않습니다.
+기존 `app.ImageView`, `app.qimage`, `app.CaptureCopyIntent`, `Window.flow_state()` 이름을 유지합니다. 기존 검증/호출 참조가 확인된 Window의 `tree`, `source_view`, `result_view`, `tabs`, `masking_on`, `mode_combo`, `none_button`, `retry_button`, `status`, `prepare_button`, `copy_button`은 읽기 property로 실제 FlowView 위젯을 반환합니다. 임의 속성 자동 위임이나 위젯의 두 번째 저장소는 두지 않습니다. `flow_view.describe_flow_state(window)`는 이전 호출자용 위임 함수이고 실제 문구 함수에서는 Window/위젯을 읽지 않습니다. 표시 모듈은 `app`를 역으로 import하지 않습니다.
 
 | 단계와 진입점 | 받는 것 → 넘기는 것 / 소유권 |
 |---|---|
@@ -72,6 +72,21 @@
 | `Plan.token` / `Session.output_token()` | 계획 전체 해시 / 그 계획에 고정한 폰트·라벨 설정까지 포함한 출력 해시. OFF는 검증 원본용 별도 token입니다. |
 | `request_id` / NER `epoch` | 파일 기반 분석 요청 / 상주 NER 프로세스 수명을 구별합니다. 입력 세대와 같지 않습니다. |
 
+상태를 바꾸려면 Window에서 필드를 직접 조합하지 않고 다음 Session 연산을 사용합니다. process/Qt/클립보드 객체는 Session으로 넘기지 않습니다.
+
+| 상태 전이 | 남는 값과 무효화 시점 |
+|---|---|
+| `begin_input(preserve_input=...)` | 세대를 올리고 revision을 0으로 시작합니다. 새 입력은 기존 입력/차단을 지우고, 재시도는 검증 입력/차단을 보존합니다. 분석·선택 기억·계획·결과·승인은 지웁니다. |
+| `set_enabled` → `prepare_reanalysis_after_toggle` | 먼저 ON/OFF와 선택을 적용하고 revision을 한 번 올립니다. Window의 복사 의도/표시 정리 뒤, ON에서 정상 분석을 재사용할 수 없을 때만 분석·선택 기억을 지웁니다. 두 연산을 합치면 중간 UI 예외 때 기존 분석이 남는 순서가 달라지므로 나눴습니다. 후자는 revision을 다시 올리지 않습니다. |
+| `analysis_requested`, `reject_analysis_request` | 전자는 ON이고 Document가 없는 분석을 running으로 표시합니다. 제출 거부는 입력 차단+failed로 남기되 이미 무효화한 revision을 다시 바꾸거나 기존 Document/입력을 지우지 않습니다. |
+| `fail_analysis(has_snapshot=...)` | Document·현재 선택·파생 출력을 폐기하고 revision을 올립니다. 개별 선택 기억·원본 객체는 남기며, 검증 스냅샷이 없으면 입력을 차단합니다. 이미 차단된 입력의 controller snapshot 조회는 생략합니다. |
+| `cancel_analysis`, `finish_analysis_cancellation` | 취소 의도는 개별 선택 기억까지 지우고 revision을 올리지만 입력은 남깁니다. 종료 알림은 이미 complete인 분석을 덮지 않고 추가 revision을 올리지 않습니다. 취소 요청 자체가 거부되면 `block_input`으로 복사 허가만 잠급니다. |
+| `block_cleanup`, `reject_input_result` | 정리 실패는 입력 차단+revision 증가입니다. 로컬 표시/결합 실패는 입력 차단→오류 문자열 변환→출력 무효화 순서이며 revision은 유지합니다. 둘 다 원본·Document 객체를 임의로 없애지 않습니다. |
+| `validate_analysis_provenance`, `accept_document` | worker 결과의 input_info 결합과 Document/원본 전체 검증은 별개 시점입니다. 앞 검증이 실패하면 Document를 채택하지 않습니다. 이후 현재 세대만 받아 선택을 초기화/복원합니다. |
+| `confirm_fallback`, `confirm_incomplete` | Window가 모달 반환 뒤 현재성을 확인한 Plan token의 승인을 저장합니다. 선택/모드 변경으로 계획이 무효화되면 승인도 지웁니다. |
+
+`fresh_completed`에는 controller의 전역 정리 실패 우선 처리, envelope의 intent/generation 폐기, idle 예외, 다음 작업 예약과 사용자 알림이 남습니다. 이 함수는 Session 필드에 직접 대입하지 않습니다. 이 조정 책임을 Session에 옮기면 프로세스·Qt 수명과 분석 데이터가 다시 결합되므로 유지합니다.
+
 취소는 계산 결과를 폐기하는 일과 프로세스 종료를 기다리는 일이 나뉩니다. 로컬 `Future.cancel()`은 이미 실행 중인 작업을 멈추지 못하므로 완료 태그를 다시 검사합니다. 외부 worker 취소는 소유 Job 전체 종료 후 파일을 정리합니다. 정리 실패는 ON/OFF 모두 복사를 차단합니다. 일부 분석 오류는 검증 원본을 남겨 재시도할 수 있지만, 입력 소속 오류는 원본도 차단합니다. 취소 자체는 OFF 전환이 아니므로 자동으로 원본 복사 권한을 주지 않습니다. 오류를 정상 후보 0개로 바꾸지 않습니다.
 
 `timing`의 `*_seconds`는 `perf_counter`로 측정한 경과 초이고 `*_ms`는 밀리초입니다. controller의 `total_seconds`는 worker 시작 직전부터 결과 채택까지, `controller_ready_seconds`는 큐 대기·입력 준비·요청 정리·NER 응답 확인까지 포함합니다. 모델 준비와 추론 시간은 별도 필드로 남습니다. 독립 재계산 비교에서 측정 시간만 제외하는 코드는 중복 검증의 예외 조건이며 제거하면 안 됩니다.
@@ -87,7 +102,7 @@
 | 좌표·마스크 모양 | 동결된 `ocr-coordinate-refinement-v0/refine.py`, `ocr-coordinate-refinement-v1/mask_method.py`, `contact-coordinate-fix-v0/tail_boundary.py`, 그 호출자인 `core._build_candidate_mask`. |
 | 유형 라벨·화면 유형명 | 실제 픽셀은 `type_labels.py`, 화면 명칭은 `flow_view.TYPE_NAMES`. 화면 명칭과 출력 라벨은 서로 다른 표현 정책입니다. |
 
-이번 리팩터링은 위 정책·프로토콜·모델·처리 순서를 변경하지 않습니다. 첫 검토에서는 후보별 마스크 계산·GUI 완료 처리·표시 코드를 분리하고 유형명 사전 3곳을 합쳤습니다. 두 번째 검토에서는 GUI에서 처리 계층까지 전체 흐름을 확인해 아래와 같이 실제 개선·유지·보류를 결정했습니다. “유지”는 검토 제외라는 뜻이 아니라 현재 책임이 응집돼 있거나 검사 시점/실패 의미가 달라 합치지 않았다는 뜻입니다.
+이번 리팩터링은 위 정책·프로토콜·모델·처리 순서를 변경하지 않습니다. 첫 검토에서는 후보별 마스크 계산·GUI 완료 처리·표시 코드를 분리하고 유형명 사전 3곳을 합쳤습니다. 두 번째 검토에서는 GUI에서 처리 계층까지 전체 흐름을 확인했습니다. 세 번째 검토에서는 남아 있던 Window의 Session 직접 변경과 위젯 공유 소유권을 위 전이/FlowView 경계로 정리했습니다. 아래 표는 현재 구현을 기준으로 한 개선·유지·보류 판단입니다. “유지”는 검토 제외라는 뜻이 아니라 현재 책임이 응집돼 있거나 검사 시점/실패 의미가 달라 합치지 않았다는 뜻입니다.
 
 | 책임과 실제 파일·함수 | 판단과 구현 결과 / 남긴 이유 |
 |---|---|
@@ -102,8 +117,8 @@
 | 상세 OCR·좌표: `detail_adapter.extract`, `refine.refine_candidates/_detail_correspondence`, `detail_geometry.repair` | **개선.** segment의 상세 추출/부모·자식/토큰 정렬을 helper로 나눴습니다. 입력 소속·원문/coarse 검증과 전체 상태 집계는 호출자에 남습니다. 실패 polygon은 비우되 이미 확인한 token_mapping 진단은 보존합니다. native trace lock·finally 복원·원본 pixel 계약을 명시했습니다. |
 | 좌표→mask: `mask_method.geometry/_envelope_geometry/candidate_mask`, `core._build_candidate_mask` | **개선.** 검증된 quad의 읽기 방향·끝 확장·볼록 외곽선 계산을 상태/fallback/계획 행 구성에서 분리했습니다. 수식/연산 순서/상수/픽셀 중심 포함 규칙은 유지합니다. GUI 후보별 검증·선택별 mask 합성도 분리했습니다. |
 | 결과 채택: `fresh_consumer._read_bound_result/_verify_ocr_binding/_verify_postprocessing/_verify_ner_result/_adopt` | **개선.** 요청/부모 원본/파일 바이트→OCR binding→후처리/구간/좌표 재생→NER 영수증의 명시 단계로 분리했습니다. 검증 순서·오류 코드·마지막 deepcopy를 보존하며 모델을 재추론하지 않습니다. |
-| 선택·무효화: `Session.begin_input/changed/discard_analysis/accept_*`, `Window._completed/fresh_completed` | **개선.** 분석 폐기와 파생 결과 무효화를 Session에 모았습니다. 취소는 개별 선택 기억도 지우지만 오류는 기존처럼 그 기억을 남깁니다. ON 재분석 시작의 선택 초기화는 이미 set_enabled로 revision을 변경한 경로이므로 discard_analysis를 재사용해 이중 증가시키지 않습니다. |
-| 표시·검토: `flow_view.describe_*`, `ImageView`, `Window.flow_state` | **개선.** 거대한 Window를 읽는 문구 함수 대신 입력/차단/진행/결과 별 필요한 값과 Session을 받습니다. 실제 마스크 판정은 Session, 화면 요약은 flow_view가 소유합니다. 위젯 배치 자체는 명확하므로 추가 재구성하지 않았습니다. |
+| 선택·무효화: `Session.begin_input/changed/discard_analysis/accept_*`, `Window._completed/fresh_completed` | **개선.** 새 입력·ON 재분석·제출 거부·분석 오류·취소·정리 실패·출력 검증 실패를 위 Session 명시 전이로 모았습니다. app의 Session 직접 대입을 제거했고 실패/취소의 선택 기억 차이와 원본 보존·차단·revision 횟수를 유지합니다. `prepare_reanalysis_after_toggle`은 set_enabled 뒤의 UI 정리 순서를 명시하며 추가 무효화를 하지 않습니다. |
+| 표시·검토: `flow_view.FlowView/describe_*`, `ImageView`, `Window.flow_state` | **개선.** 문구 계산은 필요한 값/Session을 받고, 실제 `FlowView(QWidget)`는 위젯·행 편집·확대/포커스를 직접 소유합니다. Window의 20여 위젯 생성과 FlowView의 Window 필드 읽기를 제거하고 Qt signals/명시 표시값으로 연결했습니다. 배치·문구·키보드 동작을 바꾸는 화면 재설계는 하지 않았습니다. |
 | 자동 복사·OS 게시: `CaptureCopyIntent.automatic_for/current_for`, `Session.normal_zero_capture/has_applied_mask`, `Window.automatic_prepare/confirm_plan/publish_result`, `win_clipboard.publish_rgb` | **개선+유지.** 예약은 캡처 확정 후 검증/분석 요청 전 sequence·세대·의도·revision·모드를 묶습니다. 값 판정은 core로 옮겼고 모달 후 현재성 확인, 게시 전후 픽셀 재검사, OS 영수증·오류 처리는 Window에 남겼습니다. CF_DIB 잠금·소유권 이전·부분 게시물 회수는 단일 트랜잭션이므로 쪼개지 않았습니다. |
 | 최종 라벨: `type_labels.settings/layout/_best_rectangle`, `core.render/validate_pixels` | **유지+설명.** 유형명만 받는 독립 픽셀 renderer이며 원문/RGB/Qt를 받지 않습니다. 전체 union을 지운 뒤 patch를 쓰고 공간이 없으면 검정 가림을 유지합니다. 원본과 mask 밖 픽셀 및 최종 재현 결과 검사는 시점이 달라 유지합니다. |
 | 상주/isolated NER: `resident_broker.NerBroker`, `resident_ner.Runtime/RequestGuard`, `ner_bootstrap` | **유지+설명.** 모델만 유지하고 case/result는 요청 수명으로 한정합니다. complete→release→부모 정리→ACK 순서를 유지합니다. Python audit 범위와 native I/O 격리의 한계를 명확히 했습니다. |
@@ -113,8 +128,10 @@
 
 해시 경계는 세 종류입니다.
 
-1. **현재 작업 소스의 고정 핀:** 첫 검토에서는 원 알고리즘 바이트를 보존했습니다. 두 번째 검토에서는 필요한 구조/계약 주석을 바꾼 7개 파일의 `account-field-link-v1/METHOD_FREEZE.json.files`와 그 manifest의 `METHOD_SHA` 3곳, `resident_protocol.SPACED_EMAIL_SHA`를 실제 바이트로 갱신했습니다. 40개 파일 검증과 producer/consumer 양쪽 검증은 계속 활성입니다. manifest의 `baseline_method_sha256`는 과거 기준 식별자라 유지합니다. 모델/가중치 핀은 바꾸지 않았습니다.
+1. **현재 작업 소스의 고정 핀:** 첫 검토에서는 원 알고리즘 바이트를 보존했습니다. 두 번째 검토에서는 필요한 구조/계약 주석을 바꾼 7개 파일의 `account-field-link-v1/METHOD_FREEZE.json.files`와 그 manifest의 `METHOD_SHA` 3곳, `resident_protocol.SPACED_EMAIL_SHA`를 실제 바이트로 갱신했습니다. 40개 파일 검증과 producer/consumer 양쪽 검증은 계속 활성입니다. manifest의 `baseline_method_sha256`는 과거 기준 식별자라 유지합니다. 세 번째 검토에서는 refine_candidates의 이름/분기 가독성 변경에 맞춰 해당 파일과 METHOD_SHA를 다시 갱신했습니다. 모델/가중치 핀은 바꾸지 않았습니다.
 2. **시작/요청 소스 핀:** GUI/worker 생산 파일은 시작 당시 해시를 요청/epoch에 묶어 실행 중 변경을 거부합니다. 첫 검토 때 `app.py`에서 이동한 표시 코드의 보호를 유지하려고 `GUI_SOURCES`에 `flow_view.py`를 추가했습니다. 이번에는 새 제품 모듈을 만들지 않았습니다. 수정 뒤에는 새 프로세스로 실행해야 합니다.
 3. **역사적 배포·캐시 기록:** `application.sha256`, 런처, `release/source-runtime-map.json`과 원 평가 ZIP은 변경하지 않았습니다. `account2_inputs.PRIOR_METHOD`는 옛 run.py CLI의 prior_method 경로, `integration.reused_inputs`는 과거 캐시 재사용, `coord_common.verify_freeze`는 옛 검증 API의 핀입니다. 현재 fresh_engine/consumer는 이 세 함수를 호출하지 않고 working METHOD 핀으로 검증합니다. 이들을 최신 GUI 성공처럼 재작성하거나 과거 캐시를 새 방법과 같다고 인정하지 않습니다. 이 작업본은 원 평가 ZIP 재조립의 대체 증거가 아닙니다.
 
-검증 기록은 작업본 밖 `../evidence/round2`에 있습니다. 처리 계층의 같은 합성/저장된 좌표 79건은 원 평가본·첫 검토 스냅샷·이번 코드에서 의미 결과가 같았습니다(`processing-comparison.json`). 저장 좌표 재적용은 새로운 OCR/NER 추론 검증과 구별합니다. 실제 Windows 시작·OCR/NER worker·CF_DIB와 합성 CapturedInput 이후 캡처 처리 경로 및 전체 결과 비교는 최종 동결본의 별도 `test-*` 기록을 확인해야 합니다. 운영체제의 새 화면 영역 획득과 외부 앱 붙여넣기는 이번에 재실행하지 않았습니다. 이전 evidence/평가 결과를 이번 최종 실행 결과로 바꾸지 않습니다. 이번 변경에 정책 추가나 재현된 버그 수정은 포함하지 않았고, 지원 입력/DPI 확대·옛 CLI 재지원은 별도 판단으로 남겼습니다.
+첫·두 번째 검토의 증거는 작업본 밖 기존 evidence와 `../evidence/round2`에 보존했고, 현재 세 번째 검토의 제품/검증 기록은 `../evidence/round3`에 남깁니다. 처리 계층의 같은 합성/저장된 좌표 79건은 원 평가본·두 번째 스냅샷·이번 코드에서 의미 결과가 같았습니다(`processing-comparison.json`). 저장 좌표 재적용은 새로운 OCR/NER 추론 검증과 구별합니다. 실제 Windows 시작·OCR/NER worker·CF_DIB와 합성 CapturedInput 이후 캡처 처리 경로 및 전체 결과 비교는 해당 동결본의 별도 `test-*` 기록을 확인해야 합니다. 운영체제의 새 화면 영역 획득과 외부 앱 붙여넣기를 이번 검증에서 재실행했다는 뜻은 아닙니다. 기존 그림판 픽셀 차이와 긴 임시 경로의 worker 실패도 이번 리팩터링이 해결했다고 보지 않습니다.
+
+별도 AGY 작업본은 읽기 참고만 했습니다. 핀 수집의 OSError를 다른 예외로 바꾸는 공통화와 controller의 지역 소유 상태를 함수 반환으로 옮기는 단계화는 실패/정리 계약을 바꿀 수 있어 가져오지 않았습니다. 이번 변경에 새 정책이나 재현된 버그 수정은 포함하지 않았고, 지원 입력/DPI 확대·옛 CLI 재지원은 별도 판단으로 남겼습니다.

@@ -1,8 +1,8 @@
 """가림캡처의 Qt 화면과 비동기 완료·승인·복사 흐름을 연결한다.
 
 입력/선택/출력의 내용은 core.Session, 프로세스와 임시 파일은 FreshController,
-화면 배치는 FlowView가 맡는다. Window는 Qt 스레드에서만 Session과 위젯을
-갱신한다. controller 알림과 로컬 계산 결과는 Bridge 신호를 통해 돌아오며,
+검토 위젯·행 편집·화면 탐색은 FlowView가 소유한다. Window는 Qt 스레드에서
+Session의 명시 전이를 호출하고 FlowView에 표시값을 전달한다. controller 알림과 로컬 계산 결과는 Bridge 신호를 통해 돌아오며,
 현재 세대/의도/출력 token에 맞는 결과만 채택한다. start.py가 이 파일을 실행한다.
 """
 import sys
@@ -16,10 +16,9 @@ from pathlib import Path
 import numpy as np
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut, QTextOption
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox,
     QFileDialog, QLabel, QMainWindow, QMessageBox,
-    QPushButton, QTabWidget, QTextEdit, QTreeWidget, QTreeWidgetItem,
-    QVBoxLayout, QWidget)
+    QTextEdit, QVBoxLayout)
 
 import core
 from fresh_controller import FreshController
@@ -111,13 +110,14 @@ class Window(QMainWindow):
         self.closing = False
         self.receipt = None
         self.busy_copy = False
-        self.updating = False
-        self.root = QWidget()
+        self.flow = FlowView(self)
+        self.statusBar().setSizeGripEnabled(False)
+        self.statusBar().setStyleSheet('QStatusBar { background: white; color: #49536b; border: none; }')
         self.pages = WindowPages(self)
         self.compact = CompactWaiting(self)
         self.setWindowIcon(self.compact.windowIcon())
         self.pages.addWidget(self.compact)
-        self.pages.addWidget(self.root)
+        self.pages.addWidget(self.flow)
         self.setCentralWidget(self.pages)
         self.compact.capture_requested.connect(self.start_capture)
         self.compact.file_requested.connect(self.choose_file)
@@ -127,77 +127,41 @@ class Window(QMainWindow):
         self.capture_shortcut = QShortcut(QKeySequence('Alt+C'), self)
         self.capture_shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
         self.capture_shortcut.activated.connect(self.start_capture)
-        self.input_button = QPushButton('입력으로')
-        self.input_button.clicked.connect(self.show_waiting)
-        self.capture_button = QPushButton('영역 캡처 (Alt+C)')
-        self.capture_button.clicked.connect(self.start_capture)
-        self.file_button = QPushButton('PNG 이미지 열기 (&O)')
-        self.file_button.clicked.connect(self.choose_file)
-        self.retry_button = QPushButton('같은 입력 재시도 (&R)')
-        self.retry_button.clicked.connect(self.retry_analysis)
-        self.cancel_button = QPushButton('분석 취소')
-        self.cancel_button.clicked.connect(self.cancel_analysis)
-        self.open_button = QPushButton('합성 저장본')
-        self.open_button.clicked.connect(self.choose_input)
-        self.input_label = QLabel('캡처하거나 불투명 RGB·RGBA PNG를 여세요.')
-        self.masking_on = QCheckBox('마스킹 ON (&S)')
-        self.masking_on.setChecked(True)
-        self.masking_on.toggled.connect(self.masking_changed)
-        self.mode_combo = QComboBox()
-        self.mode_combo.setAccessibleName('마스킹 승인 모드')
-        for label, mode in [('완전 자동', 'auto'), ('개별 승인', 'individual')]:
-            self.mode_combo.addItem(label, mode)
-        self.mode_combo.currentIndexChanged.connect(self.mode_changed)
-        self.all_button = QPushButton('전체 선택 (&A)')
-        self.none_button = QPushButton('전체 해제 (&N)')
-        self.all_button.clicked.connect(lambda: self.select_all(True))
-        self.none_button.clicked.connect(lambda: self.select_all(False))
-        self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(['가림 / 유형', '원문', '위치 상태'])
-        self.tree.setColumnWidth(0, 145)
-        self.tree.setColumnWidth(1, 145)
-        self.tree.setAccessibleName('후보 목록: Space로 가림 선택 변경')
-        self.tree.itemChanged.connect(self.selection_changed)
-        self.tree.currentItemChanged.connect(self.locate_item)
-        self.fallback = QCheckBox('불확실 위치의 넓은 대체 영역 사용 (&F)')
-        self.fallback.setChecked(True)
-        self.fallback.toggled.connect(self.options_changed)
-        self.details = QTextEdit()
-        self.details.setReadOnly(True)
-        self.details.setMaximumHeight(160)
-        self.details.setAccessibleName('선택 및 구간 적용 상세')
-        self.zoom_buttons = []
-        for label, func in [('확대 (+)', lambda: self.active_view().zoom(1.25)),
-                            ('축소 (−)', lambda: self.active_view().zoom(.8)),
-                            ('화면 맞춤', lambda: self.active_view().fit()),
-                            ('100%', self.actual_size)]:
-            b = QPushButton(label)
-            b.clicked.connect(func)
-            self.zoom_buttons.append(b)
-        self.tabs = QTabWidget()
-        self.source_view, self.result_view = ImageView(), ImageView()
-        self.source_view.hit.connect(self.image_hit)
-        self.tabs.addTab(self.source_view, '선택 · 예상 영역')
-        self.tabs.addTab(self.result_view, '현재 결과 없음')
-        self.tabs.currentChanged.connect(self.schedule_initial_fit)
-        self.legend = QLabel('파란 점선: 후보 위치 · 회색: 선택 마스크 합집합 · 주황: 넓은 대체 영역\n'
-                        '이미지 클릭은 후보를 찾습니다. 겹친 후보는 목록에서 구분합니다. 드래그로 이동합니다.\n'
-                        '해제한 후보와 겹친 픽셀도 다른 선택 후보의 마스크에 포함될 수 있습니다.')
-        self.legend.setWordWrap(True)
-        self.status = QLabel('새 캡처는 ON·완전 자동의 정상 처리 후 복사합니다. 정상 후보 0개면 이번 원본이 복사됩니다. 파일·OFF 원본은 복사 버튼을 사용하세요.')
-        self.status.setWordWrap(True)
-        self.status.setTextFormat(Qt.TextFormat.PlainText)
-        self.prepare_button = QPushButton('가림 결과 보기')
-        self.prepare_button.clicked.connect(self.preview_action)
-        self.copy_button = QPushButton('복사 (&M)')
-        self.copy_button.setMinimumHeight(38)
-        self.copy_button.clicked.connect(self.copy_action)
-        self.flow = FlowView(self)
+        for signal, action in (
+                (self.flow.input_requested, self.show_waiting),
+                (self.flow.capture_requested, self.start_capture),
+                (self.flow.file_requested, self.choose_file),
+                (self.flow.retry_requested, self.retry_analysis),
+                (self.flow.cancel_requested, self.cancel_analysis),
+                (self.flow.saved_input_requested, self.choose_input),
+                (self.flow.enabled_changed, self.masking_changed),
+                (self.flow.mode_changed, self.mode_changed),
+                (self.flow.select_all_requested, self.select_all),
+                (self.flow.selection_changed, self.selection_changed),
+                (self.flow.options_changed, self.options_changed),
+                (self.flow.fit_requested, self.schedule_initial_fit),
+                (self.flow.preview_requested, self.preview_action),
+                (self.flow.copy_requested, self.copy_action),
+                (self.flow.status_message, self.statusBar().showMessage)):
+            signal.connect(action)
         self.refresh_enabled()
         self.clipboard_timer = QTimer(self)
         self.clipboard_timer.timeout.connect(self.check_clipboard)
         self.clipboard_timer.start(1200)
         self.show_waiting()
+
+    # 기존 검증/호출자가 쓰는 위젯 접근 이름이다. 소유·생성·갱신은 flow에 있다.
+    retry_button = property(lambda self: self.flow.retry_button)
+    masking_on = property(lambda self: self.flow.masking_on)
+    mode_combo = property(lambda self: self.flow.mode_combo)
+    none_button = property(lambda self: self.flow.none_button)
+    tree = property(lambda self: self.flow.tree)
+    tabs = property(lambda self: self.flow.tabs)
+    source_view = property(lambda self: self.flow.source_view)
+    result_view = property(lambda self: self.flow.result_view)
+    status = property(lambda self: self.flow.status)
+    prepare_button = property(lambda self: self.flow.prepare_button)
+    copy_button = property(lambda self: self.flow.copy_button)
 
     @property
     def is_waiting(self):
@@ -264,7 +228,7 @@ class Window(QMainWindow):
         if self.is_waiting:
             area = self.screen().availableGeometry()
             center = self.frameGeometry().center()
-            self.pages.setCurrentWidget(self.root)
+            self.pages.setCurrentWidget(self.flow)
             self.compact.set_expanded(False)
             self.pages.updateGeometry()
             self.setWindowTitle(self.review_title)
@@ -289,22 +253,19 @@ class Window(QMainWindow):
         s.set_enabled(True)
         s.set_mode(self.waiting_mode)
         s.set_enabled(self.waiting_enabled)
-        for control, value in ((self.masking_on, s.enabled), (self.mode_combo, s.mode)):
+        for control, value in ((self.flow.masking_on, s.enabled), (self.flow.mode_combo, s.mode)):
             blocked = control.blockSignals(True)
-            if control is self.masking_on:
+            if control is self.flow.masking_on:
                 control.setChecked(value)
             else:
                 control.setCurrentIndex(control.findData(value))
             control.blockSignals(blocked)
 
     def active_view(self):
-        return self.source_view if self.tabs.currentIndex() == 0 else self.result_view
+        return self.flow.active_view()
 
     def actual_size(self):
-        view = self.active_view()
-        view.navigation_revision += 1
-        view.resetTransform()
-        view.scale_changed.emit(view.transform().m11())
+        self.flow.actual_size()
 
     def request_initial_fit(self, view):
         self.initial_fit_pending[view] = self.session.generation, view.navigation_revision
@@ -324,7 +285,7 @@ class Window(QMainWindow):
         if generation != self.session.generation or navigation != view.navigation_revision:
             self.initial_fit_pending.pop(view, None)
             return
-        if view is self.result_view and (self.session.result is None or self.result_view_generation != generation):
+        if view is self.flow.result_view and (self.session.result is None or self.result_view_generation != generation):
             return
         self.initial_fit_pending.pop(view, None)
         view.fit(initial=True)
@@ -332,21 +293,21 @@ class Window(QMainWindow):
     def refresh_enabled(self):
         s = self.session
         if s.enabled and s.presentation_error and not s.input_blocked and not self.fresh.blocked and not self.fresh.cleanup_error:
-            self.status.setText('유형 표시 실패 [' + s.presentation_error + ']. 현재 가림 결과를 폐기했습니다. 입력을 다시 열거나 마스킹 OFF에서 원본을 복사할 수 있습니다.')
+            self.flow.status.setText('유형 표시 실패 [' + s.presentation_error + ']. 현재 가림 결과를 폐기했습니다. 입력을 다시 열거나 마스킹 OFF에서 원본을 복사할 수 있습니다.')
         loaded = s.enabled and s.doc is not None
         choosing = self.input_dialog_open or self.capture.active
-        self.capture_button.setText('영역 다시 잡기 (Alt+C)' if s.input is not None or self.fresh_image else '영역 캡처 (Alt+C)')
-        self.capture_button.setEnabled(not choosing and self.capture.quiet and not self.closing)
-        self.file_button.setEnabled(not choosing and not self.closing)
-        self.open_button.setEnabled(not choosing and not self.closing)
-        self.masking_on.setEnabled(not self.closing)
-        self.mode_combo.setEnabled(s.enabled and not self.closing)
-        self.masking_on.setText('마스킹 ON (&S)' if s.enabled else '마스킹 OFF (&S)')
+        self.flow.capture_button.setText('영역 다시 잡기 (Alt+C)' if s.input is not None or self.fresh_image else '영역 캡처 (Alt+C)')
+        self.flow.capture_button.setEnabled(not choosing and self.capture.quiet and not self.closing)
+        self.flow.file_button.setEnabled(not choosing and not self.closing)
+        self.flow.open_button.setEnabled(not choosing and not self.closing)
+        self.flow.masking_on.setEnabled(not self.closing)
+        self.flow.mode_combo.setEnabled(s.enabled and not self.closing)
+        self.flow.masking_on.setText('마스킹 ON (&S)' if s.enabled else '마스킹 OFF (&S)')
         editable = loaded and s.mode == 'individual' and not self.closing
-        self.tree.setEnabled(loaded and not self.closing)
-        self.all_button.setEnabled(editable)
-        self.none_button.setEnabled(editable)
-        self.fallback.setEnabled(loaded and not self.closing)
+        self.flow.tree.setEnabled(loaded and not self.closing)
+        self.flow.all_button.setEnabled(editable)
+        self.flow.none_button.setEnabled(editable)
+        self.flow.fallback.setEnabled(loaded and not self.closing)
         self.compact.capture_button.setEnabled(not choosing and self.capture.quiet and not self.closing)
         self.compact.file_button.setEnabled(not choosing and not self.closing)
         self.compact.settings_button.setEnabled(not choosing and not self.closing)
@@ -362,28 +323,28 @@ class Window(QMainWindow):
         awaiting_review = self.review_token is not None and self.review_token == s.preparation_token()
         unresolved_review = bool(s.plan is not None and s.plan.unresolved and s.incomplete_confirmed != s.plan.token)
         awaiting_review = awaiting_review or unresolved_review
-        self.prepare_button.setVisible(s.enabled and not ready and (s.mode != 'individual' or awaiting_review))
-        self.prepare_button.setText(('확인 후 미리보기' if self.unresolved_review_token == s.plan.token
+        self.flow.prepare_button.setVisible(s.enabled and not ready and (s.mode != 'individual' or awaiting_review))
+        self.flow.prepare_button.setText(('확인 후 미리보기' if self.unresolved_review_token == s.plan.token
                                      else '가리지 못한 구간 확인') if unresolved_review else
                                     '넓은 대체 영역 확인' if s.plan is not None and s.plan.fallback_segments
                                     and s.fallback_confirmed != s.plan.token else '가림 결과 보기')
-        self.prepare_button.setEnabled(can_prepare)
-        self.copy_button.setEnabled(bool(safe and not self.busy_copy and not self.busy_render and not self.preparing and ready))
+        self.flow.prepare_button.setEnabled(can_prepare)
+        self.flow.copy_button.setEnabled(bool(safe and not self.busy_copy and not self.busy_render and not self.preparing and ready))
         preparing_image = not ready and bool(self.busy_render or self.preparing or self.plan_pending is not None
                                              or self.fresh.active or s.analysis_state == 'running')
-        self.copy_button.setText('이미지 준비 중' if preparing_image else
+        self.flow.copy_button.setText('이미지 준비 중' if preparing_image else
                                  '원본 복사 (가림 없음) (&M)' if not self.has_applied_mask()
                                  else '이 이미지 다시 복사 (&M)' if self.receipt else '이 이미지 복사 (&M)')
-        self.copy_button.setVisible(not (awaiting_review and not ready))
-        self.retry_button.setEnabled(s.enabled and self.fresh_image and self.fresh.has_snapshot and not self.closing
+        self.flow.copy_button.setVisible(not (awaiting_review and not ready))
+        self.flow.retry_button.setEnabled(s.enabled and self.fresh_image and self.fresh.has_snapshot and not self.closing
                                      and not choosing and not s.input_blocked
                                      and not self.fresh.blocked and not self.fresh.cleanup_error)
-        self.cancel_button.setEnabled(s.enabled and self.fresh_image and self.fresh.active and not self.closing and not choosing)
-        for button in (self.input_button, self.capture_button, self.file_button, self.retry_button,
-                       self.cancel_button, self.prepare_button, self.copy_button,
-                       self.all_button, self.none_button):
+        self.flow.cancel_button.setEnabled(s.enabled and self.fresh_image and self.fresh.active and not self.closing and not choosing)
+        for button in (self.flow.input_button, self.flow.capture_button, self.flow.file_button, self.flow.retry_button,
+                       self.flow.cancel_button, self.flow.prepare_button, self.flow.copy_button,
+                       self.flow.all_button, self.flow.none_button):
             button.setAccessibleName(button.text().replace('&', ''))
-        self.flow.update_state(self.flow_state())
+        self.flow.update_state(self.flow_state(), has_result=s.result is not None, closing=self.closing)
         if self.flow.state.page == 'result' and self.active_view() in self.initial_fit_pending:
             self.schedule_initial_fit()
 
@@ -406,14 +367,14 @@ class Window(QMainWindow):
             reason = 'analysis'
         if reason is not None:
             value = describe_interruption(reason, input_kind=self.input_kind, error=self.last_error,
-                                          retry_available=self.retry_button.isEnabled() if reason == 'analysis' else False)
+                                          retry_available=self.flow.retry_button.isEnabled() if reason == 'analysis' else False)
         else:
             ready = s.result is not None and s.result_token == s.output_token() and s.current(s.result_token)
             review = bool(p is not None and (p.unresolved and s.incomplete_confirmed != p.token
                           or p.fallback_segments and s.fallback_confirmed != p.token))
             value = describe_result(s, ready=ready, input_kind=self.input_kind,
                                     unresolved_review_token=self.unresolved_review_token,
-                                    prepare_action=self.prepare_button.text() if not ready and review else '',
+                                    prepare_action=self.flow.prepare_button.text() if not ready and review else '',
                                     publication_state=self.publication_state, has_receipt=self.receipt is not None)
             if value is None:
                 busy = (self.busy_render or self.preparing or self.plan_pending is not None
@@ -504,18 +465,8 @@ class Window(QMainWindow):
         return not self.fresh.active
 
     def sync_tree(self):
-        self.updating = True
-        try:
-            for i in range(self.tree.topLevelItemCount()):
-                item = self.tree.topLevelItem(i)
-                flags = item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable
-                if self.session.enabled and self.session.mode == 'individual':
-                    flags |= Qt.ItemFlag.ItemIsUserCheckable
-                item.setFlags(flags)
-                item.setCheckState(0, Qt.CheckState.Checked if item.data(0, Qt.ItemDataRole.UserRole)
-                                   in self.session.selected else Qt.CheckState.Unchecked)
-        finally:
-            self.updating = False
+        s = self.session
+        self.flow.sync_selection(s.selected, editable=s.enabled and s.mode == 'individual')
 
     def masking_changed(self, checked):
         if self.is_waiting:
@@ -527,30 +478,27 @@ class Window(QMainWindow):
         self.revoke_copy()
         self.clear_result()
         if self.fresh_image:
-            reusable = self.session.doc is not None and not core.upstream_issues(self.session.doc.analysis)
+            # set_enabled의 무효화 뒤 UI 의도/표시를 먼저 정리한다. 이 사이에서
+            # 예외가 나면 기존 분석은 아직 남아야 하므로 두 전이를 합치지 않는다.
+            reusable = self.session.prepare_reanalysis_after_toggle()
             if checked and not reusable:
-                self.session.doc = None
-                self.session.selected = []
-                self.session.individual_selection = None
-                self.tree.clear()
+                self.flow.tree.clear()
             accepted = self.fresh.set_analysis_enabled(bool(checked), self.session.generation, intent=self.intent,
                                                        reuse_analysis=reusable)
             if not accepted:
-                self.session.input_blocked = True
-                self.session.analysis_state = 'failed'
-                self.status.setText(PNG_INPUT_ERRORS.get(self.last_error,
+                self.session.reject_analysis_request()
+                self.flow.status.setText(PNG_INPUT_ERRORS.get(self.last_error,
                     '현재 입력을 재검증할 수 없습니다. 새 입력을 열어 주세요.'))
                 self.refresh_enabled()
                 return
-            if checked and self.session.doc is None:
-                self.session.analysis_state = 'running'
+            self.session.analysis_requested()
         self.apply_mode()
 
     def mode_changed(self, index):
         if self.is_waiting:
-            self.waiting_mode_changed(self.mode_combo.itemData(index))
+            self.waiting_mode_changed(self.flow.mode_combo.itemData(index))
             return
-        if self.session.set_mode(self.mode_combo.itemData(index)):
+        if self.session.set_mode(self.flow.mode_combo.itemData(index)):
             self.apply_mode()
 
     def apply_mode(self, *, preserve_capture_intent=False):
@@ -562,7 +510,7 @@ class Window(QMainWindow):
         elif self.session.doc is not None:
             self.schedule_plan(preserve_capture_intent=preserve_capture_intent)
         else:
-            self.status.setText('분석 결과를 기다립니다. 완료되면 현재 모드를 적용합니다.')
+            self.flow.status.setText('분석 결과를 기다립니다. 완료되면 현재 모드를 적용합니다.')
         self.refresh_enabled()
 
     def prepare_original(self):
@@ -570,14 +518,14 @@ class Window(QMainWindow):
         if s.input is not None and not s.input_blocked:
             try:
                 s.input.validate()
-                self.source_view.display(s.input.rgb(), reset=not bool(self.source_view.scene().items()))
+                self.flow.source_view.display(s.input.rgb(), reset=not bool(self.flow.source_view.scene().items()))
             except Exception as ex:
                 self.reject_local_result(getattr(ex, 'code', 'UI_VALIDATION_FAILED'))
                 return
-        self.status.setText(self.off_status())
-        self.details.setPlainText('OFF에서는 검증한 원본을 복사합니다. ON으로 전환하면 완료 분석을 재사용하거나 새로 분석합니다.')
+        self.flow.status.setText(self.off_status())
+        self.flow.details.setPlainText('OFF에서는 검증한 원본을 복사합니다. ON으로 전환하면 완료 분석을 재사용하거나 새로 분석합니다.')
         if not self.original_allowed():
-            self.status.setText(self.status.text() + ' · 입력 검증·작업 종료·정리를 확인할 때까지 복사할 수 없습니다.')
+            self.flow.status.setText(self.flow.status.text() + ' · 입력 검증·작업 종료·정리를 확인할 때까지 복사할 수 없습니다.')
             return
         token = s.output_token()
         if token and s.result_token != token and self.render_pending is None:
@@ -601,7 +549,7 @@ class Window(QMainWindow):
         # plan token만 비교하면 이전 문서가 그대로여서 복사 의도가 살아남는다.
         self.revoke_copy()
         if was_copying:
-            self.status.setText('진행 중이던 복사를 취소했습니다. 캡처 취소 후에는 다시 복사할 수 있습니다.')
+            self.flow.status.setText('진행 중이던 복사를 취소했습니다. 캡처 취소 후에는 다시 복사할 수 있습니다.')
         self.capture.start()
         self.refresh_enabled()
 
@@ -618,9 +566,8 @@ class Window(QMainWindow):
             if self.session.enabled and self.session.mode == 'auto':
                 self.capture_copy_context = (generation, self.intent)
                 self.arm_capture_copy()
-            self.status.setText('확정한 영역의 입력을 검증합니다. 이전 결과는 무효화됐습니다.')
-            if self.session.enabled:
-                self.session.analysis_state = 'running'
+            self.flow.status.setText('확정한 영역의 입력을 검증합니다. 이전 결과는 무효화됐습니다.')
+            self.session.analysis_requested()
             self.fresh.submit_capture(payload, generation, analyze=self.session.enabled, intent=self.intent)
         else:
             messages = dict(cancelled='캡처 취소', focus_lost='포커스를 잃어 캡처 취소',
@@ -661,10 +608,10 @@ class Window(QMainWindow):
         self.analysis_stage = None
         self.load_pending = None
         self.clear_result()
-        self.tree.clear()
-        self.source_view.clear()
-        self.details.clear()
-        self.input_label.setText(label)
+        self.flow.tree.clear()
+        self.flow.source_view.clear()
+        self.flow.details.clear()
+        self.flow.input_label.setText(label)
         self.refresh_enabled()
         return generation
 
@@ -675,9 +622,8 @@ class Window(QMainWindow):
         self.input_kind = 'file'
         self.input_basename = Path(path).name
         generation = self.reset_input('새 PNG · 입력 검증 중')
-        self.status.setText('로컬 입력을 검증합니다. 이전 결과는 무효화됐습니다.')
-        if self.session.enabled:
-            self.session.analysis_state = 'running'
+        self.flow.status.setText('로컬 입력을 검증합니다. 이전 결과는 무효화됐습니다.')
+        self.session.analysis_requested()
         self.fresh.submit(path, generation, analyze=self.session.enabled, intent=self.intent)
         self.refresh_enabled()
 
@@ -687,37 +633,36 @@ class Window(QMainWindow):
                 or self.session.input_blocked or self.fresh.blocked or self.fresh.cleanup_error):
             return
         generation = self.reset_input('같은 입력 스냅샷 · 재분석 대기', preserve_input=True)
-        self.session.analysis_state = 'running'
+        self.session.analysis_requested()
         self.cancel_waiting = False
         if not self.fresh.retry(generation, intent=self.intent):
-            self.session.input_blocked = True
-            self.session.analysis_state = 'failed'
+            self.session.reject_analysis_request()
             self.last_error = 'retry_input_unavailable'
-            self.status.setText('재시도할 입력의 소속·유효성을 확인하지 못했습니다. 새 입력을 열어 주세요.')
+            self.flow.status.setText('재시도할 입력의 소속·유효성을 확인하지 못했습니다. 새 입력을 열어 주세요.')
             self.refresh_enabled()
             return
-        self.status.setText('동일한 입력 스냅샷으로 다시 분석합니다. 이전 요청 정리를 먼저 확인합니다.')
+        self.flow.status.setText('동일한 입력 스냅샷으로 다시 분석합니다. 이전 요청 정리를 먼저 확인합니다.')
         self.refresh_enabled()
 
     def cancel_analysis(self):
         if not self.fresh_image or not self.fresh.active or self.closing:
             return
         self.intent += 1
-        self.session.discard_analysis('cancelled', forget_individual=True)
+        self.session.cancel_analysis()
         self.revoke_copy()
         self.clear_result()
-        self.tree.clear()
+        self.flow.tree.clear()
         self.cancel_waiting = True
         if not self.fresh.cancel(intent=self.intent):
             self.cancel_waiting = False
-            self.session.input_blocked = True
-            self.status.setText('현재 입력·작업 상태를 확인하지 못했습니다. 새 입력을 열어 주세요.')
+            self.session.block_input()
+            self.flow.status.setText('현재 입력·작업 상태를 확인하지 못했습니다. 새 입력을 열어 주세요.')
             self.refresh_enabled()
             return
-        self.status.setText('분석 취소 중 · 자식 프로세스가 모두 종료될 때까지 기다립니다.')
+        self.flow.status.setText('분석 취소 중 · 자식 프로세스가 모두 종료될 때까지 기다립니다.')
         if not self.fresh.active:
             self.cancel_waiting = False
-            self.status.setText('분석 취소 완료 · 같은 입력을 재시도하거나 다른 PNG를 열 수 있습니다.')
+            self.flow.status.setText('분석 취소 완료 · 같은 입력을 재시도하거나 다른 PNG를 열 수 있습니다.')
         self.refresh_enabled()
 
     def fresh_completed(self, kind, generation, value):
@@ -726,17 +671,17 @@ class Window(QMainWindow):
         입력/분석 결과 채택은 intent와 generation이 모두 맞아야 한다. 일부
         fresh_idle 경로는 결과를 채택하지 않고 작업 종료에 따른 현재 화면/준비를
         갱신한다. 정상 후보 0개는 fresh_ready 안의 검증된 Document이며
-        fresh_error/cancelled와 합치지 않는다.
+        fresh_error/cancelled와 합치지 않는다. Session 필드 조합은 각 전이가 맡고,
+        여기에는 controller 수명·Qt 예약·사용자 알림을 연결하는 순서만 남긴다.
         """
         if self.closing:
             return
         if self.fresh.blocked or self.fresh.cleanup_error or (kind in {'fresh_error', 'fresh_cleanup_error'} and generation == 0):
             notice = self.capture_notice_pending()
-            self.session.input_blocked = True
-            self.session.changed()
+            self.session.block_cleanup()
             self.revoke_copy()
             self.clear_result()
-            self.status.setText('입력·작업 정리를 확인하지 못했습니다. ON/OFF 모두 복사를 차단합니다. 앱을 종료해 정리 상태를 확인하세요.')
+            self.flow.status.setText('입력·작업 정리를 확인하지 못했습니다. ON/OFF 모두 복사를 차단합니다. 앱을 종료해 정리 상태를 확인하세요.')
             self.refresh_enabled()
             if notice:
                 self.notify_capture('analysis_failed', self.capture_stamp())
@@ -760,10 +705,10 @@ class Window(QMainWindow):
             if self.session.accept_input(generation, value):
                 self.input_info = value.input_info()
                 label = '새 캡처' if value.kind == 'capture' else '새 PNG'
-                self.input_label.setText(f'{label} · {value.width} × {value.height} 원본 픽셀')
+                self.flow.input_label.setText(f'{label} · {value.width} × {value.height} 원본 픽셀')
                 if self.session.doc is None:
-                    self.source_view.display(value.rgb(), reset=True)
-                    self.request_initial_fit(self.source_view)
+                    self.flow.source_view.display(value.rgb(), reset=True)
+                    self.request_initial_fit(self.flow.source_view)
                 if not self.session.enabled:
                     self.prepare_original()
         elif kind == 'fresh_ready':
@@ -771,9 +716,7 @@ class Window(QMainWindow):
                 return
             self.fresh_timing = value['timing']
             info = value.get('input_info')
-            if (self.session.input is None or info != self.session.input.input_info()
-                    or info['image_id'] != value['document'].key):
-                raise core.BoundaryError('INPUT_PROVENANCE_MISMATCH')
+            self.session.validate_analysis_provenance(info, value)
             self.input_info = info
             self._completed('load', generation, (True, value['document']), None)
         elif kind == 'fresh_stage':
@@ -787,26 +730,25 @@ class Window(QMainWindow):
                       if self.capture_copy_intent is not None and self.session.mode == 'auto'
                       else '가림 완료 후 복사합니다.' if self.capture_copy_intent is not None
                       else '아직 복사되지 않았습니다.')
-            self.status.setText(labels.get(value, '분석') + ' 중 · ' + action)
+            self.flow.status.setText(labels.get(value, '분석') + ' 중 · ' + action)
         elif kind == 'fresh_error':
             notice = self.capture_notice_pending()
             self.revoke_copy()
             self.last_error = str(value)
-            self.session.input_blocked = self.session.input_blocked or not self.fresh.has_snapshot
-            self.session.discard_analysis('failed')
+            # 이미 차단된 입력은 controller의 snapshot 상태/lock을 조회하지 않는다.
+            self.session.fail_analysis(has_snapshot=not self.session.input_blocked and self.fresh.has_snapshot)
             self.clear_result()
-            self.tree.clear()
-            self.status.setText(PNG_INPUT_ERRORS.get(str(value),
+            self.flow.tree.clear()
+            self.flow.status.setText(PNG_INPUT_ERRORS.get(str(value),
                 '입력·분석 실패 [' + str(value) + ']. ON에서는 복사할 수 없습니다. 재시도하거나 다른 입력을 여세요.'))
             if notice:
                 self.notify_capture('analysis_failed', self.capture_stamp())
         elif kind == 'fresh_cancelled':
             self.revoke_copy()
             self.cancel_waiting = False
-            if self.session.analysis_state != 'complete':
-                self.session.analysis_state = 'cancelled'
+            self.session.finish_analysis_cancellation()
             if self.session.enabled:
-                self.status.setText('분석 취소 완료 · 같은 입력 재시도 또는 명시적 OFF 전환을 사용할 수 있습니다.')
+                self.flow.status.setText('분석 취소 완료 · 같은 입력 재시도 또는 명시적 OFF 전환을 사용할 수 있습니다.')
         elif kind == 'fresh_idle':
             self.cancel_waiting = False
             if not self.session.enabled:
@@ -884,11 +826,11 @@ class Window(QMainWindow):
         self.load_pending = None
         self.publication_state = 'idle'
         self.publication_error = None
-        self.tabs.setTabText(1, '이번 이미지 · 결과 없음')
-        self.result_view.clear()
+        self.flow.tabs.setTabText(1, '이번 이미지 · 결과 없음')
+        self.flow.result_view.clear()
         if not preserve_view:
             self.result_view_generation = None
-            self.tabs.setCurrentIndex(0)
+            self.flow.tabs.setCurrentIndex(0)
 
     def open_key(self, key):
         self.fresh.retire()
@@ -899,7 +841,7 @@ class Window(QMainWindow):
         self.input_info = None
         generation = self.reset_input(key + ' · 저장 분석 검증 중')
         self.load_pending = generation
-        self.status.setText('저장 파일의 원본·소속·버전을 확인하고 있습니다. 이전 결과는 현재 출력에 사용하지 않습니다.')
+        self.flow.status.setText('저장 파일의 원본·소속·버전을 확인하고 있습니다. 이전 결과는 현재 출력에 사용하지 않습니다.')
         self.refresh_enabled()
         self.submit('load', generation, partial(core.load_document, key))
         self.refresh_enabled()
@@ -913,12 +855,12 @@ class Window(QMainWindow):
             return
         self.revoke_copy(preserve_capture_intent=preserve_capture_intent)
         self.clear_result(preserve_view=s.mode == 'individual' and self.result_view_generation == s.generation)
-        self.source_view.display(s.doc.rgb, s.doc.candidates)
-        self.details.setPlainText('현재 선택의 영역 계산 중 · 이전 예상 영역은 무효입니다.')
-        self.status.setText('현재 선택의 원본 픽셀 영역을 확인하고 있습니다.')
+        self.flow.source_view.display(s.doc.rgb, s.doc.candidates)
+        self.flow.details.setPlainText('현재 선택의 영역 계산 중 · 이전 예상 영역은 무효입니다.')
+        self.flow.status.setText('현재 선택의 원본 픽셀 영역을 확인하고 있습니다.')
         self.plan_pending = (s.generation, s.revision)
         self.plan_request = (self.plan_pending, partial(core.build_plan, s.doc,
-                    tuple(s.selected), s.generation, s.revision, self.fallback.isChecked()))
+                    tuple(s.selected), s.generation, s.revision, self.flow.fallback.isChecked()))
         self.refresh_enabled()
         self.plan_timer.start(25)
 
@@ -940,12 +882,10 @@ class Window(QMainWindow):
 
     def reject_local_result(self, code):
         notice = self.capture_stamp() if self.capture_notice_pending() else None
-        self.session.input_blocked = True
-        self.last_error = str(code)
-        self.session.invalidate()
+        self.last_error = self.session.reject_input_result(code)
         self.revoke_copy()
         self.clear_result()
-        self.status.setText('표시·검증 실패 [' + code + ']. 복사를 차단했습니다. 입력을 다시 열거나 영역을 다시 잡으세요.')
+        self.flow.status.setText('표시·검증 실패 [' + code + ']. 복사를 차단했습니다. 입력을 다시 열거나 영역을 다시 잡으세요.')
         self.refresh_enabled()
         if notice is not None:
             self.notify_capture('result_failed', notice)
@@ -1010,42 +950,22 @@ class Window(QMainWindow):
             return False
         label = (('새 캡처' if self.input_kind == 'capture' else '새 PNG')
                  if value.analysis.get('arm') == 'fresh_improved' else value.key)
-        self.input_label.setText(f'{label} · {value.rgb.shape[1]} × {value.rgb.shape[0]} 원본 픽셀 · improved')
+        self.flow.input_label.setText(f'{label} · {value.rgb.shape[1]} × {value.rgb.shape[0]} 원본 픽셀 · improved')
         self._populate_candidates(value.candidates)
-        self.source_view.display(value.rgb, value.candidates, reset=True)
-        self.request_initial_fit(self.source_view)
+        self.flow.source_view.display(value.rgb, value.candidates, reset=True)
+        self.request_initial_fit(self.flow.source_view)
         self.apply_mode(preserve_capture_intent=True)
         return True
 
     def _populate_candidates(self, candidates):
-        """행의 UserRole에 후보 ID를 보관한다. 행 포커스와 가림 체크는 별개다.
-
-        itemChanged는 프로그래밍으로 체크를 넣을 때도 발생하므로 updating으로
-        선택 처리 재진입을 막는다. 최초 체크 이후 apply_mode가 현재 선택을 맞춘다.
-        """
-        self.updating = True
-        self.tree.clear()
-        for c in candidates:
-            item = QTreeWidgetItem([c['type'], ' / '.join(x['text'] for x in c['segments']), c['status']])
-            item.setData(0, Qt.ItemDataRole.UserRole, c['id'])
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(0, Qt.CheckState.Checked)
-            item.setToolTip(1, '\n'.join(f"구간 {i}: [{x['start']},{x['end']}) {x['text']}" for i, x in enumerate(c['segments'])))
-            names = TYPE_NAMES
-            location = {'possible': '적용 가능', 'uncertain': '검토 필요', 'unavailable': '위치 확인 불가'}[c['status']]
-            accessible = (names.get(c['type'], c['type']) + '\n'
-                          + '\n'.join(x['text'] for x in c['segments']) + '\n위치 상태: ' + location)
-            item.setToolTip(0, accessible)
-            item.setData(0, Qt.ItemDataRole.AccessibleTextRole, accessible)
-            self.tree.addTopLevelItem(item)
-        self.updating = False
+        self.flow.populate_candidates(candidates)
 
     def _complete_plan(self, value):
         """선택 영역 계산을 채택한다. 경고 승인과 출력 생성은 다음 이벤트에서 한다."""
         s = self.session
         self.plan_pending = None
         if s.accept_plan(value):
-            self.source_view.display(s.doc.rgb, s.doc.candidates, value)
+            self.flow.source_view.display(s.doc.rgb, s.doc.candidates, value)
             self.describe_plan()
             self.auto_prepare_token = s.preparation_token()
             QTimer.singleShot(0, self.automatic_prepare)
@@ -1065,21 +985,21 @@ class Window(QMainWindow):
                 return False
             raise
         same_image_view = self.result_view_generation == s.generation
-        self.result_view.display(value, reset=not same_image_view)
+        self.flow.result_view.display(value, reset=not same_image_view)
         self.result_view_generation = s.generation
         if not same_image_view:
-            self.request_initial_fit(self.result_view)
-        self.tabs.setTabText(1, '이번 이미지 · 아직 복사 안 됨')
+            self.request_initial_fit(self.flow.result_view)
+        self.flow.tabs.setTabText(1, '이번 이미지 · 아직 복사 안 됨')
         if s.mode != 'individual' or not same_image_view:
-            self.tabs.setCurrentIndex(1)
-        self.status.setText((self.off_status() if not s.enabled else
+            self.flow.tabs.setCurrentIndex(1)
+        self.flow.status.setText((self.off_status() if not s.enabled else
                              '미해결 구간이 남은 불완전 결과' if s.plan.unresolved else
                              '원본과 같은 이미지 (가림 없음)' if not self.has_applied_mask() else '현재 가림 결과')
                             + ' 미리보기 준비됨 · 아직 복사 안 됨 · '
                             + ('원본 복사 버튼으로 가림 없는 이미지를 복사할 수 있습니다.' if not self.has_applied_mask()
                                else '공유 전 남은 글자를 확인하세요.'))
         if s.enabled and s.doc.analysis['statuses']['stages']['detail'] != 'ok':
-            self.status.setText(self.status.text() + ' · 상세좌표 처리 실패 있음 (탐지 상태와 별도).')
+            self.flow.status.setText(self.flow.status.text() + ' · 상세좌표 처리 실패 있음 (탐지 상태와 별도).')
         if tag[2]:
             self.publish_result(tag[1], value, capture_intent=capture_intent)
         elif self.deferred_capture_notice is not None:
@@ -1087,27 +1007,23 @@ class Window(QMainWindow):
             if notice == self.capture_stamp():
                 self.publication_state = 'unavailable'
                 self.publication_error = 'sequence_unavailable'
-                self.status.setText(self.status.text() + ' · ' + CAPTURE_NOTICES['publish_failed'])
+                self.flow.status.setText(self.flow.status.text() + ' · ' + CAPTURE_NOTICES['publish_failed'])
                 self.notify_capture('publish_failed', notice)
         return True
 
     def select_all(self, checked):
         if not self.session.enabled or self.session.mode != 'individual' or not self.session.doc:
             return
-        self.updating = True
-        for i in range(self.tree.topLevelItemCount()):
-            self.tree.topLevelItem(i).setCheckState(0, Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
-        self.updating = False
+        self.flow.set_all_checked(checked)
         self.selection_changed()
 
     def selection_changed(self, *_):
-        if self.updating or not self.session.doc:
+        if self.flow.updating or not self.session.doc:
             return
         if not self.session.enabled or self.session.mode != 'individual':
             self.sync_tree()
             return
-        ids = [self.tree.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole) for i in range(self.tree.topLevelItemCount())
-               if self.tree.topLevelItem(i).checkState(0) == Qt.CheckState.Checked]
+        ids = self.flow.selected_ids()
         if self.session.select(ids):
             self.schedule_plan()
 
@@ -1118,20 +1034,10 @@ class Window(QMainWindow):
             self.schedule_plan()
 
     def locate_item(self, current, previous=None):
-        if current:
-            self.source_view.locate(current.data(0, Qt.ItemDataRole.UserRole))
-            if self.tabs.currentIndex() == 1:
-                self.statusBar().showMessage(f'‘{self.flow.view_toggle.text()}’ 버튼을 눌러 선택한 후보의 위치를 확인하세요.', 5000)
+        self.flow.locate_item(current, previous)
 
     def image_hit(self, ids):
-        if len(ids) == 1:
-            for i in range(self.tree.topLevelItemCount()):
-                item = self.tree.topLevelItem(i)
-                if item.data(0, Qt.ItemDataRole.UserRole) == ids[0]:
-                    self.tree.setCurrentItem(item)
-                    self.tree.scrollToItem(item)
-        if ids:
-            self.statusBar().showMessage('이 위치의 후보: ' + ', '.join(ids) + ' · 개별 승인 모드에서 체크박스로 변경할 수 있습니다.', 6000)
+        self.flow.image_hit(ids)
 
     def describe_plan(self):
         s, p = self.session, self.session.plan
@@ -1144,7 +1050,7 @@ class Window(QMainWindow):
         if s.doc.analysis['statuses']['stages']['detail'] != 'ok':
             text += ' · 상세좌표 처리 실패 있음 (탐지 상태와 별도)'
         text += ' · 글자 전체 가림이나 탐지 완전성을 보장하지 않습니다.'
-        self.status.setText(text)
+        self.flow.status.setText(text)
         lines = ['처리 단계: ' + (', '.join(issues) if issues else '필수 처리 완료 · 개인정보 탐지 완전성을 뜻하지 않습니다.')]
         for row in p.segments:
             lines.append(f"{row['candidate_id']} / 구간 {row['segment_index']} / {row['status']} / {row['state']} / {row['pixels']}px" + (' / 넓은 대체' if row['used_fallback'] else ''))
@@ -1154,7 +1060,7 @@ class Window(QMainWindow):
             lines.append('기존 후보 전체 함수 반환 실패로 동등성 비교 불가: ' + ', '.join(p.equivalence_unavailable))
         if s.selected:
             lines.append('가린 영역에는 유형명만 표시합니다. 표시할 공간이 부족한 영역은 검정으로 남습니다.')
-        self.details.setPlainText('\n'.join(lines))
+        self.flow.details.setPlainText('\n'.join(lines))
 
     def confirm(self, title, text):
         box = QDialog(self)
@@ -1212,7 +1118,7 @@ class Window(QMainWindow):
             notice = self.capture_stamp() if self.capture_notice_pending() else None
             self.cancel_capture_copy()
             self.review_token = token
-            self.status.setText('미해결 구간이 있습니다. 가리지 못한 구간 확인 후 미리보기를 준비하고 직접 복사하세요.')
+            self.flow.status.setText('미해결 구간이 있습니다. 가리지 못한 구간 확인 후 미리보기를 준비하고 직접 복사하세요.')
             self.refresh_enabled()
             if notice is not None:
                 self.notify_capture('review_unresolved', notice)
@@ -1223,7 +1129,7 @@ class Window(QMainWindow):
             notice = self.capture_stamp() if self.capture_notice_pending() else None
             self.cancel_capture_copy()
             self.review_token = token
-            self.status.setText('위치 확인이 필요합니다. 화면의 구간 확인 버튼으로 검토하세요. 아직 복사하지 않았습니다.')
+            self.flow.status.setText('위치 확인이 필요합니다. 화면의 구간 확인 버튼으로 검토하세요. 아직 복사하지 않았습니다.')
             self.refresh_enabled()
             if notice is not None:
                 self.notify_capture('review_unresolved' if p.unresolved else 'review', notice)
@@ -1242,7 +1148,7 @@ class Window(QMainWindow):
         if (p is not None and p.unresolved and self.session.incomplete_confirmed != p.token
                 and self.unresolved_review_token != p.token):
             self.unresolved_review_token = p.token
-            self.status.setText('가리지 못한 구간을 확인하세요. 확인 후 미리보기를 누르면 기존 경고 확인 뒤 결과를 준비합니다.')
+            self.flow.status.setText('가리지 못한 구간을 확인하세요. 확인 후 미리보기를 누르면 기존 경고 확인 뒤 결과를 준비합니다.')
             self.refresh_enabled()
             return
         self.prepare_result(copy_after=False)
@@ -1264,9 +1170,9 @@ class Window(QMainWindow):
             if not self.confirmation_current(attempt, token):
                 return False
             if not accepted:
-                self.status.setText('넓은 영역 확인 취소 · 복사하지 않았습니다. ' + self.prepare_button.text() + ' 버튼으로 다시 검토하세요.')
+                self.flow.status.setText('넓은 영역 확인 취소 · 복사하지 않았습니다. ' + self.flow.prepare_button.text() + ' 버튼으로 다시 검토하세요.')
                 return False
-            s.fallback_confirmed = p.token
+            s.confirm_fallback(p.token)
         if p.unresolved and s.incomplete_confirmed != p.token:
             lines = ['다음 선택 구간을 가리지 못했습니다. 해당 글자가 현재 결과에 남습니다.']
             lines += [f"{x['candidate_id']} · 구간 {x['segment_index']}: {x['segment']['text']} — {x['state']}" for x in p.unresolved]
@@ -1279,9 +1185,9 @@ class Window(QMainWindow):
             if not self.confirmation_current(attempt, token):
                 return False
             if not accepted:
-                self.status.setText('불완전 결과 확인 취소 · 복사하지 않았습니다. ' + self.prepare_button.text() + ' 버튼으로 다시 검토하세요.')
+                self.flow.status.setText('불완전 결과 확인 취소 · 복사하지 않았습니다. ' + self.flow.prepare_button.text() + ' 버튼으로 다시 검토하세요.')
                 return False
-            s.incomplete_confirmed = p.token
+            s.confirm_incomplete(p.token)
         return True
 
     def start_render(self, token, function, copy_after, *, capture_intent=None):
@@ -1290,8 +1196,8 @@ class Window(QMainWindow):
         self.busy_render = True
         self.busy_copy = copy_after
         self.receipt = None
-        self.tabs.setTabText(1, '현재 결과 · 준비 중')
-        self.status.setText('후보 0개 · 이번 캡처 원본 RGB 생성·검증 중입니다. 완료 후 복사합니다.'
+        self.flow.tabs.setTabText(1, '현재 결과 · 준비 중')
+        self.flow.status.setText('후보 0개 · 이번 캡처 원본 RGB 생성·검증 중입니다. 완료 후 복사합니다.'
                             if capture_intent is not None and self.normal_zero_capture() else
                             '현재 선택의 최종 RGB 생성·검증 중입니다.')
         self.refresh_enabled()
@@ -1309,7 +1215,7 @@ class Window(QMainWindow):
         if issues:
             notice = self.capture_stamp() if self.capture_notice_pending() else None
             self.cancel_capture_copy()
-            self.status.setText('복사 차단: ' + ', '.join(issues) + '. 같은 입력 재시도 또는 다른 이미지 열기를 사용하세요.')
+            self.flow.status.setText('복사 차단: ' + ', '.join(issues) + '. 같은 입력 재시도 또는 다른 이미지 열기를 사용하세요.')
             if notice is not None:
                 self.notify_capture('analysis_failed', notice)
             return
@@ -1389,15 +1295,15 @@ class Window(QMainWindow):
                 self.validate_zero_capture_pixels(rgb)
             self.receipt = receipt
             self.publication_state = 'verified'
-            self.tabs.setTabText(1, '이번 이미지 · 복사 확인됨')
-            self.tabs.setCurrentIndex(1)
+            self.flow.tabs.setTabText(1, '이번 이미지 · 복사 확인됨')
+            self.flow.tabs.setCurrentIndex(1)
             qualifier = (self.off_status() if not s.enabled else
                          '미해결 구간이 남은 결과' if s.plan.unresolved else
                          '원본과 같은 이미지 (가림 없음)' if not self.has_applied_mask() else '현재 가림 결과')
             lead = '후보 0개 · 이번 캡처 원본 복사됨' if automatic_original else qualifier + ' 복사 완료'
-            self.status.setText(lead + ' · Ctrl+V로 붙여넣기 · 공유 전 남은 글자를 확인하세요. 기록·동기화 제외 형식을 확인했습니다.')
+            self.flow.status.setText(lead + ' · Ctrl+V로 붙여넣기 · 공유 전 남은 글자를 확인하세요. 기록·동기화 제외 형식을 확인했습니다.')
             if s.enabled and s.doc.analysis['statuses']['stages']['detail'] != 'ok':
-                self.status.setText(self.status.text() + ' · 상세좌표 처리 실패 있음.')
+                self.flow.status.setText(self.flow.status.text() + ' · 상세좌표 처리 실패 있음.')
             if notice is not None:
                 self.notify_capture('original' if automatic_original else 'masked', notice)
         except core.type_labels.LabelError as ex:
@@ -1415,8 +1321,8 @@ class Window(QMainWindow):
             self.receipt = None
             self.publication_state = 'superseded' if ex.code == 'superseded' else 'failed'
             self.publication_error = ex.code
-            self.tabs.setTabText(1, '이번 이미지 · 복사 확인 실패')
-            self.status.setText('다른 내용을 복사하여 자동 복사를 중지했습니다. 현재 결과는 이 이미지 복사를 눌러 복사하세요.'
+            self.flow.tabs.setTabText(1, '이번 이미지 · 복사 확인 실패')
+            self.flow.status.setText('다른 내용을 복사하여 자동 복사를 중지했습니다. 현재 결과는 이 이미지 복사를 눌러 복사하세요.'
                                 if capture_intent is not None and ex.code == 'superseded' else
                                 '복사 실패 [' + ex.code + ']. 게시를 확인하지 못했습니다. 다시 시도하세요.')
             if notice is not None:
@@ -1434,8 +1340,8 @@ class Window(QMainWindow):
                 self.receipt = None
                 self.publication_state = 'changed'
                 self.publication_error = 'changed'
-                self.tabs.setTabText(1, '현재 결과 · 클립보드 확인 해제')
-                self.status.setText('클립보드가 변경됐거나 현재 확인할 수 없습니다. 이 결과를 붙여넣으려면 다시 마스킹·복사하세요.')
+                self.flow.tabs.setTabText(1, '현재 결과 · 클립보드 확인 해제')
+                self.flow.status.setText('클립보드가 변경됐거나 현재 확인할 수 없습니다. 이 결과를 붙여넣으려면 다시 마스킹·복사하세요.')
                 self.refresh_enabled()
 
     def closeEvent(self, event):
@@ -1449,8 +1355,8 @@ class Window(QMainWindow):
         for f in tuple(self.futures):
             f.cancel()
         if not self.capture.quiet or not self.fresh.finished.is_set() or any(not f.done() for f in self.futures):
-            self.status.setText('분석 프로세스 종료·임시 파일 정리를 마친 뒤 종료합니다.')
-            self.root.setEnabled(False)
+            self.flow.status.setText('분석 프로세스 종료·임시 파일 정리를 마친 뒤 종료합니다.')
+            self.flow.setEnabled(False)
             event.ignore()
             QTimer.singleShot(50, self.close)
             return

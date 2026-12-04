@@ -35,7 +35,7 @@ Windows에서도 파일을 불러오거나 OFF, 개별 승인 모드를 사용�
 
 ## 실행판 다운로드
 
-[Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2)를 따로 제공합니다. 사용하는 운영체제의 실행판과 같은 릴리스에 있는 `SHA256SUMS.txt`를 받아 파일 해시를 확인한 뒤 설치하세요. GitHub의 자동 생성 **Source code ZIP**은 모델과 실행 환경이 빠진 소스 압축 파일입니다.
+[Windows 0.1.2](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2)와 [Ubuntu 0.1.2-1](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2)을 제공합니다. 사용하는 운영체제의 실행판과 같은 릴리스에 있는 `SHA256SUMS.txt`를 받아 파일 해시를 확인한 뒤 설치하세요. GitHub의 자동 생성 **Source code ZIP**은 모델과 실행 환경이 빠진 소스 압축 파일입니다.
 
 | 플랫폼 | 다운로드 파일 | 실행 방법 |
 |---|---|---|
@@ -99,16 +99,16 @@ Windows와 Linux는 각각 위 다섯 폴더로 나누어 관리합니다. 코�
 
 ## 검증 결과와 한계
 
-실행 환경과 테스트 대상 버전을 각 기록에 함께 적었습니다.
+실행 환경과 테스트 대상 버전을 각 기록에 함께 적었습니다. 과거 기록의 이전 릴리스 URL은 당시 출처이며, 해당 배포 파일은 현재 삭제된 상태입니다. 설치와 소스 준비에는 위의 최신 실행판을 사용하세요.
 
 | 구분 | 확인한 내용 |
 |---|---|
 | [0.1.2 기본 실행](docs/qa/runtime-layout.json) | Windows 11과 WSL2 Ubuntu 24.04(Xvfb/X11)에서 새 폴더 구조로 앱을 실행하고 합성 PNG의 후보 5개와 가림 결과를 확인했습니다. |
 | [이전 구조의 소스 실행 절차](docs/qa/source-reproduction.json), 2026-12-04 | 공개 ZIP과 DEB의 해시를 확인하고 두 OS에서 앱을 실행했습니다. 합성 PNG의 후보 5개를 찾아 가렸으며, Windows OpenMP 다운로드도 확인했습니다. |
 | 저장소 자동 검사 | 소스 파일 일치 여부, 실행 폴더 조립, 압축 해제, 모델 해시 유지와 코드 변경 기록을 검사하는 13개 테스트입니다. Windows와 Ubuntu CI에서 실행하며 모델 추론은 포함하지 않습니다. |
-| [Windows 앱 테스트](docs/qa/windows-native.json) | GUI, 분석, 이미지 복사를 다루는 7개 항목을 확인했습니다. 다른 프로세스가 클립보드를 사용 중인 상황도 3가지로 나누어 테스트했습니다. |
-| [Linux 앱 테스트](docs/qa/platform-integration.json), [출력 비교](docs/qa/demo-record.json) | 이미지 분석과 PNG 저장을 확인하고, 다른 앱에 붙여넣은 이미지의 픽셀이 결과와 일치하는지 비교했습니다. |
-| [Linux 설치판 테스트](docs/qa/linux-installer.json) | Ubuntu 26.04.1 격리 환경에서 설치부터 실행, X11 캡처, 붙여넣기, 제거까지 확인했습니다. |
+| [이전 Windows 앱 테스트](docs/qa/windows-native.json) | GUI, 분석, 이미지 복사를 다루는 7개 항목을 확인했습니다. 다른 프로세스가 클립보드를 사용 중인 상황도 3가지로 나누어 테스트했습니다. |
+| [이전 Linux 앱 테스트](docs/qa/platform-integration.json), [출력 비교](docs/qa/demo-record.json) | 이미지 분석과 PNG 저장을 확인하고, 다른 앱에 붙여넣은 이미지의 픽셀이 결과와 일치하는지 비교했습니다. |
+| [이전 Linux 설치판 테스트](docs/qa/linux-installer.json) | Ubuntu 26.04.1 격리 환경에서 설치부터 실행, X11 캡처, 붙여넣기, 제거까지 확인했습니다. |
 
 OCR이 글자를 놓치거나 이름을 잘못 판단할 수 있고, 가릴 영역을 잡는 과정에서도 오차가 생길 수 있습니다. 개인정보가 남거나 필요 이상으로 가려질 수 있으니 공유 전에 결과를 확인해 주세요. 앱은 사용자가 가져온 이미지를 처리하며, 다른 앱이나 운영체제의 공유를 차단하는 기능은 없습니다.
 

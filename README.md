@@ -79,7 +79,12 @@ OCR과 이름 탐지에는 공개된 모델의 가중치를 추가 학습 없이
 
 ```text
 src/windows/         Windows 앱 소스
-src/linux/           Linux 앱 소스와 실행 진입점
+src/linux/           Linux 앱 소스
+  gui/               창, 화면 표시, 선택 상태
+  engine/            OCR, 개인정보 탐지, 좌표와 영역 계산
+  capture/           화면 캡처와 입력 전달
+  output/            유형 라벨, 클립보드, Linux PNG 저장
+  runtime/           분석 작업과 프로세스, 입력 임시 저장
 config/              고정 설정과 모델, 런타임 명세
 assets/              아이콘, 토크나이저, 공개 합성 예제
 requirements/linux/  Linux 실행 환경의 패키지 버전 목록
@@ -90,7 +95,7 @@ licenses/            외부 구성요소의 라이선스 고지
 docs/                사용법과 개발 문서, 검증 기록
 ```
 
-Windows와 Linux는 캡처와 클립보드 처리 방식이 달라 소스를 따로 관리합니다. 코드는 `src/`에서 수정하고, `.local/`에는 다시 만들 수 있는 실행 폴더를 둡니다. 실행 폴더 안의 `experiments/`는 기존 코드의 모듈 로딩 경로를 유지하기 위한 이름입니다.
+Windows와 Linux는 각각 위 다섯 폴더로 나누어 관리합니다. 코드는 `src/`에서 수정하고, [개발 안내](docs/development.md)에 따라 `.local/` 실행 폴더를 조립합니다. 소스 파일 매핑표가 저장소의 경로를 릴리스의 실행 경로로 연결하므로, 실행 폴더 안에는 기존 `experiments/` 이름이 남아 있습니다. 파일별 이동 내역은 [구조 설명](docs/architecture.md)에서 볼 수 있습니다.
 
 ## 검증 결과와 한계
 

@@ -24,7 +24,7 @@ def fixture(root, platform):
     history.write_text(json.dumps(baseline), 'utf-8')
     files = {}
     for n in names:
-        relative = f'src/{platform}/gui/' + n.split('/')[-1]
+        relative = f'src/{platform}/gui/' + {'core.py': 'session.py', 'app.py': 'window.py'}[n.split('/')[-1]]
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(b'original')
@@ -54,7 +54,7 @@ class RecordSourceChange(unittest.TestCase):
                 root = Path(tmp).resolve()
                 target, history = fixture(root, platform)
                 original = history.read_bytes()
-                selected = f'src/{platform}/gui/core.py'
+                selected = f'src/{platform}/gui/session.py'
                 with patch.object(change.assemble, 'ROOT', root):
                     for n in (1, 2):
                         (root / selected).write_text(f'edit {n}', 'utf-8')
@@ -72,10 +72,10 @@ class RecordSourceChange(unittest.TestCase):
             root = Path(tmp).resolve()
             target, _ = fixture(root, 'linux')
             original_map = target.read_bytes()
-            (root / 'src/linux/gui/core.py').write_bytes(b'edit')
-            (root / 'src/linux/gui/app.py').write_bytes(b'unselected')
+            (root / 'src/linux/gui/session.py').write_bytes(b'edit')
+            (root / 'src/linux/gui/window.py').write_bytes(b'unselected')
             with patch.object(change.assemble, 'ROOT', root), self.assertRaises(ValueError):
-                change.record('linux', ['src/linux/gui/core.py'], 'dev-1', 'Reason')
+                change.record('linux', ['src/linux/gui/session.py'], 'dev-1', 'Reason')
             self.assertEqual(target.read_bytes(), original_map)
 
     def test_model_repin_is_rejected(self):
@@ -85,9 +85,9 @@ class RecordSourceChange(unittest.TestCase):
             mapping = json.loads(target.read_text('utf-8'))
             mapping['external_files']['model.onnx'] = spec(b'other model')
             target.write_text(json.dumps(mapping), 'utf-8')
-            (root / 'src/linux/gui/core.py').write_bytes(b'edit')
+            (root / 'src/linux/gui/session.py').write_bytes(b'edit')
             with patch.object(change.assemble, 'ROOT', root), self.assertRaises(ValueError):
-                change.record('linux', ['src/linux/gui/core.py'], 'dev-1', 'Reason')
+                change.record('linux', ['src/linux/gui/session.py'], 'dev-1', 'Reason')
 
 
 if __name__ == '__main__':

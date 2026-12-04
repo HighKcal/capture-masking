@@ -1,0 +1,246 @@
+{
+  "recorded_on": "2026-12-04",
+  "baseline_commit": "3f245339de9127fa3244f27b1b357b37a75c3f35",
+  "method": "Review existing native evidence and compare source bytes; no new manual GUI run.",
+  "original_artifacts": "Retained by the maintainer in the original project tree; relative identifiers below are provenance, not files included in this public repository.",
+  "sources": {
+    "DIST-01-REVIEW": {
+      "original_relative_path": "output/dist-01-qa/final-native/REVIEW.md",
+      "sha256": "8c143696f5bb2a96780faa3d5143aeaf8bd8632eb50219e52623e66670762911"
+    },
+    "DIST-01-PIXELS": {
+      "original_relative_path": "output/dist-01-qa/final-native/pixel-comparison.json",
+      "sha256": "9e345e4554970f56628d8e2d94637c5508415cac1f96cf338819d5f81f8dd3af"
+    },
+    "DIST-01-PREVIEW": {
+      "original_relative_path": "output/dist-01-qa/final-native/preview-paste-parity.json",
+      "sha256": "9bf0469be1492171237f8e98c9ba7b706e7aa1fafb864eaa5d2f183ff47e3502"
+    },
+    "GUI-CHECK01-REPORT": {
+      "original_relative_path": "research/capture-ux-audit/gui-check/REPORT.md",
+      "sha256": "16104ea17cdeef93532b6668a4608ef000b9b629eb4fe1301665927c1a2a314f"
+    },
+    "GUI-CHECK01-FIXED": {
+      "original_relative_path": "research/capture-ux-audit/gui-check/fixed/result.json",
+      "sha256": "90d8ff5b9dbd1f921b054cb274dc4fc601c30e8daa73192c29bd9df6be5e7bab"
+    },
+    "GUI-LABEL03-REPORT": {
+      "original_relative_path": "experiments/type-label-masking-v2/REPORT.md",
+      "sha256": "f49f17eb83457032c56a3dda3392c69aa6bde184445bc984cc4e28429dbb2cdd"
+    },
+    "GUI-LABEL03-REVIEW": {
+      "original_relative_path": "experiments/type-label-masking-v2/REVIEW.md",
+      "sha256": "b080b08001ea119f22b4901b3239c91f7a5ab7f711c015d6bf2fe9ebe2c6c230"
+    },
+    "GUI-LABEL03-PIXELS": {
+      "original_relative_path": "experiments/type-label-masking-v2/reviewer/native-double-01.json",
+      "sha256": "810a904b92bd71cf168de1c639a0cea9b1092674a5657d162bb88f74ce6fbedd"
+    },
+    "GUI-LABEL03-PAINT": {
+      "original_relative_path": "experiments/type-label-masking-v2/reviewer/paint-double-01.json",
+      "sha256": "355e730d5b2feaf6ac1777e38d922c52d893c9252e86e6abae4d8401cba9dd16"
+    }
+  },
+  "source_relocation": {
+    "mapped_files": 137,
+    "byte_identical_src_files": 65,
+    "new_dependency": {
+      "path": "src/ocr-ner-link-v0/score.py",
+      "sha256": "97a54d45c66d80860b19bf865cc822d73d4adee5eab214d755c4e3e93f60ad0b",
+      "reason": "Existing evaluator imports score.py; restored the unchanged helper omitted from the initial handoff."
+    }
+  },
+  "rc1": {
+    "zip_sha256": "2575abfe5d6b1a6bc3e49fa0c038b605020e82a2930d0ad99f61a88299de0adb",
+    "environment": "Windows 11 build 26300, 1920x1080, 96 DPI, Python 3.12.10, PySide6 6.12.0",
+    "native_receiver": "Independent Windows Ctrl+V receiver; not Paint",
+    "cases": [
+      {
+        "case": "capture-A-auto",
+        "actual_size": [
+          584,
+          161
+        ],
+        "equal": true,
+        "differing_pixels": 0,
+        "actual_rgb_sha256": "be32082f220f69287edcc8dda44c37652ca1cc94ca898882592771cdf84e20a2"
+      },
+      {
+        "case": "capture-B-zero-original",
+        "actual_size": [
+          344,
+          68
+        ],
+        "equal": true,
+        "differing_pixels": 0,
+        "actual_rgb_sha256": "62958d7c1296810bd312614419dabeac273312f384bf432a4bbeb5b97c7241f9"
+      },
+      {
+        "case": "individual-email-unchecked",
+        "actual_size": [
+          1120,
+          540
+        ],
+        "equal": true,
+        "differing_pixels": 0,
+        "actual_rgb_sha256": "809033ad3d5ff66d09c0dc340554a5effa8b8ba15e1fb3cb37abe01b626838d3",
+        "rois": {
+          "email_tail": {
+            "box": [
+              555,
+              344,
+              605,
+              367
+            ],
+            "equals_original": true,
+            "changed_pixels": 0
+          },
+          "name": {
+            "box": [
+              170,
+              173,
+              272,
+              204
+            ],
+            "equals_original": false,
+            "changed_pixels": 3162
+          },
+          "email": {
+            "box": [
+              177,
+              341,
+              605,
+              375
+            ],
+            "equals_original": true,
+            "changed_pixels": 0
+          }
+        }
+      },
+      {
+        "case": "off-fresh-original",
+        "actual_size": [
+          1120,
+          540
+        ],
+        "equal": true,
+        "differing_pixels": 0,
+        "actual_rgb_sha256": "14bea310a6db041995bd521ce33a16c1dbb45d0553288f0d7487edb31077765f"
+      }
+    ]
+  },
+  "gui_check01": {
+    "source_hashes": {
+      "flow_view.py": "40f30becb41969a114c69d92f64253c8a7e3dccc7658f9982423657d74f59e92",
+      "app.py": "ce5fa584d25628f42f8993e20df27baf524fd05e56b29ae633ec4fb1f6253c7a",
+      "flow_view.qss": "f51a0bddb50ffccb5cb96defa648aa252d2a5fd09a738693669f2ddeb480b550",
+      "flow_icons/tick.svg": "d288357337fe981085d9b3ae76ae6104ea5c324d88be783e11c68e9eda8a1c86"
+    },
+    "input_sha256": "e3c8d9548a2a739bebf567c0d4b1d033b2c41dcc97815ece961074ab86b63015",
+    "passed": true,
+    "copy": {
+      "width": 1120,
+      "height": 540,
+      "differing_pixels": 0,
+      "sha256": "aacd8009535c10e48a776350dde29d07dda326ad772b221846bae1d8a014f25d"
+    },
+    "steps": [
+      {
+        "label": "01-all",
+        "selection_count": 2,
+        "email_changed_pixels": 21950,
+        "email_tick": true
+      },
+      {
+        "label": "02-box-off",
+        "selection_count": 1,
+        "email_changed_pixels": 0,
+        "email_tick": false
+      },
+      {
+        "label": "03-row-on-hover",
+        "selection_count": 2,
+        "email_changed_pixels": 21950,
+        "email_tick": true
+      },
+      {
+        "label": "04-row-on-away",
+        "selection_count": 2,
+        "email_changed_pixels": 21950,
+        "email_tick": true
+      },
+      {
+        "label": "05-row-off",
+        "selection_count": 1,
+        "email_changed_pixels": 0,
+        "email_tick": false
+      },
+      {
+        "label": "06-box-on",
+        "selection_count": 2,
+        "email_changed_pixels": 21950,
+        "email_tick": true
+      },
+      {
+        "label": "07-none",
+        "selection_count": 0,
+        "email_changed_pixels": 0,
+        "email_tick": false
+      },
+      {
+        "label": "08-email-only",
+        "selection_count": 1,
+        "email_changed_pixels": 21950,
+        "email_tick": true
+      },
+      {
+        "label": "09-scrolled-name",
+        "selection_count": 1,
+        "email_changed_pixels": 21950,
+        "email_tick": null
+      },
+      {
+        "label": "10-scrolled-email",
+        "selection_count": 1,
+        "email_changed_pixels": 21950,
+        "email_tick": true
+      }
+    ]
+  },
+  "label03": {
+    "date": "2026-11-17",
+    "current_renderer_sha256": "1a9f73c9f8f79c375950f4020a8369a275613101e1c2678c1b7606cec3a6aea3",
+    "reuse_scope": "Same renderer bytes; historical app/core differed. Current synthetic renderer tests are run separately.",
+    "paint_saved_png_differing_pixels": 1848,
+    "paint_difference_inside_mask": 1272,
+    "paint_difference_outside_mask": 576
+  },
+  "current_checks": {
+    "python": "3.12.10",
+    "qt": "6.12.0",
+    "manual_gui": "not rerun",
+    "saved_private_case_tests": "not run; private catalog and saved analyses not published",
+    "new_release_build": "not run; historical RC1 lock and excluded assets retained",
+    "public_tests": {
+      "total": 141,
+      "passed": 139,
+      "skipped": 2,
+      "failures": 0,
+      "groups": {
+        "gui": {
+          "total": 72,
+          "skipped": 2
+        },
+        "coordinates": 20,
+        "masks": 15,
+        "labels": 29,
+        "layout": 5
+      }
+    },
+    "command": "<prepared GUI Python> -B -X utf8 scripts/test.py",
+    "syntax_checked_files": 97,
+    "source_bodies_unchanged": 65,
+    "relative_document_links": "pass",
+    "tracked_handoff_file_mapping": "137 targets exist"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "capture-masking-corresponding-source-v1",
+  "sources": [
+    {
+      "name": "pyside-setup-everywhere-src-6.12.0.tar.xz",
+      "package_path": "notices/sources/pyside-setup-everywhere-src-6.12.0.tar.xz",
+      "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.0-src/pyside-setup-everywhere-src-6.12.0.tar.xz",
+      "bytes": 18211772,
+      "sha256": "099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751",
+      "license": "LGPL-3.0-only",
+      "verification": "official_sha256_verified",
+      "checked_at": "2026-11-19"
+    },
+    {
+      "name": "qtbase-everywhere-src-6.12.0.tar.xz",
+      "package_path": "notices/sources/qtbase-everywhere-src-6.12.0.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtbase-everywhere-src-6.12.0.tar.xz",
+      "bytes": 51220268,
+      "sha256": "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307",
+      "license": "LGPL-3.0-only",
+      "verification": "official_sha256_verified",
+      "checked_at": "2026-11-19"
+    },
+    {
+      "name": "qtsvg-everywhere-src-6.12.0.tar.xz",
+      "package_path": "notices/sources/qtsvg-everywhere-src-6.12.0.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtsvg-everywhere-src-6.12.0.tar.xz",
+      "bytes": 2341876,
+      "sha256": "e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331",
+      "license": "LGPL-3.0-only",
+      "verification": "official_sha256_verified",
+      "checked_at": "2026-11-19"
+    },
+    {
+      "name": "geos-3.14.1.tar.bz2",
+      "package_path": "notices/sources/geos-3.14.1.tar.bz2",
+      "url": "https://download.osgeo.org/geos/geos-3.14.1.tar.bz2",
+      "bytes": 7013834,
+      "sha256": "3c20919cda9a505db07b5216baa980bacdaa0702da715b43f176fb07eff7e716",
+      "license": "LGPL-2.1-or-later",
+      "verification": "measured_on_official_https_download_no_separate_upstream_checksum_found",
+      "checked_at": "2026-11-19"
+    }
+  ],
+  "local_modifications": "none_by_capture_masking",
+  "scope": "PySide/Shiboken 6.12.0, Qt 6.12.0 QtBase (Core/Gui/Widgets/Test and selected native plugins)/QtSvg, and Shapely-bundled GEOS 3.14.1",
+  "limitations": [
+    "Official binary wheel build was not independently reproduced.",
+    "Final inventory must contain no additional LGPL modules or FFmpeg without matching corresponding source.",
+    "Distributor must package these source archives or maintain equivalent source access under the applicable license."
+  ]
+}

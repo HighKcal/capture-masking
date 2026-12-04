@@ -103,7 +103,7 @@ Windows와 Linux는 각각 위 다섯 폴더로 나누어 관리합니다. 코�
 
 | 구분 | 확인한 내용 |
 |---|---|
-| [0.1.2 기본 실행](docs/qa/runtime-layout.json) | Windows 11과 Ubuntu 24.04의 가상 X11에서 새 폴더 구조로 앱을 실행하고 합성 PNG의 후보 5개와 가림 결과를 확인했습니다. |
+| [0.1.2 기본 실행](docs/qa/runtime-layout.json) | Windows 11과 WSL2 Ubuntu 24.04(Xvfb/X11)에서 새 폴더 구조로 앱을 실행하고 합성 PNG의 후보 5개와 가림 결과를 확인했습니다. |
 | [이전 구조의 소스 실행 절차](docs/qa/source-reproduction.json), 2026-12-04 | 공개 ZIP과 DEB의 해시를 확인하고 두 OS에서 앱을 실행했습니다. 합성 PNG의 후보 5개를 찾아 가렸으며, Windows OpenMP 다운로드도 확인했습니다. |
 | 저장소 자동 검사 | 소스 파일 일치 여부, 실행 폴더 조립, 압축 해제, 모델 해시 유지와 코드 변경 기록을 검사하는 13개 테스트입니다. Windows와 Ubuntu CI에서 실행하며 모델 추론은 포함하지 않습니다. |
 | [Windows 앱 테스트](docs/qa/windows-native.json) | GUI, 분석, 이미지 복사를 다루는 7개 항목을 확인했습니다. 다른 프로세스가 클립보드를 사용 중인 상황도 3가지로 나누어 테스트했습니다. |

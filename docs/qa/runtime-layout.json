@@ -133,7 +133,23 @@
       "members": 10844,
       "crc": "PASS",
       "replacements_verified": 140
-    }
+    },
+    "release_entrypoint": {
+      "platform": "windows",
+      "entrypoint": "가림캡처.exe",
+      "gui_source": "src/windows/start.py",
+      "window_visible": true,
+      "window_title": "가림캡처",
+      "status": "PASS",
+      "normal_exit": true
+    },
+    "extracted_archive": {
+      "source_config_files_verified": 131,
+      "external_assets_verified": 3,
+      "matches_current_repository": true,
+      "legacy_experiments_directory": false
+    },
+    "current_map_sha256": "4f3c9ded89de65e9aa803f0b3c299297b4e4e481132082bd1d6ceb51d6bed161"
   },
   "linux": {
     "environment": "WSL2 Ubuntu 24.04.4 x86_64; Xvfb/X11; bundled Python 3.12.16",
@@ -165,7 +181,23 @@
       "source_commit": "5e8984742df6cb27ae63470759f1a22afe59028e",
       "source_layout": "src/linux",
       "runtime_donor_sha256": "5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5"
-    }
+    },
+    "release_entrypoint": {
+      "platform": "linux",
+      "entrypoint": "src/linux/runtime/launcher.py",
+      "gui_source": "src/linux/start.py",
+      "window_visible": true,
+      "window_title": "가림캡처",
+      "status": "PASS",
+      "normal_exit": true
+    },
+    "extracted_archive": {
+      "source_config_files_verified": 145,
+      "external_assets_verified": 4,
+      "matches_current_repository": true,
+      "legacy_experiments_directory": false
+    },
+    "current_map_sha256": "3c35cad6f4f6ce038dc89a4f29cfb7e21a9375c60fb0aa233834894e9f305644"
   },
   "corrected_path_failures": [
     "Stylesheet path expression corrected before GUI execution.",
@@ -180,5 +212,15 @@
   "public_fixture": {
     "path": "assets/linux/examples/synthetic.png",
     "sha256": "9bdbf7533720cf1fd583b6abc6c3a06ef17afd84e558ac07d533ead2015e7dcd"
-  }
+  },
+  "repository_checks": {
+    "command": "python -B scripts/test.py",
+    "passed": 13,
+    "failed": 0,
+    "scope": "Existing repository checks; no full GUI/capture/clipboard regression suite."
+  },
+  "source_identity": "Source and configuration bytes remain identical to build commit 5e8984742df6cb27ae63470759f1a22afe59028e; later changes document archives and verification.",
+  "validation_notes": [
+    "Ubuntu launcher window was closed normally with WM_DELETE_WINDOW; keyboard-close events in the temporary validation helper were not delivered reliably. No product change was needed."
+  ]
 }

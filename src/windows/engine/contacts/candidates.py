@@ -1,9 +1,10 @@
 """Narrow original-source corrections for one phone split and one account tail."""
 
+
 from collections import Counter
 import re
 
-from fresh_protocol import digest
+from windows.runtime.request_protocol import digest
 
 
 VERSION = 'contact-candidates-v0.1'

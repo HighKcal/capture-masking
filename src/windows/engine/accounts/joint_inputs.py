@@ -1,5 +1,6 @@
 """Admit local images and bind previous evidence before using OCR/NER/detail."""
 
+
 from contextlib import contextmanager
 import hashlib
 import json
@@ -11,7 +12,7 @@ import tempfile
 import time
 import uuid
 
-from account2_output import (ACCOUNT01, ANALYSIS_FILES, CONFIRMATION, MANIFEST, RECALL, SHARED, api,
+from windows.engine.accounts.joint_output import (ACCOUNT01, ANALYSIS_FILES, CONFIRMATION, MANIFEST, RECALL, SHARED, api,
                              confined, digest, failure, load, read, sha)
 
 
@@ -224,7 +225,7 @@ def prepare_fresh(specs, target, from_manifest):
         return items, run_id, timing
     stage, start = 'OCR_preparation', time.perf_counter()
     try:
-        from adapters.rapid import Adapter
+        from windows.engine.ocr.rapid import Adapter
         adapter = Adapter(api.support.ASSETS)
         if adapter.metadata != read(OCR_CONFIGURATION)['metadata']:
             raise ValueError('OCR settings differ from the pinned configuration')

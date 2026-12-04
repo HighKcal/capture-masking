@@ -1,12 +1,13 @@
-"""Linux GUI entry point; normally invoked by python3 launch_linux.py.
+"""Launch the platform GUI from the bundled src tree."""
 
-The source under experiments/gui-selection-v0 is the active product code.
-Relative module paths are bound to this extraction, not the working directory.
-"""
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[2]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import runpy
 import sys
 from pathlib import Path
 
-directory = Path(__file__).resolve().parent / 'experiments' / 'gui-selection-v0'
+directory = _APP_ROOT / 'src/linux'
 sys.path.insert(0, str(directory))
-runpy.run_path(str(directory / 'app.py'), run_name='__main__')
+runpy.run_path(str(_APP_ROOT / 'src/linux/gui/window.py'), run_name='__main__')

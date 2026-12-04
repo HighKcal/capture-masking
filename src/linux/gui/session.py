@@ -3,8 +3,11 @@
 Document는 원본 RGB와 분석의 결합, Plan은 특정 선택의 원본 픽셀 마스크,
 Session은 현재 입력·승인·출력의 수명을 맡는다. Qt나 추론 프로세스는 다루지
 않으며, app.Window가 작업 완료를 GUI 스레드에서 Session에 반영한다.
-기존 experiments 경로는 배포 제품의 동적 import 경로이므로 유지한다.
+제품 모듈은 src 아래의 플랫폼별 기능 폴더에서 불러온다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 import sys
 sys.dont_write_bytecode = True
 
@@ -17,19 +20,19 @@ from types import ModuleType
 
 import numpy as np
 from PIL import Image
-import type_labels
+import linux.output.labels as type_labels
 
 VERSION = 'GUI-LABEL03-v0.1'
 DEFAULT_PRESENTATION = 'type_label'
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / 'ocr-integration-v0'))
-from dependencies import load
+HERE = _APP_ROOT / 'src/linux'
+sys.path.insert(0, str(_APP_ROOT / 'src/linux/engine/pipeline'))
+from linux.engine.pipeline.dependencies import load
 # 계산 API의 실제 소유 모듈을 기존 이름으로 한 번만 로드한다. 저장 분석의
 # 재수출 사슬을 거치지 않으며, 나중에 저장본/worker가 import해도 같은 객체다.
-api = load('integration', HERE.parent / 'ocr-integration-v0/integration.py')
-mm = load('mask_method', HERE.parent / 'ocr-coordinate-refinement-v1/mask_method.py')
-_TAIL_PATH = HERE.parent / 'contact-coordinate-fix-v0/tail_boundary.py'
+api = load('integration', _APP_ROOT / 'src/linux/engine/pipeline/integration.py')
+mm = load('mask_method', _APP_ROOT / 'src/linux/engine/geometry/masking.py')
+_TAIL_PATH = _APP_ROOT / 'src/linux/engine/geometry/boundary.py'
 _TAIL_BYTES = _TAIL_PATH.read_bytes()
 _TAIL_SHA = hashlib.sha256(_TAIL_BYTES).hexdigest()
 tail_boundary = ModuleType('gui_terminal_ink_separator')
@@ -61,7 +64,7 @@ def rgb_hash(rgb):
 
 
 def catalog():
-    return json.loads((HERE / 'catalog.json').read_text(encoding='utf-8'))
+    return json.loads((_APP_ROOT / 'config/linux/gui/catalog.json').read_text(encoding='utf-8'))
 
 
 def upstream_issues(analysis):
@@ -136,7 +139,7 @@ def load_document(key):
             raise BoundaryError('INPUT_FORMAT_UNSUPPORTED')
     # 일반 JSON 로더로 대체하지 않는다. 생산 코드·입력·동결 방법·관계 소속을
     # account2_output의 전용 로더가 함께 검증한다. 배포 catalog는 기본적으로 비어 있다.
-    output = load('gui_account2_output', HERE.parent / 'account-field-link-v1/runtime/account2_output.py')
+    output = load('gui_account2_output', _APP_ROOT / 'src/linux/engine/accounts/joint_output.py')
     analysis, blobs, pil = output.load_analysis(directory)
     if (analysis['arm'] != 'improved' or analysis['analysis_digest'] != arm['analysis_digest']
             or analysis['identity']['image_id'] != key or pil.mode != 'RGB'
@@ -273,7 +276,7 @@ def build_plan(doc, selected_ids, generation, revision, fallback=True):
     이 계획의 token에 묶어 결정한다.
     """
     doc.validate()
-    from fresh_protocol import MAX_MASK_BYTES, MAX_CANDIDATES
+    from linux.runtime.request_protocol import MAX_MASK_BYTES, MAX_CANDIDATES
     if (len(doc.candidates) > MAX_CANDIDATES
             or (len(doc.candidates) + 4) * doc.rgb.shape[0] * doc.rgb.shape[1] > MAX_MASK_BYTES):
         raise BoundaryError('MASK_MEMORY_LIMIT')
@@ -568,7 +571,7 @@ class Session:
             return False
         doc.validate()
         if self.input is None:
-            from verified_input import ValidatedInput
+            from linux.runtime.validated_input import ValidatedInput
             self.accept_input(generation, ValidatedInput.from_document(doc))
         self.input.validate()
         identity = doc.analysis['identity']

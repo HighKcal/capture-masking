@@ -1,16 +1,19 @@
 """Read-only dependencies and file helpers for OCR-FIELD01."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import importlib.util
 from pathlib import Path
 import sys
 
-HERE=Path(__file__).resolve().parent
-OLD=HERE.parent/'ocr-ner-link-v0'
-TXT=HERE.parent/'text-detection-ab-v0'
+HERE=_APP_ROOT / 'src/linux/engine/fields'
+OLD=_APP_ROOT / 'src/linux/engine/pipeline'
+TXT=_APP_ROOT / 'src/linux/engine/detection'
 sys.path.insert(0,str(OLD))
-from support import read,write,sha,digest,jsonl,decode,finalize,overlay,validate_output,polygon_valid,raster,ASSETS,NER_PY,RAPID_PY,ocr_runner
-from link import bind_ocr,map_candidates,save_masked
+from linux.engine.pipeline.support import read,write,sha,digest,jsonl,decode,finalize,overlay,validate_output,polygon_valid,raster,ASSETS,NER_PY,RAPID_PY,ocr_runner
+from linux.engine.pipeline.ocr_binding import bind_ocr,map_candidates,save_masked
 sys.path.insert(0,str(TXT))
-from improved import improved_contacts
+from linux.engine.detection.rules import improved_contacts
 # Restore this experiment's namespace priority after loading read-only dependencies.
 sys.path.insert(0,str(HERE))
 

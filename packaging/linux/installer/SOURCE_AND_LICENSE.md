@@ -4,7 +4,7 @@
 
 ## 앱과 런타임
 
-- 앱 소스는 `/opt/garim-capture`에 들어 있습니다. 핵심 GUI·OCR·탐지·가림 코드는 이전 Linux 작업본 그대로입니다. 설치 경로 설정과 시스템 실행 항목을 추가했습니다.
+- 앱 소스는 `/opt/garim-capture/src/linux`에 기능별로 배치되어 있습니다. 0.1.2에서는 모듈 경로와 실행 항목을 이 구조에 맞췄고, GUI와 분석 동작, 모델은 유지했습니다.
 - CPython 3.12.16은 Astral python-build-standalone의 20261201 x86_64 GNU/Linux 배포입니다. 원본 취득 URL과 SHA-256은 `runtime/PACKAGE_ORIGIN.json`에 있습니다. Python 및 함께 들어간 구성요소 고지는 `runtime/python/`에 보존했습니다. 원 프로젝트: https://github.com/astral-sh/python-build-standalone/releases/tag/20261201 . Python 원본: https://www.python.org/downloads/source/ .
 - GUI/OCR/NER의 패키지와 `.dist-info` 메타데이터는 각각 `runtime/{gui,ocr,ner}/lib/python3.12/site-packages/`에 있습니다. 라이브러리 원본을 수정하지 않았습니다. 파일 단위로 분리돼 있어 원 라이선스가 허용하는 수정·교체·디버깅 권리를 제한하지 않습니다.
 - 모델·폰트의 원문 고지와 revision은 기존 `notices/`, `models/name/README.md`, `assets/fonts/`에 보존했습니다.

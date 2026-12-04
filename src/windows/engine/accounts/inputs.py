@@ -1,5 +1,8 @@
 """Local image decoding, standard cache reuse, and shared fresh model stages."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+
 from contextlib import contextmanager
 import hashlib
 import json
@@ -12,12 +15,12 @@ import tempfile
 import time
 import uuid
 
-from artifacts import EXPERIMENT, RECALL, SHARED, api, digest, failure, output_path, read, sha, write_json
+from windows.engine.accounts.artifacts import EXPERIMENT, RECALL, SHARED, api, digest, failure, output_path, read, sha, write_json
 
 
 CONFIRMATION = EXPERIMENT / 'confirmation'
 CONFIRMATION_MANIFEST = CONFIRMATION / 'sealed/eval/manifest.jsonl'
-OCR_CONFIGURATION = api.LINK / 'ocr-settings.json'
+OCR_CONFIGURATION = _APP_ROOT / 'config/windows/ocr-ner-link-v0/ocr-settings.json'
 SAFE_ID = re.compile(r'[A-Za-z0-9_-]+')
 SHA256 = re.compile(r'[0-9a-f]{64}')
 
@@ -218,7 +221,7 @@ def prepare_fresh(specifications, target, from_manifest):
 
     started = time.perf_counter()
     try:
-        from adapters.rapid import Adapter
+        from windows.engine.ocr.rapid import Adapter
         adapter = Adapter(api.support.ASSETS)
         if adapter.metadata != read(OCR_CONFIGURATION)['metadata']:
             raise ValueError('OCR settings differ from the pinned prior configuration')

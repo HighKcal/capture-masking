@@ -6,6 +6,9 @@ OCR/NER 원문은 요청 디렉터리의 산출물에만 담고 event에는 넣�
 동결 알고리즘/모델 핀은 정책의 일부이며 버전명에 v0가 있어도 현재 제품 경로다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 import hashlib
 import importlib.util
 import math
@@ -16,12 +19,12 @@ import subprocess
 import sys
 import time
 
-from fresh_protocol import (rc1_frozen_files, rc1_ocr_metadata,
+from linux.runtime.request_protocol import (rc1_frozen_files, rc1_ocr_metadata,
     ANALYSIS_SCHEMA, ENGINE_VERSION, MAX_CANDIDATES, MAX_DETAIL_TOKENS, MAX_MASK_BYTES,
     MAX_RESULT_BYTES, MAX_SEGMENTS, MAX_TEXT, MAX_UNITS, ProtocolError, atomic_json, digest,
     read_bound_json, read_json, sha, validate_snapshot,
 )
-from resident_protocol import (REAL_FIX_DIR, REAL_FIX_VERSION, real_fix_pins, read_real_fix_source, ACCOUNT_JOINT_SOURCE, ACCOUNT_JOINT_VERSION,
+from linux.runtime.model_protocol import (REAL_FIX_DIR, REAL_FIX_VERSION, real_fix_pins, read_real_fix_source, ACCOUNT_JOINT_SOURCE, ACCOUNT_JOINT_VERSION,
                                SPACED_EMAIL_SOURCE, SPACED_EMAIL_VERSION, read_spaced_email_source,
                                CONTACT_CANDIDATES_SOURCE, CONTACT_CANDIDATES_VERSION, DETAIL_GEOMETRY_SOURCE,
                                DETAIL_GEOMETRY_VERSION, contact_coordinate_pins, read_contact_candidates_source,
@@ -32,10 +35,10 @@ from resident_protocol import (REAL_FIX_DIR, REAL_FIX_VERSION, real_fix_pins, re
                                valid_model_result)
 
 
-HERE = Path(__file__).resolve().parent
-EXPERIMENTS = HERE.parent
-ACCOUNT2 = EXPERIMENTS / 'account-field-link-v1'
-OCR_CONFIGURATION = EXPERIMENTS / 'ocr-ner-link-v0/ocr-settings.json'
+HERE = _APP_ROOT / 'src/linux'
+EXPERIMENTS = _APP_ROOT / 'src/linux'
+ACCOUNT2 = _APP_ROOT / 'src/linux/engine/accounts'
+OCR_CONFIGURATION = _APP_ROOT / 'config/linux/ocr-ner-link-v0/ocr-settings.json'
 NER_REVISION = MODEL_PIN['revision']
 NER_WEIGHTS = MODEL_PIN['weights_sha256']
 DETECTION_STATUSES = {'ok', 'failure', 'partial_failure'}
@@ -70,10 +73,10 @@ def strip_exception_text(value):
 def load_runtime():
     # 배포본의 account-field-link-v1/runtime/run.py가 기존 단계 API를 묶는다.
     # 개발본 LOCALAPPDATA 경로로 되돌리면 배포용 모델/설정 결합이 깨진다.
-    runtime_dir = ACCOUNT2 / 'runtime'
+    runtime_dir = _APP_ROOT / 'src/linux/engine/accounts'
     sys.path.insert(0, str(runtime_dir))
     name = 'gui02_account2_run'
-    spec = importlib.util.spec_from_file_location(name, runtime_dir / 'run.py')
+    spec = importlib.util.spec_from_file_location(name, _APP_ROOT / 'src/linux/engine/accounts/runner.py')
     run = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(run)
     return run
@@ -234,8 +237,8 @@ def apply_real_fix(ocr, case, baseline, detection, relations, rgb):
     require_candidate_budget(detection['configs']['FULL'], ocr['input']['width'], ocr['input']['height'])
     try:
         modules = {name: _load_stage('_gui_real_fix_' + name[:-3], REAL_FIX_DIR / name, read_real_fix_source(name))
-                   for name in ('layout.py', 'phone.py', 'names.py')}
-        result, updated, phone_actions = modules['phone.py'].apply(ocr, detection, relations, rgb, layout=modules['layout.py'])
+                   for name in ('layout.py', 'phones.py', 'names.py')}
+        result, updated, phone_actions = modules['phones.py'].apply(ocr, detection, relations, rgb, layout=modules['layout.py'])
         result, updated, name_actions = modules['names.py'].apply(ocr, baseline, result, updated, rgb, layout=modules['layout.py'])
     except Exception:
         raise EngineFailure('real_fix_failed') from None
@@ -291,7 +294,7 @@ def frozen_sources():
     바이트를 요청/epoch에 묶는 계약이다. 새 소스 작업본에서 GUI 수정은 가능하지만
     실행 중 변경은 거부된다. 역사적 application.sha256을 갱신하는 함수가 아니다.
     """
-    method = ACCOUNT2 / 'METHOD_FREEZE.json'
+    method = _APP_ROOT / 'config/linux/account-field-link-v1/METHOD_FREEZE.json'
     try:
         frozen = rc1_frozen_files(method, METHOD_SHA)
     except ProtocolError:
@@ -299,7 +302,7 @@ def frozen_sources():
     # The constructors verify local weights themselves. Verify the code/settings
     # used here without rehashing all model files or opening evaluation inputs.
     sources = {Path(path) for path in frozen if Path(path).suffix == '.py'}
-    sources.update({OCR_CONFIGURATION, EXPERIMENTS / 'text-detection-ab-v0/models.json'})
+    sources.update({OCR_CONFIGURATION, _APP_ROOT / 'config/linux/text-detection-ab-v0/models.json'})
     hashes = {path: sha(path) for path in sorted(sources)}
     if any(path.resolve() != path or frozen.get(str(path)) != value for path, value in hashes.items()):
         raise EngineFailure('method_source_mismatch')
@@ -314,7 +317,7 @@ def frozen_sources():
     hashes.update(additional_source_pins())
     for name in PRODUCER_SOURCES:
         hashes[HERE / name] = sha(HERE / name)
-    return {path.relative_to(EXPERIMENTS.parent).as_posix(): value for path, value in hashes.items()}
+    return {path.relative_to(_APP_ROOT).as_posix(): value for path, value in hashes.items()}
 
 
 def verify_ner_reply(request_dir, case, job_sha, *, receipt=None):
@@ -362,16 +365,16 @@ def verify_ner_reply(request_dir, case, job_sha, *, receipt=None):
 
 
 def _run_isolated_ner(request_dir, executable, emit, timing, job_sha, source_hashes):
-    from resident_ner import _locked_stream
+    from linux.runtime.name_worker import _locked_stream
 
-    bootstrap = HERE / 'ner_bootstrap.py'
+    bootstrap = _APP_ROOT / 'src/linux/runtime/name_bootstrap.py'
     command = [str(executable), '-B', '-I', '-S', '-X', 'utf8',
                str(bootstrap), '--request-dir', str(request_dir), '--input-sha256', job_sha,
                '--producer-sha256', digest(source_hashes)]
     started = time.perf_counter()
     with _locked_stream(bootstrap) as pin:
         if hashlib.file_digest(pin, 'sha256').hexdigest() != source_hashes.get(
-                bootstrap.relative_to(EXPERIMENTS.parent).as_posix()):
+                bootstrap.relative_to(_APP_ROOT).as_posix()):
             raise EngineFailure('ner_isolated_sources_changed')
         process = subprocess.Popen(command, cwd=request_dir, stdin=subprocess.DEVNULL,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -398,7 +401,7 @@ def _run_isolated_ner(request_dir, executable, emit, timing, job_sha, source_has
 
 
 def _wait_for_ner_release(request_dir, request, timing):
-    from resident_broker import verify_release_receipt
+    from linux.runtime.name_broker import verify_release_receipt
 
     started = time.perf_counter()
     path = request_dir / 'ner-release.json'
@@ -478,7 +481,7 @@ def analyze(request, request_dir, emit, *, worker_startup_seconds=None, source_h
     run_id = 'rapid-gui02-' + request['request_id']
 
     with api.support.ocr_runner.python_network_guard():
-        from adapters.rapid import Adapter
+        from linux.engine.ocr.rapid import Adapter
 
         preparing_ocr = time.perf_counter()
         adapter = Adapter(api.support.ASSETS)
@@ -533,8 +536,8 @@ def analyze(request, request_dir, emit, *, worker_startup_seconds=None, source_h
     # 순서가 결과의 일부다: 이메일 꼬리/연락처 → FIELD → RECALL → ACCOUNT01
     # → ACCOUNT2 → 이름·계정 → 실제 사례 보정 → 공백 이메일 → 최종 좌표 연결.
     # 새 규칙은 여기와 fresh_consumer의 재검증 경로를 함께 검토해야 한다.
-    recall = run.load('_account02_previous_recall', run.RECALL / 'improvement.py').improve
-    account01 = run.load('_account02_previous_account', run.ACCOUNT01 / 'account_stage.py').supplement
+    recall = run.load('_account02_previous_recall', _APP_ROOT / 'src/linux/engine/detection/recall.py').improve
+    account01 = run.load('_account02_previous_account', _APP_ROOT / 'src/linux/engine/accounts/fields.py').supplement
     joint = load_account_joint()
     item = dict(ocr=ocr, case=case, rgb=rgb, baseline=baseline, identity=identity, timing=timing)
     previous, relations, email_tail = build_postprocess_baseline(run, item, recall, account01)
@@ -570,7 +573,7 @@ def analyze(request, request_dir, emit, *, worker_startup_seconds=None, source_h
                                    timing=timing, ocr_packages=ocr['engine']['packages'], ner_run=ner_run,
                                    ner_release_memory_idle=ner_idle_memory,
                                    ocr_python=sys.version, ocr_executable=sys.executable),
-                    producer=dict(name='gui-selection-v0/fresh_engine.py', version=ENGINE_VERSION, files=hashes))
+                    producer=dict(name='src/linux/engine/analysis.py', version=ENGINE_VERSION, files=hashes))
     analysis['analysis_digest'] = digest(analysis)
     return dict(analysis=analysis, blobs=dict(ocr=ocr, baseline=baseline, case=case, source=source,
                 transforms=transforms, detail=detail, detail_geometry=effective_detail,

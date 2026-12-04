@@ -1,4 +1,9 @@
 """Prepare three pinned CPU environments. Downloads packages, never user images."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import argparse
 import json
 import os
@@ -9,7 +14,7 @@ import sys
 import urllib.request
 import venv
 
-ROOT = Path(__file__).resolve().parent
+ROOT = _APP_ROOT
 
 
 def main():
@@ -36,14 +41,14 @@ def main():
         python = env / 'bin/python'
         subprocess.run([str(python), str(runner), 'install', '--disable-pip-version-check',
                         '--only-binary=:all:', '--extra-index-url', 'https://download.pytorch.org/whl/cpu',
-                        '-r', str(ROOT / 'requirements' / (role + '.txt'))], check=True)
+                        '-r', str(_APP_ROOT / 'requirements' / (role + '.txt'))], check=True)
         subprocess.run([str(python), str(runner), 'check'], check=True)
         paths[role] = str(python)
-    output = ROOT / 'runtime/linux-paths.json'
-    temporary = output.with_suffix('.tmp')
+    output = _APP_ROOT / 'runtime/linux-paths.json'
+    temporary = _APP_ROOT / 'runtime/linux-paths.tmp'
     temporary.write_text(json.dumps(paths, indent=2) + '\n', encoding='utf-8')
     os.replace(temporary, output)
-    print('Ready. Start with: python3 launch_linux.py')
+    print('Ready. Start with: python3 src/linux/runtime/launcher.py')
 
 
 if __name__ == '__main__':

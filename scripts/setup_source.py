@@ -175,7 +175,7 @@ def prepare_linux(output):
                                       f'version = {version}\nexecutable = {python}\n', encoding='utf-8')
         paths[role] = str(entry)
     (output / 'runtime/linux-paths.json').write_text(json.dumps(paths, indent=2) + '\n', encoding='utf-8')
-    return json.loads(subprocess.check_output([str(python), '-B', str(output / 'verify_linux.py')], text=True))
+    return json.loads(subprocess.check_output([str(python), '-B', str(output / 'src/linux/runtime/verify.py')], text=True))
 
 
 def main():

@@ -29,9 +29,13 @@ def record(platform, selected, version, reason):
             raise ValueError('Public asset manifest differs')
         asset_baseline = json.loads(asset_history.read_bytes())['files']
         baseline = baseline | {name: asset_baseline[name] for name in mapping.get('external_files', {})}
-    expected_names = set(mapping['files']) | set(mapping.get('external_files', {}))
-    if set(baseline) != expected_names:
-        raise ValueError('Source map membership differs from the original manifest')
+    if mapping['schema'] == 'garim-source-layout-v2':
+        asset_baseline = baseline
+        baseline = assemble.layout_baseline(mapping) | {name: asset_baseline[name] for name in mapping.get('external_files', {})}
+    else:
+        expected_names = set(mapping['files']) | set(mapping.get('external_files', {}))
+        if set(baseline) != expected_names:
+            raise ValueError('Source map membership differs from the original manifest')
     if not version.strip() or not reason.strip():
         raise ValueError('A source version and reason are required')
     selected = set(selected)

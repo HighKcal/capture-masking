@@ -5,6 +5,9 @@
 안에서 처리한다. 체크 상태는 가림 선택, 행 포커스는 위치 탐색이다. 두 상태를 혼동하면 선택하지 않은 후보를 가렸다고 표시할 수 있다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,10 +22,10 @@ from PySide6.QtWidgets import (
 
 import numpy as np
 
-import core
+import windows.gui.session as core
 
 
-ICONS = Path(__file__).with_name('flow_icons')
+ICONS = _APP_ROOT / 'assets/windows/gui/flow_icons'
 TYPE_NAMES = {'NAME': '이름', 'PHONE': '전화번호', 'EMAIL': '이메일', 'ACCOUNT_ID': '계정'}
 
 
@@ -143,7 +146,7 @@ class CandidateDelegate(QStyledItemDelegate):
 
     def __init__(self, tree):
         super().__init__(tree)
-        self.tick = QIcon(str(ICONS / 'tick.svg'))
+        self.tick = QIcon(str(_APP_ROOT / 'assets/windows/gui/flow_icons/tick.svg'))
 
     def sizeHint(self, option, index):
         return QSize(120, 65)
@@ -570,7 +573,7 @@ class FlowView(QWidget):
             button.setProperty('primary', True)
         self.setObjectName('flowRoot')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setStyleSheet(Path(__file__).with_name('flow_view.qss').read_text(encoding='utf8'))
+        self.setStyleSheet(_APP_ROOT / 'src/windows/gui/view.qss'.read_text(encoding='utf8'))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)

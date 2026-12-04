@@ -3,6 +3,9 @@
 The Wayland backend uses a single PipeWire frame; it does not invoke the GNOME
 Screenshot UI, write an unmasked screenshot file, or change the clipboard.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 from dataclasses import dataclass
 from pathlib import Path
 import time
@@ -11,10 +14,10 @@ import numpy as np
 from PySide6.QtCore import QEvent, QObject, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QImage, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QToolTip, QWidget
-import capture_backend as backend
-from capture_input import CapturedInput
-from fresh_protocol import digest, MAX_PIXELS, MAX_SIDE
-from linux_clipboard import image_rgb
+import linux.capture.backend as backend
+from linux.capture.input import CapturedInput
+from linux.runtime.request_protocol import digest, MAX_PIXELS, MAX_SIDE
+from linux.output.linux_clipboard import image_rgb
 
 
 @dataclass(frozen=True)
@@ -67,7 +70,7 @@ class SelectionOverlay(QWidget):
         self.selection_error = ''
         self.setAccessibleDescription('드래그를 놓으면 캡처 · 전체 화면은 Ctrl+A 후 Enter · Esc 취소')
         self.setWindowTitle('가림캡처 · 캡처 영역 선택')
-        self.focus_icon = QIcon(str(Path(__file__).with_name('flow_icons') / 'overlay-focus.svg'))
+        self.focus_icon = QIcon(str(_APP_ROOT / 'assets/linux/gui/flow_icons/overlay-focus.svg'))
         self.hud_font = QFont('Noto Sans CJK KR')
         self.hud_font.setPixelSize(13)
         self.hud_font.setWeight(QFont.Weight.Medium)

@@ -5,18 +5,21 @@
 phase는 이 교환 순서, dispatch_seq는 같은 모델 세션 안의 요청 번호다.
 """
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 import os
 import hashlib
 from pathlib import Path
 import time
 import uuid
 
-import fresh_protocol as protocol
-import resident_protocol as resident
-from process_group import ManagedProcess, ProcessError
+import linux.runtime.request_protocol as protocol
+import linux.runtime.model_protocol as resident
+from linux.runtime.linux_process import ManagedProcess, ProcessError
 
-HERE = Path(__file__).resolve().parent
-from runtime_paths import python_for
+HERE = _APP_ROOT / 'src/linux'
+from linux.runtime.interpreters import python_for
 NER_PY = python_for('ner')
 RELEASE_SCHEMA = 'gui06-ner-release-v1'
 
@@ -129,13 +132,13 @@ class NerBroker:
                    HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1')
         started = time.perf_counter()
         try:
-            from resident_ner import _locked_stream
-            self._bootstrap_pin = _locked_stream(HERE / 'resident_ner.py')
-            if hashlib.file_digest(self._bootstrap_pin, 'sha256').hexdigest() != self.epoch['pins'][str(HERE / 'resident_ner.py')]:
+            from linux.runtime.name_worker import _locked_stream
+            self._bootstrap_pin = _locked_stream(_APP_ROOT / 'src/linux/runtime/name_worker.py')
+            if hashlib.file_digest(self._bootstrap_pin, 'sha256').hexdigest() != self.epoch['pins'][str(_APP_ROOT / 'src/linux/runtime/name_worker.py')]:
                 raise protocol.ProtocolError('ner_launcher_changed')
             self.process = self.process_factory(
                 [str(self.interpreter), '-B', '-I', '-S', '-X', 'utf8',
-                 str(HERE / 'resident_ner.py'), '--runtime-dir', str(self.directory)], self.directory, env)
+                 str(_APP_ROOT / 'src/linux/runtime/name_worker.py'), '--runtime-dir', str(self.directory)], self.directory, env)
         except ProcessError as error:
             self.process = error.pending
             raise

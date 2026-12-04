@@ -20,7 +20,7 @@ class WindowsZip(unittest.TestCase):
                 z.writestr('runtime/lib.bin', bytes(range(256)) * 200)
                 z.writestr('start.py', b'print("old")\n')
                 z.comment = b'preserved runtime'
-            build_windows.overlay_zip(original, final, {'start.py': b'print("new")\n', 'LICENSE': b'MIT\n'})
+            build_windows.overlay_zip(original, final, {'start.py': b'print("new")\n', 'LICENSE': b'MIT\n'}, lambda name: name.startswith('runtime/'))
             with zipfile.ZipFile(original) as a, zipfile.ZipFile(final) as b:
                 self.assertIsNone(b.testzip())
                 self.assertEqual(a.read('runtime/lib.bin'), b.read('runtime/lib.bin'))

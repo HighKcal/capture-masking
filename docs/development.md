@@ -60,8 +60,9 @@ py -3.12 -B scripts/setup_source.py --platform windows
 .local/downloads/garim-capture-windows-x64-final-20261204-r1.zip
 .local/windows-release/          공개 ZIP 압축 해제본
 .local/windows/                  현재 Git 소스를 조립한 실행 작업본
-  start.py
-  experiments/                   src/windows에서 조립한 제품 코드
+  src/windows/start.py           Windows 진입점
+  src/windows/                   gui, engine, capture, output, runtime
+  config/windows/                분석 설정과 소스 검사 명세
   models/                        해시를 검증한 외부 모델
   runtime/gui/python.exe
   runtime/ocr/python.exe
@@ -140,14 +141,15 @@ python3.12 -B scripts/setup_source.py --platform linux \
   --archive .local/downloads/garim-capture_0.1.1-2_amd64.deb
 ```
 
-이 명령은 해시를 다시 검사한 뒤 `dpkg-deb --extract`로 풉니다. DEB 설치 스크립트를 실행하지 않습니다. 모델 3개와 Noto 폰트 1개의 원래 해시를 확인하고 **현재 Git 소스 179개**를 새 실행 폴더로 조립합니다.
+이 명령은 해시를 다시 검사한 뒤 `dpkg-deb --extract`로 풉니다. DEB 설치 스크립트를 실행하지 않습니다. 모델 3개와 Noto 폰트 1개의 원래 해시를 확인하고 소스와 설정 등 145개 파일를 새 실행 폴더로 조립합니다.
 
 ```text
 .local/downloads/garim-capture_0.1.1-2_amd64.deb
 .local/linux-release/opt/garim-capture/    공개 DEB의 실제 앱 루트
 .local/linux/                            현재 소스 실행 작업본
-  launch_linux.py
-  experiments/
+  src/linux/runtime/launcher.py   Ubuntu 진입점
+  src/linux/                     gui, engine, capture, output, runtime
+  config/linux/
   models/
   assets/fonts/NotoSansCJKkr-Regular.otf
   runtime/python/bin/python3.12           portable Python 3.12.16
@@ -198,7 +200,7 @@ python3.12 -B run.py --platform linux --app-root .local/linux \
 <a id="edit-source"></a>
 ## 소스를 수정하고 다시 실행하기
 
-1. `git switch -c work/my-change`로 브랜치를 만들고 `src/windows/` 또는 `src/linux/`의 기능별 폴더를 수정합니다. 예를 들어 화면은 `gui/window.py`, 선택 상태는 `gui/session.py`, OCR은 `engine/ocr/`에 있습니다. 소스 준비 도구가 `packaging/{platform}/source-map.json`에 따라 릴리스의 모듈 이름과 위치로 배치합니다. 조립된 `.local/` 파일을 직접 고치면 다음 소스 검사에서 불일치가 발생합니다.
+1. `git switch -c work/my-change`로 브랜치를 만들고 `src/windows/` 또는 `src/linux/`의 기능별 폴더를 수정합니다. 예를 들어 화면은 `gui/window.py`, 선택 상태는 `gui/session.py`, OCR은 `engine/ocr/`에 있습니다. 소스 준비 도구는 `packaging/{platform}/source-map.json`에 따라 같은 `src/<platform>/` 구조로 배치합니다. 조립된 `.local/` 파일을 직접 고치면 다음 소스 검사에서 불일치가 발생합니다.
 2. 변경 파일을 명시해 전후 해시·이유·새 소스 버전을 기록합니다. 아래 `gui/session.py`는 예시이므로 수정한 파일에 맞춰 `--file`을 바꿉니다. 여러 파일이면 `--file`을 반복합니다.
 
 ```powershell
@@ -234,7 +236,7 @@ Windows에 이미 있던 클립보드 후속 변경처럼 원 manifest와 `post_
 - **Linux 폴더를 이동함:** 저장소 루트에서 `python3.12 -B scripts/setup_source.py --platform linux --output .local/linux --runtime-only`로 생성된 경로를 재연결합니다.
 - **소스·모델 불일치:** 다운로드 파일과 Git diff를 먼저 확인합니다. `--runtime-only`도 소스와 모델 해시를 먼저 검사하며 검사 우회 옵션이 아닙니다.
 
-Linux의 기존 `setup_linux.py`는 requirements로 환경을 새로 설치하는 별도 경로입니다. 고정 모델을 다운로드하지 않으며, 이번 절차는 공개 DEB 런타임을 사용하므로 이를 실행할 필요가 없습니다. 이번 작업에서 PyPI 패키지 전체 재설치나 바이너리 재빌드를 검증한 것으로 표시하지 않습니다.
+Linux의 `src/linux/runtime/setup.py`는 requirements로 환경을 새로 설치하는 별도 경로입니다. 고정 모델을 다운로드하지 않으며, 이번 절차는 공개 DEB 런타임을 사용하므로 이를 실행할 필요가 없습니다. 이번 작업에서 PyPI 패키지 전체 재설치나 바이너리 재빌드를 검증한 것으로 표시하지 않습니다.
 
 <a id="checks"></a>
 ## 추가 시험과 검증 범위
@@ -242,11 +244,11 @@ Linux의 기존 `setup_linux.py`는 requirements로 환경을 새로 설치하�
 | 명령 | 범위 |
 |---|---|
 | `python -B scripts/test.py` | 현재 13개 저장소 검사: 원 manifest/후속 변경 대응·조립 바이트·경로·구문·아카이브 검증·모델 핀 유지 |
-| `.local/windows/runtime/gui/python.exe -B scripts/test.py --suite windows-boundaries --assets-from .local/windows` | A1·R1~R4·B2 경계. GUI 의존성과 실제 모델 파일 해시 필요. 추론·OS 캡처·클립보드는 대역 |
-| `python3.12 -B scripts/test.py --suite linux-lifecycle` | 실제 프로세스 그룹 취소·부모 종료·세션 회수·symlink/hardlink 거부 |
+| `.local/windows/runtime/gui/python.exe -B scripts/test.py --suite windows-boundaries --assets-from .local/windows` | 64511bc 시점의 Windows A1·R1~R4·B2 경계 재현. GUI 의존성과 실제 모델 파일 해시 필요. 추론·OS 캡처·클립보드는 대역 |
+| `python3.12 -B scripts/test.py --suite linux-lifecycle` | 64511bc 시점의 Linux 프로세스 종료와 세션 회수 검사 재현 |
 
-Windows 경계 시험은 GUI 패키지가 있는 `.local/windows/runtime/gui/python.exe`로 실행합니다. 과거 평가본·round3의 고정 Git 커밋을 읽으므로 얕은 클론에서는 `git fetch --unshallow`로 이력을 보충해야 합니다. `--work <새 폴더>`로 결과를 보존할 수 있습니다.
+두 플랫폼의 과거 경계 시험은 Git의 64511bc 작업본을 별도로 펼쳐 실행하며, 0.1.2 앱 검증 결과와 구분합니다. Windows 경계 시험은 GUI 패키지가 있는 `.local/windows/runtime/gui/python.exe`로 실행합니다. 과거 평가본·round3의 고정 Git 커밋을 읽으므로 얕은 클론에서는 `git fetch --unshallow`로 이력을 보충해야 합니다. `--work <새 폴더>`로 결과를 보존할 수 있습니다.
 
-이번 [재현 기록](qa/source-reproduction.json)은 공개 파일 신규 다운로드 → 새 클론 → 소스 조립 → 실제 GUI·합성 입력 분석을 확인했습니다. Windows는 Microsoft CRT가 이미 준비된 PC였고, Linux는 시스템 라이브러리가 있는 WSL2 Ubuntu 24.04.4의 Xvfb 환경이었습니다. Linux APT 의존성 명령은 해당 환경에서 설치 시뮬레이션을 통과했습니다. OS 신규 설치·새 Windows의 CRT 설치·이번 변경 후 물리 캡처/클립보드·실제 Wayland 재시험은 수행하지 않았습니다.
+이전 구조의 [재현 기록](qa/source-reproduction.json)은 공개 파일 신규 다운로드 → 새 클론 → 소스 조립 → 실제 GUI·합성 입력 분석을 확인했습니다. Windows는 Microsoft CRT가 이미 준비된 PC였고, Linux는 시스템 라이브러리가 있는 WSL2 Ubuntu 24.04.4의 Xvfb 환경이었습니다. Linux APT 의존성 명령은 해당 환경에서 설치 시뮬레이션을 통과했습니다. OS 신규 설치·새 Windows의 CRT 설치·이번 변경 후 물리 캡처/클립보드·실제 Wayland 재시험은 수행하지 않았습니다.
 
 PR #5의 인계본 시험과 이후 원 리팩터링·플랫폼 시험은 [이력](history/refactoring/README.md)에 구분해 보존합니다. 과거 결과를 현재 소스의 전체 실행 결과로 합산하지 않습니다.

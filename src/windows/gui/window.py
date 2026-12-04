@@ -5,6 +5,11 @@
 Session의 명시 전이를 호출하고 FlowView에 표시값을 전달한다. controller 알림과 로컬 계산 결과는 Bridge 신호를 통해 돌아오며,
 현재 세대/의도/출력 token에 맞는 결과만 채택한다. start.py가 이 파일을 실행한다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+import sys as _sys
+_sys.path.insert(0, str(_APP_ROOT / 'src'))
 import sys
 sys.dont_write_bytecode = True
 
@@ -20,17 +25,17 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
     QFileDialog, QLabel, QMainWindow, QMessageBox,
     QTextEdit, QVBoxLayout)
 
-import core
-from fresh_controller import FreshController
-from fresh_protocol import ProtocolError
-from capture_ui import CaptureFlow
-from capture_notice import CaptureNotice
-from compact_waiting import CompactWaiting
+import windows.gui.session as core
+from windows.runtime.controller import FreshController
+from windows.runtime.request_protocol import ProtocolError
+from windows.capture.controller import CaptureFlow
+from windows.gui.capture_notice import CaptureNotice
+from windows.gui.progress import CompactWaiting
 # 이전 app.ImageView/qimage 등의 이름도 import alias로 유지한다.
-from flow_view import (FlowState, FlowView, WindowPages, TYPE_NAMES, PNG_INPUT_ERRORS,
+from windows.gui.view import (FlowState, FlowView, WindowPages, TYPE_NAMES, PNG_INPUT_ERRORS,
                        ImageView, qimage, mask_image, checked_pixmap, describe_flow_state,
                        describe_input, describe_interruption, describe_progress, describe_result)
-from win_clipboard import ClipboardError, current_sequence, publish_rgb, verify_current
+from windows.output.windows_clipboard import ClipboardError, current_sequence, publish_rgb, verify_current
 
 
 CAPTURE_NOTICES = {

@@ -18,7 +18,7 @@ def inspect(platform, app_root):
     missing, changed = [], []
     # Historical build notes/index are replaced when a fresh release is built.
     required = {name: item for name, item in manifest['files'].items()
-                if name.startswith(('experiments/', 'assets/', 'models/')) or name == 'start.py'}
+                if name.startswith(('src/', 'config/', 'assets/', 'models/'))}
     required.update(manifest.get('external_files', {}))
     for name, item in required.items():
         path = app_root / name
@@ -56,9 +56,9 @@ def main():
             print('Prepare a platform bundle first; see docs/development.md.', file=sys.stderr)
         return 0 if ready else 2
     if args.platform == 'windows':
-        command = [str(app_root / 'runtime/gui/python.exe'), '-B', '-X', 'utf8', str(app_root / 'start.py')]
+        command = [str(app_root / 'runtime/gui/python.exe'), '-B', '-X', 'utf8', str(app_root / 'src/windows/start.py')]
     else:
-        command = [sys.executable, '-B', '-X', 'utf8', str(app_root / 'launch_linux.py')]
+        command = [sys.executable, '-B', '-X', 'utf8', str(app_root / 'src/linux/runtime/launcher.py')]
     if args.image:
         command.extend(['--image', args.image])
     if args.case:

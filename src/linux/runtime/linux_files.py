@@ -3,6 +3,7 @@
 flock coordinates this app's processes; it is not a Windows deny-write handle.
 Consumers additionally verify the descriptor identity and content hashes.
 """
+
 from contextlib import contextmanager
 import fcntl
 import json
@@ -102,7 +103,7 @@ def remove(path, parent, name, owner=None, *, expected_identity=None):
 
 
 def reap(root):
-    from fresh_protocol import canonical, hex_value, MAX_EVENT_BYTES
+    from linux.runtime.request_protocol import canonical, hex_value, MAX_EVENT_BYTES
     count = 0
     for path in root.iterdir():
         sid = path.name.removeprefix('session-')
@@ -131,7 +132,7 @@ def reap(root):
 
 
 def workers_quiet(session):
-    from process_group import group_active_count
+    from linux.runtime.linux_process import group_active_count
     for parent, directories, files in os.walk(session, followlinks=False):
         for name in directories:
             info = (Path(parent) / name).lstat()

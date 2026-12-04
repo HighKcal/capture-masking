@@ -1,16 +1,19 @@
 """Read-only shared imports; all writes are confined to this experiment."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 from pathlib import Path
 import sys
 import json
 import hashlib
 import importlib.util
 
-HERE = Path(__file__).resolve().parent
-LINK = HERE.parent / 'ocr-ner-link-v0'
-DATA = HERE.parent / 'ocr-fixtures-v0'
+HERE = _APP_ROOT / 'src/linux/engine/geometry'
+LINK = _APP_ROOT / 'src/linux/engine/pipeline'
+DATA = _APP_ROOT / 'src/linux/ocr-fixtures-v0'
 sys.path.insert(0, str(LINK))
-from support import digest, sha, read, jsonl, raster, polygon_valid, ASSETS, decode, finalize, ocr_runner
-from link import save_masked, bind_ocr, map_candidates
+from linux.engine.pipeline.support import digest, sha, read, jsonl, raster, polygon_valid, ASSETS, decode, finalize, ocr_runner
+from linux.engine.pipeline.ocr_binding import save_masked, bind_ocr, map_candidates
 sys.path.insert(0, str(HERE))
 
 IDENTITY_KEYS = ('image_id','ocr_run_id','file_sha256','rgb_sha256','width','height','ocr_sha256')
@@ -44,7 +47,7 @@ def verify_files(files, base=None):
             raise ValueError('Hash changed: '+str(path))
 
 def verify_freeze():
-    frozen = read(HERE/'METHOD_FREEZE.json')
+    frozen = read(_APP_ROOT / 'src/linux/engine/geometry/METHOD_FREEZE.json')
     if frozen['status'] != 'frozen_after_independent_review':
         raise ValueError('Independent review required')
     verify_files(frozen['files'])

@@ -1,4 +1,7 @@
 """ACCOUNT-02 v1.0.1: omit new role search when no account pair can witness it."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import copy
 from pathlib import Path
 import re
@@ -7,14 +10,14 @@ import time
 
 
 sys.dont_write_bytecode=True
-ROOT=Path(__file__).resolve().parent
-sys.path.insert(0,str(ROOT.parent/'ocr-integration-v0'))
-import dependencies as dep
-if Path(dep.__file__).resolve()!=ROOT.parent/'ocr-integration-v0/dependencies.py':
+ROOT=_APP_ROOT / 'src/windows/engine/accounts'
+sys.path.insert(0,str(_APP_ROOT / 'src/windows/engine/pipeline'))
+import windows.engine.pipeline.dependencies as dep
+if Path(dep.__file__).resolve()!=_APP_ROOT / 'src/windows/engine/pipeline/dependencies.py':
     raise ImportError('Foreign dependency loader')
 f=dep.field
-old=dep.load('account01_joint_dependency',ROOT.parent/'account-field-link-v0/account_stage.py')
-geo=dep.load('account02_joint_geometry',ROOT.parent/'account-field-link-v1/joint_geometry.py')
+old=dep.load('account01_joint_dependency',_APP_ROOT / 'src/windows/engine/accounts/fields.py')
+geo=dep.load('account02_joint_geometry',_APP_ROOT / 'src/windows/engine/accounts/geometry.py')
 VERSION='account-field-joint-v1.0.1'
 SETTINGS=dict(version=VERSION,labels='bounded_head_and_modifier_structure',roles='paired_fields_and_closed_cells',
               correction='counterevidence_only',max_pairs=4096,max_edges=256,

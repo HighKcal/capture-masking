@@ -1,7 +1,8 @@
 """Accept a previously deferred 3-line mobile number only inside one labeled panel."""
+
 import copy
 import re
-from fresh_protocol import digest
+from linux.runtime.request_protocol import digest
 
 VERSION='real-phone-v0.1'
 DECLARATION=re.compile(r'(?:내|제)\s*(?:전화\s*)?번호는')

@@ -1,5 +1,8 @@
 """Serialize standard integration analyses and COORD02 mask records locally."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
+
 import importlib.metadata as metadata
 import json
 from pathlib import Path
@@ -11,14 +14,14 @@ import uuid
 import numpy as np
 
 
-HERE = Path(__file__).resolve().parent
-EXPERIMENT = HERE.parent
-EXPERIMENTS = EXPERIMENT.parent
-sys.path.insert(0, str(EXPERIMENTS / 'ocr-integration-v0'))
-import integration as api
+HERE = _APP_ROOT / 'src/windows/engine/detection'
+EXPERIMENT = _APP_ROOT / 'src/windows/engine/detection'
+EXPERIMENTS = _APP_ROOT / 'src/windows'
+sys.path.insert(0, str(_APP_ROOT / 'src/windows/engine/pipeline'))
+import windows.engine.pipeline.integration as api
 
-sys.path.insert(0, str(EXPERIMENTS / 'ocr-coordinate-refinement-v1'))
-import mask_method
+sys.path.insert(0, str(_APP_ROOT / 'src/windows/engine/geometry'))
+import windows.engine.geometry.masking as mask_method
 
 
 MASK_METHOD = 'segment_hull_caps_v1'

@@ -1,5 +1,8 @@
 """Input and masking controls for the compact Windows capture window."""
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -9,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 
-ICONS = Path(__file__).with_name('compact_icons')
+ICONS = _APP_ROOT / 'assets/linux/gui/compact_icons'
 
 
 def app_icon():
@@ -20,7 +23,7 @@ def app_icon():
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor('#4640b8'))
     painter.drawRoundedRect(0, 0, 64, 64, 15, 15)
-    QIcon(str(ICONS / 'crop.svg')).paint(painter, 10, 10, 44, 44)
+    QIcon(str(_APP_ROOT / 'assets/linux/gui/compact_icons/crop.svg')).paint(painter, 10, 10, 44, 44)
     painter.end()
     return QIcon(tile)
 

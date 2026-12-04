@@ -23,10 +23,13 @@ def main():
     if hashlib.sha256(image.read_bytes()).hexdigest() != '9bdbf7533720cf1fd583b6abc6c3a06ef17afd84e558ac07d533ead2015e7dcd':
         raise ValueError('Public synthetic fixture changed')
     args.output.mkdir(parents=True, exist_ok=False)
-    sys.path.insert(0, str(app_root / 'experiments/gui-selection-v0'))
+    sys.path.insert(0, str(app_root / 'src'))
     from PySide6.QtWidgets import QApplication
     from PySide6.QtGui import QFontDatabase, QFont
-    from app import Window
+    if sys.platform == 'win32':
+        from windows.gui.window import Window
+    else:
+        from linux.gui.window import Window
     from PIL import Image
     import numpy as np
     app = QApplication([])

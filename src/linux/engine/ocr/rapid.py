@@ -1,4 +1,7 @@
 """Pinned RapidOCR baseline, with non-mutating evidence hooks around native steps."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import copy
 import hashlib
 import importlib.metadata as md
@@ -7,7 +10,7 @@ import os
 import math
 from pathlib import Path
 import numpy as np
-from common import ROOT,sha256,error
+from linux.engine.ocr.formats import ROOT,sha256,error
 
 MODELS = [('ch_PP-OCRv5_det_server.onnx','0f8846b1d4bba223a2a2f9d9b44022fbc22cc019051a602b41a7fda9667e4cad'),('korean_PP-OCRv5_rec_mobile.onnx','cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b')]
 
@@ -61,7 +64,7 @@ class Adapter:
             if sha256(dest/name)!=digest:raise ValueError('model SHA-256 mismatch')
         params={
             'Global.use_cls':False,'Global.return_word_box':False,'Global.return_single_char_box':False,
-            'Global.model_root_dir':str(dest),'Global.font_path':str(Path(__file__).resolve().parents[3]/'assets/fonts/NotoSansCJKkr-Regular.otf'),
+            'Global.model_root_dir':str(dest),'Global.font_path':str(_APP_ROOT / 'assets/fonts/NotoSansCJKkr-Regular.otf'),
             'Global.log_level':'warning','Global.text_score':0.5,
             'Det.engine_type':EngineType.ONNXRUNTIME,'Det.lang_type':LangDet.CH,'Det.model_type':ModelType.SERVER,'Det.ocr_version':OCRVersion.PPOCRV5,'Det.model_path':str(dest/MODELS[0][0]),
             'Rec.engine_type':EngineType.ONNXRUNTIME,'Rec.lang_type':LangRec.KOREAN,'Rec.model_type':ModelType.MOBILE,'Rec.ocr_version':OCRVersion.PPOCRV5,'Rec.model_path':str(dest/MODELS[1][0]),

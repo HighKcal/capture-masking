@@ -1,10 +1,11 @@
 """Bounded, conservative field relationships. No gold, case-name or NER access."""
+
 import copy
 import math
 import re
 import time
 import numpy as np
-from bridge import digest,polygon_valid,improved_contacts
+from linux.engine.fields.support import digest,polygon_valid,improved_contacts
 
 CONFIG=dict(version='ocr-field-relations-v1',max_units=300,max_paths=256,max_chain=3,max_branches=4,
     max_angle_deg=8.,height_ratio_min=.55,height_ratio_max=1.8,

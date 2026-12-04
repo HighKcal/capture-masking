@@ -4,11 +4,12 @@ Decision text alone loses gaps. Candidates keep exact original half-open Unicode
 code-point slices, including source whitespace. Separate OCR units can join only
 on one row inside the same visually established message panel.
 """
+
 import copy
 import re
 import unicodedata
 
-from fresh_protocol import digest
+from linux.runtime.request_protocol import digest
 
 
 VERSION = 'spaced-email-v0.1'

@@ -5,6 +5,9 @@ CaptureFlow가 future/overlay/숨긴 창의 수명을 소유한다. SelectionOve
 취소 후에도 획득 future와 큐의 RGB를 회수하기 전에는 창을 복원하거나 다음 캡처를
 시작하지 않는다. ScreenTracker 세대는 모니터 설정이 바뀌었다 돌아온 경우도 구별한다.
 """
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
@@ -21,9 +24,9 @@ from PySide6.QtCore import (QAbstractNativeEventFilter, QEvent, QObject, QPointF
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QImage, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QToolTip, QWidget
 
-import capture_backend as backend
-from capture_input import CapturedInput
-from fresh_protocol import digest, MAX_PIXELS, MAX_SIDE
+import windows.capture.backend as backend
+from windows.capture.input import CapturedInput
+from windows.runtime.request_protocol import digest, MAX_PIXELS, MAX_SIDE
 
 
 @dataclass(frozen=True)
@@ -136,7 +139,7 @@ class SelectionOverlay(QWidget):
         self.selection_error = ''
         self.setAccessibleDescription('드래그를 놓으면 캡처 · 전체 화면은 Ctrl+A 후 Enter · Esc 취소')
         self.setWindowTitle('가림캡처 · 주 모니터 영역 선택')
-        self.focus_icon = QIcon(str(Path(__file__).with_name('flow_icons') / 'overlay-focus.svg'))
+        self.focus_icon = QIcon(str(_APP_ROOT / 'assets/windows/gui/flow_icons/overlay-focus.svg'))
         self.hud_font = QFont('Noto Sans KR')
         self.hud_font.setPixelSize(13)
         self.hud_font.setWeight(QFont.Weight.Medium)
@@ -513,7 +516,7 @@ class CaptureFlow(QObject):
             if not self.tracker.current(self.binding):
                 self.finish('screen_changed')
                 return
-            from capture_input import thaw_metadata
+            from windows.capture.input import thaw_metadata
             metadata = thaw_metadata(payload.metadata)
             metadata.update({k: v for k, v in self.timings.items() if k != 'started'})
             selected = CapturedInput(payload.width, payload.height, payload.rgb_bytes,

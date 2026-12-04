@@ -1,4 +1,7 @@
 """Local experiment paths and immutable source helpers; no dataset content reads on import."""
+
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[4]
 import hashlib
 import importlib.util
 import json
@@ -6,15 +9,15 @@ import os
 from pathlib import Path
 import sys
 
-HERE = Path(__file__).resolve().parent
-EXP = HERE.parent
-OCR = EXP / 'ocr-adapters-v0'
-TXT = EXP / 'text-detection-ab-v0'
-DATA = EXP / 'ocr-fixtures-v0'
-ASSETS = EXP.parent
-RAPID_PY = EXP.parent / 'runtime/ocr/python.exe'
-NER_PY = EXP.parent / 'runtime/ner/python.exe'
-SAVED = [OCR / 'results' / s / 'run.json' for s in
+HERE = _APP_ROOT / 'src/windows/engine/pipeline'
+EXP = _APP_ROOT / 'src/windows'
+OCR = _APP_ROOT / 'src/windows/engine/ocr'
+TXT = _APP_ROOT / 'src/windows/engine/detection'
+DATA = _APP_ROOT / 'src/windows/ocr-fixtures-v0'
+ASSETS = _APP_ROOT
+RAPID_PY = _APP_ROOT / 'runtime/ocr/python.exe'
+NER_PY = _APP_ROOT / 'runtime/ner/python.exe'
+SAVED = [_APP_ROOT / 'src/windows/engine/ocr/results' / s / 'run.json' for s in
          ('rapid-fixture-dev', 'rapid-fixture-check', 'rapid-reference-final')]
 
 def read(path):
@@ -43,9 +46,9 @@ def module(name, path):
     return obj
 
 sys.path.insert(0, str(OCR))
-from common import decode, load_manifest, polygon_valid, validate_output, finalize, overlay
-ocr_runner = module('existing_ocr_runner', OCR / 'run.py')
-comparison = module('existing_comparison', EXP / 'ocr-comparison-v0/analyze.py')
+from windows.engine.ocr.formats import decode, load_manifest, polygon_valid, validate_output, finalize, overlay
+ocr_runner = module('existing_ocr_runner', _APP_ROOT / 'src/windows/engine/ocr/runner.py')
+comparison = module('existing_comparison', _APP_ROOT / 'src/windows/engine/ocr/image_metrics.py')
 raster = comparison.raster
 
 def confined_output(path):
@@ -55,7 +58,7 @@ def confined_output(path):
     return path
 
 def verify_freeze():
-    record = read(HERE / 'freeze.json')
+    record = read(_APP_ROOT / 'src/windows/engine/pipeline/freeze.json')
     if record.get('status') != 'frozen_after_independent_review':
         raise ValueError('Independent pre-freeze review required')
     for path, expected in record['files'].items():
@@ -67,7 +70,7 @@ def eval_rows(manifest):
     """Narrow new authorization; existing load_manifest/no_eval_path remain unchanged."""
     freeze = verify_freeze()
     manifest = Path(manifest).resolve()
-    expected = (DATA / 'eval/manifest.jsonl').resolve()
+    expected = _APP_ROOT / 'src/windows/ocr-fixtures-v0/eval/manifest.jsonl'
     if manifest != expected or sha(manifest) != freeze['eval_manifest_sha256']:
         raise ValueError('Only the explicitly frozen evaluation manifest is authorized')
     rows = jsonl(manifest)

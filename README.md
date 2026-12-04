@@ -95,7 +95,7 @@ licenses/            외부 구성요소의 라이선스 고지
 docs/                사용법과 개발 문서, 검증 기록
 ```
 
-Windows와 Linux는 각각 위 다섯 폴더로 나누어 관리합니다. 코드는 `src/`에서 수정하고, [개발 안내](docs/development.md)에 따라 `.local/` 실행 폴더를 조립합니다. 소스 파일 매핑표가 저장소의 경로를 릴리스의 실행 경로로 연결하므로, 실행 폴더 안에는 기존 `experiments/` 이름이 남아 있습니다. 파일별 이동 내역은 [구조 설명](docs/architecture.md)에서 볼 수 있습니다.
+Windows와 Linux는 각각 위 다섯 폴더로 나누어 관리합니다. 코드는 `src/`에서 수정하고, [개발 안내](docs/development.md)에 따라 `.local/` 실행 폴더를 조립합니다. 0.1.2부터 실행판도 같은 `src/windows/`, `src/linux/` 구조를 사용합니다. 소스 준비 도구는 코드와 설정의 경로 및 해시를 확인해 실행 폴더에 배치합니다. 파일별 이동 내역은 [구조 설명](docs/architecture.md)에서 볼 수 있습니다.
 
 ## 검증 결과와 한계
 

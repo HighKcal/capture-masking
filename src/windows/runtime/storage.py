@@ -9,6 +9,9 @@ Windows 파일 핸들과 디렉터리 identity를 유지해 경로 교체를 검
 
 from __future__ import annotations
 
+from pathlib import Path as _Path
+_APP_ROOT = _Path(__file__).resolve().parents[3]
+
 import ctypes
 import hashlib
 import importlib
@@ -29,16 +32,16 @@ from types import MappingProxyType
 import numpy as np
 from PIL import Image
 
-from capture_input import CapturedInput, CaptureInputError, thaw_metadata
-from fresh_protocol import (
+from windows.capture.input import CapturedInput, CaptureInputError, thaw_metadata
+from windows.runtime.request_protocol import (
     ENGINE_VERSION, REQUEST_SCHEMA, MAX_EVENT_BYTES, MAX_PIXELS, MAX_PNG_BYTES, MAX_SIDE,
     ProtocolError, atomic_json, canonical, hex_value, validate_request,
 )
-from win_job import _kernel
-from verified_input import ValidatedInput
+from windows.runtime.windows_process import _kernel
+from windows.runtime.validated_input import ValidatedInput
 
 
-_RUNTIME = Path(__file__).resolve().parent.parent / "account-field-link-v1" / "runtime"
+_RUNTIME = _APP_ROOT / 'src/windows/engine/accounts'
 _OWNER_FILE = "owner.json"
 _OWNER_SCHEMA = "capture-masking-gui02-session-v1"
 _MAX_SNAPSHOTS = 3
@@ -298,8 +301,8 @@ def _ordinary(path):
     location = str(_RUNTIME)
     sys.path.insert(0, location)
     try:
-        module = importlib.import_module("account2_inputs")
-        if Path(module.__file__).resolve() != _RUNTIME / "account2_inputs.py":
+        module = importlib.import_module("windows.engine.accounts.joint_inputs")
+        if Path(module.__file__).resolve() != _APP_ROOT / 'src/windows/engine/accounts/joint_inputs.py':
             raise ImportError("Unexpected input guard")
         return module.ordinary(path)
     finally:

@@ -16,7 +16,7 @@ from windows.engine.accounts.joint_output import (ACCOUNT01, ANALYSIS_FILES, CON
                              confined, digest, failure, load, read, sha)
 
 
-legacy = load('_account01_inputs', ACCOUNT01 / 'runtime/inputs.py')
+legacy = load('_account01_inputs', ACCOUNT01 / 'inputs.py')
 OCR_CONFIGURATION = legacy.OCR_CONFIGURATION
 PRIOR_METHOD = 'fe0bf123287d5ae33c419ef88d1a6647e9f34ff744cd8c32f3643077b7b9ad7e'
 PRIOR_FINAL = '43ec790e45476af3890d5cbbccfd55d999a0e9c2c8e4d20fdc23e89e20bba3ae'

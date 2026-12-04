@@ -23,7 +23,7 @@ from windows.runtime.request_protocol import (rc1_frozen_files, rc1_ocr_metadata
 HERE = _APP_ROOT / 'src/windows'
 EXPERIMENTS = _APP_ROOT / 'src/windows'
 METHOD = _APP_ROOT / 'config/windows/account-field-link-v1/METHOD_FREEZE.json'
-METHOD_SHA = '1dff921fa82ae058a7d03d540c1e178b7c15b2bd4d77d8d5c0fb979185be657f'
+METHOD_SHA = '3a99c568b6e2052b4385d86437ef68a6804538ea5d38cf6e1b12ef4f1597414b'
 ACCOUNT_JOINT_SOURCE = _APP_ROOT / 'src/windows/engine/accounts/linking.py'
 ACCOUNT_JOINT_SHA = '05f8bcb9263641b589e47d8cb4f34f87cabd0bbfe136ba10ee2590695c7dbdc6'
 ACCOUNT_JOINT_VERSION = 'account-field-joint-v1.0.1'

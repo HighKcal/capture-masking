@@ -8,7 +8,7 @@
     "src/windows/engine/accounts/artifacts.py": "2f2ac7e52626d5ac603b69e41df040a3e08c8ceb30895d9bf7e2701736befd1c",
     "src/windows/engine/accounts/inputs.py": "98d00cbdf15e3be92c38125248db7f61093576b9eecfb11b186be1163750fe8f",
     "src/windows/engine/accounts/geometry.py": "16410df3b4d9374a745190d348a7ca6d434fce876e6432fbd08e7d8176513868",
-    "src/windows/engine/accounts/joint_inputs.py": "629fa7f44408b4b1b54822409d0d515e66fd95b5587f76fedaa07a59319697df",
+    "src/windows/engine/accounts/joint_inputs.py": "e1ad6926489d97f966456d47ff8cbdabd76cb65bc39ab1c1629e071ee48e7d7b",
     "src/windows/engine/accounts/joint_output.py": "6e9d76c56a8d15a27d77e5b903eefd747db39e1ff81fdf905592519c7eaedeee",
     "src/windows/engine/accounts/runner.py": "f3426e166c8a9dba3b85e4f1f77472304b4401c264630e0cf977d9355daee341",
     "src/windows/engine/ocr/rapid.py": "0b2cc471ef45c56c0cf9fddee77e7cce048d55e170616f7a609b83c4a8ae2a54",

@@ -351,12 +351,12 @@
     "config/linux/account-field-link-v1/METHOD_FREEZE.json": {
       "repository_path": "config/linux/account-field-link-v1/METHOD_FREEZE.json",
       "bytes": 4763,
-      "sha256": "70570cc9ea26b4a90158376430fcb91f3ca46f50bfce9c6f89c0c8318b0af70c"
+      "sha256": "be14ffbbc4b444efd69d1ad87cfa843f4e14bd012bb52fbcb965822c1605df1a"
     },
     "src/linux/engine/accounts/joint_inputs.py": {
       "repository_path": "src/linux/engine/accounts/joint_inputs.py",
-      "bytes": 13590,
-      "sha256": "c731885a54f24a968ce6ee442ec5451b92a246edde6b3ae2a528603579b00554"
+      "bytes": 13582,
+      "sha256": "d2cfb59467c8721a723d73b24b5441bf8bb46a2bb7294bbb5e7cd59dc5d05a75"
     },
     "src/linux/engine/accounts/joint_output.py": {
       "repository_path": "src/linux/engine/accounts/joint_output.py",
@@ -601,7 +601,7 @@
     "src/linux/runtime/model_protocol.py": {
       "repository_path": "src/linux/runtime/model_protocol.py",
       "bytes": 27305,
-      "sha256": "a3e1ee02cbaed59c4bc3e6b2447497f0e106ab18daebc26042b56d66a3167765"
+      "sha256": "cb69a09be8af50354437f39893626efff752b47ca4ef689162d581c4f18810c1"
     },
     "src/linux/runtime/interpreters.py": {
       "repository_path": "src/linux/runtime/interpreters.py",
@@ -1080,7 +1080,7 @@
       },
       "after": {
         "bytes": 4763,
-        "sha256": "70570cc9ea26b4a90158376430fcb91f3ca46f50bfce9c6f89c0c8318b0af70c"
+        "sha256": "be14ffbbc4b444efd69d1ad87cfa843f4e14bd012bb52fbcb965822c1605df1a"
       },
       "reason": "0.1.2: functional runtime paths, qualified imports and their source integrity pins; existing algorithms and model/font pins retained."
     },
@@ -1090,8 +1090,8 @@
         "sha256": "7debc1aa438b2cea11503072ea557299c8cd09b3cb4f47e91c96588ec4c7f454"
       },
       "after": {
-        "bytes": 13590,
-        "sha256": "c731885a54f24a968ce6ee442ec5451b92a246edde6b3ae2a528603579b00554"
+        "bytes": 13582,
+        "sha256": "d2cfb59467c8721a723d73b24b5441bf8bb46a2bb7294bbb5e7cd59dc5d05a75"
       },
       "reason": "0.1.2: functional runtime paths, qualified imports and their source integrity pins; existing algorithms and model/font pins retained."
     },
@@ -1344,7 +1344,7 @@
       },
       "after": {
         "bytes": 27305,
-        "sha256": "a3e1ee02cbaed59c4bc3e6b2447497f0e106ab18daebc26042b56d66a3167765"
+        "sha256": "cb69a09be8af50354437f39893626efff752b47ca4ef689162d581c4f18810c1"
       },
       "reason": "0.1.2: functional runtime paths, qualified imports and their source integrity pins; existing algorithms and model/font pins retained."
     },

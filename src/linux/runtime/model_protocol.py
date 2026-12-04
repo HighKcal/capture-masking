@@ -23,7 +23,7 @@ from linux.runtime.request_protocol import (rc1_frozen_files, rc1_ocr_metadata,
 HERE = _APP_ROOT / 'src/linux'
 EXPERIMENTS = _APP_ROOT / 'src/linux'
 METHOD = _APP_ROOT / 'config/linux/account-field-link-v1/METHOD_FREEZE.json'
-METHOD_SHA = '70570cc9ea26b4a90158376430fcb91f3ca46f50bfce9c6f89c0c8318b0af70c'
+METHOD_SHA = 'be14ffbbc4b444efd69d1ad87cfa843f4e14bd012bb52fbcb965822c1605df1a'
 ACCOUNT_JOINT_SOURCE = _APP_ROOT / 'src/linux/engine/accounts/linking.py'
 ACCOUNT_JOINT_SHA = '4ea75ed1e98dbf88ed07576dff48dd710277a1920f727fb7f8f4d74903c0e14f'
 ACCOUNT_JOINT_VERSION = 'account-field-joint-v1.0.1'

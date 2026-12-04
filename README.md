@@ -22,7 +22,7 @@ PNG는 8비트 RGB 또는 완전히 불투명한 RGBA를 사용합니다. 개별
 
 Linux 소스는 Ubuntu 24.04의 X11과 nested GNOME Wayland에서 검증했고, 별도 설치 패키지는 Ubuntu 26.04 격리 환경에서 설치·실행·X11 캡처를 확인했습니다. 모든 물리 PC·GPU·다중 모니터·분수 배율에 대한 보장은 아닙니다.
 
-## 다운로드와 자료
+## 다운로드와 설치
 
 [최종 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/final-2026-12-04)에서 실행 파일과 `SHA256SUMS.txt`를 제공합니다.
 
@@ -31,10 +31,6 @@ Linux 소스는 Ubuntu 24.04의 X11과 nested GNOME Wayland에서 검증했고, 
 | Windows x64 | [최종 ZIP](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip): 짧은 경로에 전부 압축 해제 후 `가림캡처.exe` 실행 |
 | Ubuntu amd64 | [설치 패키지](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture_0.1.1-2_amd64.deb): `sudo apt install ./garim-capture_0.1.1-2_amd64.deb` |
 | 설치 조건·제거·문제 해결 | [설치 안내](docs/installation.md), [문제와 해결 기록](docs/troubleshooting.md) |
-| 실제 시연 | [약 3분 30초 영상과 재현 설명](docs/demo.md) |
-| 최종보고서 | [본문](docs/project-report.md), [공개 PDF](docs/deliverables/final-report.pdf) |
-| 발표 | [편집 가능한 PPTX](docs/deliverables/final-presentation.pptx), [PDF](docs/deliverables/final-presentation.pdf), [진행안](docs/presentation.md) |
-| 과제 요구사항 | [요구 항목별 증거](docs/submission-checklist.md) |
 
 Windows 최초 런타임 취득에는 인터넷이 필요할 수 있습니다. 이번 최종 Windows GUI 시험은 기존 구성요소를 준비한 상태에서 수행했으며 새 PC 최초 설치를 재시험한 것은 아닙니다. Ubuntu 패키지는 시스템 의존성을 APT로 취득할 수 있습니다. GitHub의 Source code ZIP은 모델·런타임이 포함된 실행판과 다릅니다.
 
@@ -76,7 +72,7 @@ python -B scripts/test.py
 |---|---|
 | 저장소 재현 | [소스 대응·조립·경로·구문·ZIP 도구 검사](docs/qa/platform-integration.json) 6개 통과. CI는 Windows·Ubuntu에서 같은 범위를 확인하며 모델 추론은 수행하지 않음 |
 | Windows | [실제 GUI·OCR/NER·픽셀 복사](docs/qa/windows-native.json) 7항목과 별도 프로세스 잠금 경합 3경우 통과 |
-| Linux | [새 조립본의 실제 추론](docs/qa/platform-integration.json), [실제 시연과 PNG·별도 수신기 픽셀 일치](docs/qa/demo-record.json) |
+| Linux | [새 조립본의 실제 추론](docs/qa/platform-integration.json), [PNG 저장·별도 수신기의 픽셀 일치](docs/qa/demo-record.json) |
 | Linux 설치판 | [Ubuntu 26.04.1 격리 환경 설치·실행·X11 캡처·붙여넣기·제거](docs/qa/linux-installer.json). App Center 버튼·26.04 Wayland는 미검증 |
 
 [OSS 조사와 원본 API 재현](docs/open-source.md), [구조와 상태 경계](docs/architecture.md), [정확도·최종 이미지 평가](docs/evaluation.md), [팀 역할과 PR](docs/collaboration.md)을 함께 제공합니다. 과거 GUI07의 탐지 F1 79.86%, 완전 가림 78.52%는 2026-11-14의 동결 표본 결과입니다. 최종본의 새 정확도나 수동 가림 대비 시간 절감 수치로 제시하지 않습니다.

@@ -1,53 +1,70 @@
 # 가림캡처
 
-Windows에서 화면 영역을 캡처하거나 PNG를 불러와 개인정보 후보를 찾고, 선택한 영역의 픽셀을 가려 미리보기와 이미지 클립보드 복사를 제공한다. 이름·전화번호·이메일·계정 후보를 처리하며, 모든 개인정보 탐지나 Windows 전체의 공유 차단을 보장하지 않는다.
+화면과 문서 이미지를 공유하는 사용자가 개인정보를 하나씩 찾아 가리는 부담을 줄이는 데스크톱 앱입니다. RapidOCR·한국어 이름 모델·OpenCV·PySide6를 연결해 이름·전화번호·이메일·계정 ID 후보를 찾고, 선택한 영역의 실제 픽셀을 가립니다. 모든 개인정보 탐지나 운영체제 전체의 공유 차단을 보장하지 않습니다.
 
-## 소스 코드 바로가기
+오픈소스기초설계 **3분반(재수강반) · 12팀** 프로젝트입니다.
 
-| 목적 | 위치 |
-|---|---|
-| 앱 진입점·화면·선택 상태 | [app.py](src/gui/app.py), [GUI 소스](src/gui/) |
-| 캡처·파일 입력 | [capture_backend.py](src/gui/capture_backend.py), [capture_input.py](src/gui/capture_input.py) |
-| 픽셀 마스킹·유형 라벨 | [core.py](src/gui/core.py), [type_labels.py](src/gui/type_labels.py) |
-| OCR·분석 처리 | [OCR 통합](src/ocr-integration-v0/), [분석 엔진](src/gui/fresh_engine.py) |
-| 자동 시험 | [tests/](tests/), [시험 실행기](scripts/test.py) |
-| 실제 실행 기록 | [입력](docs/qa/windows-input.md), [마스킹](docs/qa/masking.md), [GUI·복사](docs/qa/gui-flow.md) |
+![공개 합성 입력을 실제 Linux GUI에서 분석해 다섯 후보를 가린 화면](docs/images/linux-gui.png)
 
-## 프로젝트 구조
+2026-12-04 공개 저장소 소스를 새 폴더로 조립해 실제 OCR·이름 모델로 실행한 화면입니다. 단일 합성 사례의 성공을 일반적인 탐지 정확도로 확대하지 않습니다.
+
+## 플랫폼과 사용 흐름
+
+| | Windows | Linux |
+|---|---|---|
+| 소스 | [Windows 코드](src/windows/), [앱](src/windows/gui/app.py) | [Linux 코드](src/linux/), [앱](src/linux/gui/app.py) |
+| 입력 | 주 모니터 영역 캡처·PNG | X11/Wayland 영역 캡처·PNG |
+| 가림 | ON/OFF·완전 자동·개별 승인 | ON/OFF·완전 자동·개별 승인 |
+| 결과 | 미리보기·이미지 복사 | 미리보기·이미지 복사·PNG 저장 |
+| 자동 복사 | ON·완전 자동의 정상 직접 캡처 | 자동 복사 없음, 결과 확인 후 버튼 사용 |
+
+PNG는 8비트 RGB 또는 완전히 불투명한 RGBA를 사용합니다. 개별 승인에서는 모든 후보가 선택된 상태에서 시작하며 항목별·전체 선택과 해제가 가능합니다. 정상 후보 0개와 분석 실패·취소는 구분합니다. 공유 전 결과를 확인하세요.
+
+Linux 소스는 Ubuntu 24.04의 X11과 nested GNOME Wayland에서 검증했고, 별도 설치 패키지는 Ubuntu 26.04 격리 환경에서 설치·실행·X11 캡처를 확인했습니다. 모든 물리 PC·GPU·다중 모니터·분수 배율에 대한 보장은 아닙니다.
+
+최종 실행 파일은 [Releases](https://github.com/HighKcal/capture-masking/releases)에 게시합니다. 현재 저장소 통합에 맞춘 최종 배포 검증과 게시를 진행 중입니다. 이전 RC1 ZIP을 현재 리팩터링 소스의 실행판으로 취급하지 않습니다.
+
+## 저장소 구조
 
 ```text
-capture-masking/
-├── run.py                 # 실행 전 점검과 앱 진입점
-├── src/
-│   ├── gui/               # GUI·입력·선택·출력·분석 워커
-│   └── *-v*/              # OCR·탐지·좌표 연결의 버전별 분석 모듈
-├── tests/                 # gui, coordinates, masks, labels, layout 등
-├── assets/fixtures/       # 공개 합성 PNG 3개
-├── scripts/test.py        # 공개 시험·비공개 사례 시험 실행
-├── packaging/rc1/         # 기존 RC1 조립·검사·고지·고정 명세
-└── docs/                  # 개발 안내·QA·과거 기록
+src/windows/       Windows 최종 리팩터링 코드
+src/linux/         Linux GUI·캡처·프로세스·파일·출력 코드
+config/            플랫폼별 동결 설정과 모델 명세
+assets/            아이콘·사전·토크나이저·공개 합성 예제
+tests/             플랫폼 시험과 저장소 재현 검사
+requirements/linux/ Linux GUI/OCR/NER 의존성
+packaging/         소스 대응표와 플랫폼 배포 도구
+licenses/          외부 구성요소 고지
+docs/              개발 안내·QA·실제 변경 이력
 ```
 
-제품 소스, 시험 코드, 입력 자료를 분리했다. 분석 모듈의 버전 이름은 동결 명세·producer 식별자와 연결되어 있어 유지한다. 이전·현재 경로는 [이동 목록](docs/project-layout.json)에 있다.
+Windows와 Linux는 서로 다른 OS 계약을 갖는 소스 트리입니다. 분석 단계의 버전 이름은 고정 명세·동적 로더와 연결되어 유지합니다. `scripts/assemble.py`가 소스·설정·자산·시험을 검증된 실행용 배치로 조립하므로 GitHub의 보기 좋은 경로와 실행판의 고정 경로를 혼동하지 않습니다.
 
-## 실행과 개발
+## 개발과 확인
 
-Windows 개발 환경에서 저장소 루트를 기준으로 실행한다.
+Python 3.12에서 모델이나 GUI 없이 저장소의 소스 대응을 검사합니다.
 
-```powershell
-python -B run.py --check
-python -B run.py
+```bash
+python -B scripts/assemble.py --platform windows --check
+python -B scripts/assemble.py --platform linux --check
+python -B scripts/test.py
 ```
 
---check는 파일·패키지·하위 Python의 존재를 확인하며 GUI를 열거나 다운로드하지 않는다. 미준비 항목이 있으면 목록과 종료 코드 2를 반환한다. 모델·소스 무결성 검사는 실제 분석 엔진에서 계속 수행한다.
+설치와 플랫폼 시험은 [개발 안내](docs/development.md)를 확인하세요. 가중치·대용량 런타임은 Git에 중복 저장하지 않습니다. 모델/폰트/런타임을 갖추지 않은 소스 폴더만으로 전체 앱이 실행된다고 주장하지 않습니다.
 
-공개 저장소에는 모델 가중치·개인 경로가 담긴 동결 설정·저장 분석·일부 아이콘을 포함하지 않는다. 새 클론만으로 전체 GUI/OCR 실행이나 RC1 재빌드가 완료되지는 않는다. 준비 조건과 시험 명령은 [개발 안내](docs/development.md), 배포 이력은 [RC1 안내](packaging/rc1/README.md)를 따른다.
+## 실제 변경과 검증
 
-## 통합과 검증 상태
+- 네 역할의 팀 인계 PR #1~#4 이후, 원 평가본과 **실제 1~4차 리팩터링·UI 보완**을 [단계별 PR과 manifest](docs/history/refactoring/README.md)로 연결했습니다.
+- Windows 제품 소스는 `ui-final` 보관본 152개 파일과 대응합니다. Linux는 실제 검증된 소스 183개 중 179개를 Git에 보존하고 대용량 모델·폰트 4개를 별도 해시로 연결합니다.
+- 이전 인계본의 QA·139개 통과 기록은 [기존 검증 요약](docs/qa/verification-summary.json)에 대상 버전과 함께 보존합니다. 이를 새 플랫폼 통합본의 전체 실행 검증으로 표시하지 않습니다.
 
-- 2026-12-04 PR #1~#4로 네 역할의 10일분 커밋을 통합했다. 구조 개편 전 기준은 `3f245339de9127fa3244f27b1b357b37a75c3f35`다.
-- 기존 Windows 직접 캡처·붙여넣기, 픽셀 비교, GUI-CHECK01 재선택 시험을 검토해 QA에 반영했다. 대상과 소스의 대응·한계는 [검증 요약](docs/qa/verification-summary.json)에 기록한다.
-- 기존 제품 소스 본문 65개와 RC1 잠금값을 보존하고 시험·빌드 도구의 경로를 갱신했다. 누락된 평가 의존 파일을 복원하고 합성 라벨 시험의 개인 카탈로그 의존을 제거했다.
-- 이번 공개 합성 회귀와 경로 시험은 과거 직접 실행과 구분한다. 전체 탐지 정확도·모든 PC/DPI·공개 클론의 전체 실행 완료를 주장하지 않는다.
+## 팀과 라이선스
 
-기존 팀원 기록과 날짜별 통합 기록은 [QA 문서](docs/qa/)와 [과거 통합 기록](docs/history/integration-2026.md)에 보존한다.
+| 이름 | 담당 |
+|---|---|
+| 김응재 | 분석·통합·배포 |
+| 김지우 | 영역 캡처·PNG 입력 |
+| 김현서 | GUI·선택·클립보드 |
+| 김민서 | 좌표·픽셀 마스킹·유형 라벨 |
+
+프로젝트 자체 코드·문서는 [MIT](LICENSE), 모델·폰트·라이브러리는 각 원래 조건을 따릅니다. [라이선스 범위와 출처](NOTICE.md)를 확인하세요.

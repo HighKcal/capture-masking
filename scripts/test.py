@@ -1,44 +1,74 @@
-"""Run public synthetic tests; saved-case tests require separate private fixtures."""
+"""Run repository checks or the platform's scoped integration tests."""
 import argparse
+import hashlib
+import io
+import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 
-ROOT = Path(__file__).resolve().parents[1]
-GROUPS = {
-    'gui': ('src/gui', ['test_capture_backend', 'test_capture_input', 'test_capture_notice',
-        'test_capture_overlay', 'test_fresh_storage', 'test_gui07_input', 'test_clipboard', 'test_gui03_fixture']),
-    'coordinates': ('src/ocr-coordinate-refinement-v0', ['test_refine']),
-    'masks': ('src/ocr-coordinate-refinement-v1', ['test_method']),
-    'labels': ('src/gui', ['test_renderer', 'test_pixels']),
-    'layout': ('src/gui', ['test_layout']),
-}
-SAVED = ['test_core', 'test_compact_window', 'test_flow_state', 'test_gui03_app',
-         'test_gui07_modes', 'test_individual_preview', 'test_capture_copy']
+import assemble
+
+ROOT = assemble.ROOT
+HISTORICAL = {'original': '1fe4794bccc278f5d4b6dd6f5899e08641d7aee3',
+              'round3': '8f93051a889c82f749c5aff756f9be96d1f4962f'}
+
+
+def historical_export(version, output):
+    """Read immutable Git snapshots; no checkout or working-tree modification."""
+    raw = subprocess.check_output(['git', 'archive', HISTORICAL[version]], cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        manifest = json.load(archive.extractfile('packaging/windows/source-map.json'))
+        if manifest['version'] != version:
+            raise ValueError('Historical snapshot version differs')
+        for name, item in manifest['files'].items():
+            data = archive.extractfile(item['repository_path']).read()
+            if hashlib.sha256(data).hexdigest() != item['sha256'] or len(data) != item['bytes']:
+                raise ValueError('Historical source differs: ' + name)
+            path = output / assemble.relative(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--suite', choices=('public', 'saved', 'private-geometry', *GROUPS), default='public')
+    parser.add_argument('--suite', choices=('repository', 'windows-boundaries', 'linux-lifecycle'), default='repository')
+    parser.add_argument('--work', type=Path, help='New directory for scoped test outputs')
+    parser.add_argument('--assets-from', type=Path, help='Existing verified bundle for model/font pin checks; no inference is run by Windows boundary tests')
     args = parser.parse_args()
-    selected = list(GROUPS.items()) if args.suite == 'public' else (
-        [('gui', ('src/gui', SAVED))] if args.suite == 'saved' else
-        [('contact_geometry', ('src/contact-coordinate-fix-v0', ['test_geometry']))]
-        if args.suite == 'private-geometry' else [(args.suite, GROUPS[args.suite])])
-    failures = []
-    for group, (source, modules) in selected:
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', QT_QPA_PLATFORM='offscreen')
-        paths = [ROOT / source, ROOT / 'src/gui', ROOT / 'tests/support', ROOT / 'tests' / group]
-        env['PYTHONPATH'] = os.pathsep.join(str(path) for path in paths)
-        print(f'Running {group}: {", ".join(modules)}', flush=True)
-        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', '-m', 'unittest', *modules],
-                                cwd=ROOT / 'tests' / group, env=env)
-        if result.returncode:
-            failures.append(group)
-    if failures:
-        print('FAILED suites: ' + ', '.join(failures), file=sys.stderr)
-    return 1 if failures else 0
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+    if args.suite == 'repository':
+        return subprocess.call([sys.executable, '-B', '-X', 'utf8', '-m', 'unittest',
+            'discover', '-s', str(ROOT / 'tests/repository'), '-v'], cwd=ROOT, env=env)
+    work = args.work.absolute() if args.work else Path(tempfile.mkdtemp(prefix='garim-tests-')) / 'run'
+    work.mkdir(parents=True, exist_ok=False)
+    if args.suite == 'windows-boundaries':
+        if sys.platform != 'win32':
+            parser.error('windows-boundaries requires Windows and the GUI Python dependencies')
+        if args.assets_from is None:
+            parser.error('windows-boundaries requires --assets-from for real model-file hash checks')
+        current = work / 'refactor/source'
+        assemble.assemble('windows', current, args.assets_from)
+        historical_export('original', work / 'PRIVATE-EVAL-20261123/publish-source')
+        historical_export('round3', work / 'refactor/snapshots/round3-source')
+        baseline = work / 'refactor/evidence/round3/test-gc/result.json'
+        baseline.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / 'tests/fixtures/windows-round3-pins.json', baseline)
+        command = [sys.executable, '-B', '-X', 'utf8', str(current / 'validation/check_refactor_round4.py'),
+                   '--app-root', str(current), '--work', str(work / 'result'), '--stage', 'all']
+    else:
+        if sys.platform != 'linux':
+            parser.error('linux-lifecycle requires Linux and the platform dependencies')
+        current = work / 'source'
+        assemble.assemble('linux', current)
+        command = [sys.executable, '-B', '-X', 'utf8', str(current / 'tests/check_lifecycle.py'),
+                   '--output', str(work / 'lifecycle.json')]
+    print('Test records: ' + str(work), flush=True)
+    return subprocess.call(command, env=env)
 
 
 if __name__ == '__main__':

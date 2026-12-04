@@ -16,7 +16,7 @@
       "bytes": 9526
     },
     "assets/rapid/embedded-character.txt": {
-      "repository_path": "assets/windows/assets/rapid/embedded-character.txt",
+      "repository_path": "assets/windows/rapid/embedded-character.txt",
       "sha256": "2193f5dd0c62a4f268902b5d96dadfec3908d299afa9a6e5cad2c6a96c772828",
       "bytes": 59396
     },
@@ -764,6 +764,20 @@
       "repository_path": "tests/windows/check_refactor_round4.py",
       "sha256": "63de51262017805a76320a451f31208529ceccf18bc4d76db72095dfad8cd8c7",
       "bytes": 31363
+    }
+  },
+  "external_files": {
+    "assets/rapid/ch_PP-OCRv5_det_server.onnx": {
+      "sha256": "0f8846b1d4bba223a2a2f9d9b44022fbc22cc019051a602b41a7fda9667e4cad",
+      "bytes": 88118768
+    },
+    "assets/rapid/korean_PP-OCRv5_rec_mobile.onnx": {
+      "sha256": "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b",
+      "bytes": 13488748
+    },
+    "models/name/model.safetensors": {
+      "sha256": "ca27622d097f3101f00ddee725959bdb49a68303c76c58ae579461bb54a20f35",
+      "bytes": 440260132
     }
   }
 }

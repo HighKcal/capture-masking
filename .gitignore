@@ -38,17 +38,6 @@ results/
 *.bmp
 *.webp
 *.jsonl
-/src/gui/catalog.json
-/src/gui/compact_icons/
-/src/gui/flow_icons/
-/src/account-field-link-v1/METHOD_FREEZE.json
-/src/text-detection-ab-v0/models.json
-/src/ocr-adapters-v0/preparation/rapid-assets.json
-/src/ocr-coordinate-refinement-v0/test_detail_adapter.py
-/packaging/rc1/notices/upstream/model-card.ko-pii-ner-roberta-base.md
-/packaging/rc1/notices/upstream/oneMKL2025.1.0-third-party-programs-IntelMPI.txt
-/packaging/rc1/notices/upstream/oneMKL2025.1.0-third-party-programs-oneMath.txt
-/packaging/rc1/notices/upstream/oneMKL2025.1.0-third-party-programs-oneTBB.txt
 # Only reviewed synthetic inputs are tracked.
 !/assets/fixtures/q020.png
 !/assets/fixtures/synthetic-email.png
@@ -59,3 +48,7 @@ results/
 
 # Local agent instructions are not a project deliverable.
 /AGENTS.md
+/.local/
+/submission-private/
+!/assets/linux/examples/synthetic.png
+!/docs/images/*.png

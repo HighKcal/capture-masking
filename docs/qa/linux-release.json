@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-04",
+  "archive": "garim-capture_0.1.1-2_amd64.deb",
+  "sha256": "5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5",
+  "bytes": 1059860928,
+  "reused_archive_evidence": "linux-installer.json",
+  "unchanged_from_verified_package": true
+}

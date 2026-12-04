@@ -1,0 +1,9 @@
+가림캡처 Linux / Ubuntu 24.04 x86-64
+
+처음: README.md의 Ubuntu 준비 명령을 확인하고 python3 setup_linux.py
+실행: python3 launch_linux.py
+
+영역 캡처 또는 PNG 이미지 열기 → 결과 확인 → 이 이미지 복사 / PNG 저장
+Ubuntu 화면 공유 창이 나오면 화면을 허용한 뒤 앱에서 영역을 드래그합니다.
+자동 복사는 하지 않습니다. 다른 앱에 붙여넣을 때 가림캡처를 켜 두세요.
+전체 파일·모델·assets 폴더를 함께 보관하세요.

@@ -30,3 +30,11 @@ GUI-CHECK01 개발 수정본에서는 같은 후보를 해제하고 다시 선�
 ## 팀 PC 확인
 
 12/04 실제 시험 후 아래에 날짜, Windows 버전·배율, 합성 입력 종류, 결과와 `docs/qa/`의 관련 기록을 추가한다. 이름·연락처·원본 화면·OCR 원문은 적지 않는다.
+
+### 2026-12-04 · 검사 도구 이관과 팀 PC 시험 상태
+
+- 대상은 `work/engine`의 12/03 커밋 `6b9bb8408357e3a1866dd759c56e08b62f50bb4c`에 오늘 배정된 `distribution/rc1/verify_parity.py`, `distribution/rc1/audit_zip.py`, `distribution/rc1/빠른 시작.txt`, `research/capture-ux-audit/live-preview-notice/input-name-email.png`를 추가한 작업본이다. 네 파일의 SHA-256이 12/04 인계 원본과 일치함을 확인했다.
+- 정적 검사 환경은 Windows 빌드 26300, CPython 3.12.10이다. 두 Python 파일을 실행 없이 `compile`로 검사해 문법 오류가 없었다. 합성 이름·이메일 PNG는 1120×540, 8비트 RGB이며 PNG 청크 CRC 검사를 통과했다. 화면 배율은 이번 정적 검사에서 측정하지 않았다.
+- 이번 작업에서는 실제 GUI·OCR·NER 실행과 Windows 붙여넣기 시험을 수행하지 않았다. 현재 브랜치에는 실행에 필요한 `models.json`, `METHOD_FREEZE.json`, `ocr-run.json` 등이 없어 `verify_parity.py`의 실제 분석·동등성 검사는 미실행이다. `audit_zip.py`의 제품 ZIP 검사도 이번 소스 이관에서는 미실행이며, 인계용 ZIP에 적용하지 않았다.
+- 팀 PC 사례별 판정은 보류한다. 합성 전화번호 캡처 후 빈 영역 재캡처·붙여넣기, 개별 승인에서 이메일 해제 후 이름 가림·이메일 표시, OFF에서 수동 원본 복사는 이번 작업에서 모두 미실행이다. 다른 팀원의 시험 결과를 이 기록으로 대신하지 않는다.
+- 관련 기록 경로는 `docs/qa/windows-input.md`, `docs/qa/masking.md`, `docs/qa/gui-flow.md`다. 현재 `work/engine` 작업본에는 세 문서가 없으며, 팀원 브랜치 통합 후 실제 Windows 버전·배율·대상 버전과 사례별 관찰·판정을 확인해야 한다. 기존 RC1 검증 기록과 이번 소스 이관 확인은 별개다.

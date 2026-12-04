@@ -1,0 +1,395 @@
+{
+  "schema": "garim-public-source-reproduction-v1",
+  "recorded_on": "2026-12-04",
+  "base_main": "0b1732f549ad5bd4b071c860ad354a1992be37e9",
+  "executed_tool_commits": {
+    "initial_setup": "34b5326c114c3156e665b114ec73fa9ec044e2c5",
+    "source_edit_and_repository_tests": "72a50ae01e739609bd94d3cbfa6e7958e0cdbedf",
+    "final_smoke": "61c416d14143c8ed43def944697ee403f2e30180"
+  },
+  "scope": "Fresh public Git clones and freshly downloaded release archives on existing OS installations; application source/model/font pins unchanged by this PR.",
+  "release": "final-2026-12-04",
+  "downloads": {
+    "windows": {
+      "filename": "garim-capture-windows-x64-final-20261204-r1.zip",
+      "url": "https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip",
+      "bytes": 855941213,
+      "sha256": "f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344"
+    },
+    "linux": {
+      "filename": "garim-capture_0.1.1-2_amd64.deb",
+      "url": "https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture_0.1.1-2_amd64.deb",
+      "bytes": 1059860928,
+      "sha256": "5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5"
+    }
+  },
+  "acquisition_observation": "Both archives were downloaded from the public HTTPS release URLs into a new Windows folder without authentication. The DEB was copied into the new WSL work folder and rehashed there. setup_source.py was executed with --archive; the WSL curl download and helper automatic-download path were not separately rerun.",
+  "synthetic_fixture": {
+    "path": "assets/linux/examples/synthetic.png",
+    "sha256": "9bdbf7533720cf1fd583b6abc6c3a06ef17afd84e558ac07d533ead2015e7dcd",
+    "expected_candidates": {
+      "name": 2,
+      "phone": 1,
+      "email": 1,
+      "account": 1
+    }
+  },
+  "platforms": {
+    "windows": {
+      "environment": {
+        "os": "Windows 11 x64, build 26300",
+        "preparation_python": "3.12.14 (existing host interpreter, invoked by absolute path)",
+        "git": "2.55.0.windows.5",
+        "runtime_python": "3.12.10",
+        "display": "Native Windows GUI",
+        "crt": "Already installed; minimum version and all required system DLLs verified",
+        "openmp": "Fresh public PyTorch range requests; both expanded sizes and SHA-256 verified"
+      },
+      "setup_command": "python -B scripts/setup_source.py --platform windows --archive <fresh-public-archive>",
+      "source_version": "ui-final+clipboard-wait",
+      "source_files_verified": 152,
+      "external_files_verified": 3,
+      "runtime_versions": {
+        "gui": {
+          "python": "3.12.10",
+          "packages": {
+            "numpy": "2.5.4",
+            "opencv-python-headless": "5.0.0.93",
+            "pillow": "12.2.0",
+            "pyside6-essentials": "6.12.0",
+            "shiboken6": "6.12.0"
+          }
+        },
+        "ner": {
+          "python": "3.12.10",
+          "packages": {
+            "certifi": "2026.10.23",
+            "charset-normalizer": "3.5.2",
+            "colorama": "0.4.6",
+            "filelock": "4.2.4",
+            "fsspec": "2026.9.0",
+            "huggingface-hub": "0.30.2",
+            "idna": "3.20",
+            "jinja2": "3.1.6",
+            "markupsafe": "3.0.3",
+            "mpmath": "1.3.0",
+            "networkx": "3.7",
+            "numpy": "2.2.6",
+            "packaging": "26.3",
+            "psutil": "7.0.0",
+            "pyyaml": "6.0.3",
+            "regex": "2026.11.9",
+            "requests": "2.34.2",
+            "safetensors": "0.5.3",
+            "setuptools": "78.1.0",
+            "sympy": "1.14.0",
+            "tokenizers": "0.20.3",
+            "torch": "2.7.1+cpu",
+            "tqdm": "4.70.1",
+            "transformers": "4.46.3",
+            "typing-extensions": "4.16.0",
+            "urllib3": "2.8.0"
+          }
+        },
+        "ocr": {
+          "python": "3.12.10",
+          "packages": {
+            "certifi": "2026.10.23",
+            "charset-normalizer": "3.5.2",
+            "colorama": "0.4.6",
+            "colorlog": "6.12.0",
+            "flatbuffers": "25.12.19",
+            "idna": "3.20",
+            "numpy": "2.5.4",
+            "omegaconf": "2.4.0",
+            "onnxruntime": "1.31.1",
+            "opencv-python-headless": "5.0.0.93",
+            "packaging": "26.3",
+            "pillow": "12.2.0",
+            "protobuf": "7.36.2",
+            "psutil": "7.2.2",
+            "pyclipper": "1.4.0",
+            "pyyaml": "6.0.3",
+            "rapidocr": "3.10.0",
+            "requests": "2.34.2",
+            "shapely": "2.2.0",
+            "six": "1.17.0",
+            "tqdm": "4.70.1",
+            "urllib3": "2.8.0"
+          }
+        }
+      },
+      "readiness": {
+        "missing": [],
+        "changed": [],
+        "host_supported": true
+      },
+      "entrypoint": {
+        "status": "PASS",
+        "platform": "windows",
+        "entrypoint": "run.py --image <absolute public PNG>",
+        "visible_owned_window": true,
+        "normal_close": true,
+        "exit_code": 0
+      },
+      "smoke": {
+        "status": "PASS",
+        "platform": "win32",
+        "candidate_count": 5,
+        "image_size": [
+          1280,
+          720
+        ],
+        "masked_pixels_changed": true,
+        "seconds": 10.312,
+        "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+        "worker_shutdown": "PASS"
+      },
+      "timing_note": "One observation per final smoke, with existing OS caches. Not a benchmark or cross-platform performance comparison.",
+      "screenshot": {
+        "path": "docs/images/source-reproduction-windows.png",
+        "sha256": "52799192f07067dc3d24397f44a6ec1224d12431e2cecd3d6ddf59e5dab5a0e8"
+      },
+      "source_edit_proof": {
+        "status": "PASS",
+        "selected_file": "src\\windows\\gui\\core.py",
+        "before_sha256": "284afaf201c879d724745e3328b07874937ae147eaaabd873844ff23a2813c46",
+        "after_sha256": "2afe01a6427072ec958343fcb59c3f0cdbae15e4198c2ffb3962071a51a4bad7",
+        "external_pins_unchanged": true,
+        "assembled_source_matches_edit": true
+      },
+      "source_edit_scope": "A harmless core.py comment was explicitly recorded and assembled, with unchanged original/model/font pins. Runtime from the newly prepared public release was attached; --runtime-only relocated/verified it, run.py --check passed, and the edited source completed actual GUI/model smoke. Test-only checkout edits were restored.",
+      "modified_source_smoke": {
+        "status": "PASS",
+        "platform": "win32",
+        "candidate_count": 5,
+        "image_size": [
+          1280,
+          720
+        ],
+        "masked_pixels_changed": true,
+        "seconds": 19.796,
+        "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+        "worker_shutdown": "PASS"
+      }
+    },
+    "linux": {
+      "environment": {
+        "os": "WSL2 Ubuntu 24.04.4 LTS x86_64",
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "preparation_python": "3.12.3",
+        "git": "2.43.0",
+        "dpkg_deb": "1.22.6",
+        "runtime_python": "3.12.16",
+        "display": "Xvfb 1600x1000x24, QT_QPA_PLATFORM=xcb",
+        "system_libraries": "Already installed; Depends resolution simulated successfully"
+      },
+      "setup_command": "python -B scripts/setup_source.py --platform linux --archive <fresh-public-archive>",
+      "source_version": "LINUX-01-v0.1",
+      "source_files_verified": 179,
+      "external_files_verified": 4,
+      "runtime_versions": {
+        "gui": {
+          "python": [
+            3,
+            12
+          ],
+          "machine": "x86_64",
+          "packages": {
+            "numpy": "2.5.4",
+            "opencv-python-headless": "5.0.0.93",
+            "pillow": "12.2.0",
+            "pyside6-essentials": "6.12.0",
+            "shiboken6": "6.12.0",
+            "PySide6-Addons": "6.12.0"
+          }
+        },
+        "ocr": {
+          "python": [
+            3,
+            12
+          ],
+          "machine": "x86_64",
+          "packages": {
+            "certifi": "2026.10.23",
+            "charset-normalizer": "3.5.2",
+            "colorama": "0.4.6",
+            "colorlog": "6.12.0",
+            "flatbuffers": "25.12.19",
+            "idna": "3.20",
+            "numpy": "2.5.4",
+            "omegaconf": "2.4.0",
+            "onnxruntime": "1.31.1",
+            "opencv-python-headless": "5.0.0.93",
+            "packaging": "26.3",
+            "pillow": "12.2.0",
+            "protobuf": "7.36.2",
+            "psutil": "7.2.2",
+            "pyclipper": "1.4.0",
+            "pyyaml": "6.0.3",
+            "rapidocr": "3.10.0",
+            "requests": "2.34.2",
+            "shapely": "2.2.0",
+            "six": "1.17.0",
+            "tqdm": "4.70.1",
+            "urllib3": "2.8.0"
+          }
+        },
+        "ner": {
+          "python": [
+            3,
+            12
+          ],
+          "machine": "x86_64",
+          "packages": {
+            "certifi": "2026.10.23",
+            "charset-normalizer": "3.5.2",
+            "colorama": "0.4.6",
+            "filelock": "4.2.4",
+            "fsspec": "2026.9.0",
+            "huggingface-hub": "0.30.2",
+            "idna": "3.20",
+            "jinja2": "3.1.6",
+            "markupsafe": "3.0.3",
+            "mpmath": "1.3.0",
+            "networkx": "3.7",
+            "numpy": "2.2.6",
+            "packaging": "26.3",
+            "psutil": "7.0.0",
+            "pyyaml": "6.0.3",
+            "regex": "2026.11.9",
+            "requests": "2.34.2",
+            "safetensors": "0.5.3",
+            "setuptools": "78.1.0",
+            "sympy": "1.14.0",
+            "tokenizers": "0.20.3",
+            "torch": "2.7.1+cpu",
+            "tqdm": "4.70.1",
+            "transformers": "4.46.3",
+            "typing-extensions": "4.16.0",
+            "urllib3": "2.8.0"
+          }
+        }
+      },
+      "readiness": {
+        "missing": [],
+        "changed": [],
+        "host_supported": true
+      },
+      "entrypoint": {
+        "status": "PASS",
+        "platform": "linux",
+        "entrypoint": "run.py --image <absolute public PNG>",
+        "visible_owned_window": true,
+        "normal_close": true,
+        "exit_code": 0
+      },
+      "smoke": {
+        "status": "PASS",
+        "platform": "linux",
+        "candidate_count": 5,
+        "image_size": [
+          1280,
+          720
+        ],
+        "masked_pixels_changed": true,
+        "seconds": 10.548,
+        "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+        "worker_shutdown": "PASS"
+      },
+      "timing_note": "One observation per final smoke, with existing OS caches. Not a benchmark or cross-platform performance comparison.",
+      "screenshot": {
+        "path": "docs/images/source-reproduction-linux.png",
+        "sha256": "58b9d389e35ec938687d2d5e3a56c21381b5436c9fcd5bd2f6ee035575c3efa6"
+      },
+      "source_edit_proof": {
+        "status": "PASS",
+        "selected_file": "src/linux/gui/core.py",
+        "before_sha256": "284afaf201c879d724745e3328b07874937ae147eaaabd873844ff23a2813c46",
+        "after_sha256": "2afe01a6427072ec958343fcb59c3f0cdbae15e4198c2ffb3962071a51a4bad7",
+        "external_pins_unchanged": true,
+        "assembled_source_matches_edit": true
+      },
+      "source_edit_scope": "A harmless core.py comment was explicitly recorded and assembled, with unchanged original/model/font pins. Runtime from the newly prepared public release was attached; --runtime-only relocated/verified it, run.py --check passed, and the edited source completed actual GUI/model smoke. Test-only checkout edits were restored.",
+      "modified_source_smoke": {
+        "status": "PASS",
+        "platform": "linux",
+        "candidate_count": 5,
+        "image_size": [
+          1280,
+          720
+        ],
+        "masked_pixels_changed": true,
+        "seconds": 10.991,
+        "scope": "Real GUI/OCR/NER with public PNG; no screen capture or clipboard test",
+        "worker_shutdown": "PASS"
+      }
+    }
+  },
+  "repository_tests": {
+    "command": "python -B -X utf8 scripts/test.py",
+    "windows": {
+      "passed": 13,
+      "failed": 0
+    },
+    "ubuntu": {
+      "passed": 13,
+      "failed": 0
+    },
+    "scope": "Source/history correspondence, assembly bytes, syntax, archive/path guards, explicit source-change records and unchanged model pins; no model inference in CI."
+  },
+  "microsoft_prerequisite_download": {
+    "status": "PASS",
+    "bytes": 18863624,
+    "sha256": "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9",
+    "installed_by_this_run": false
+  },
+  "linux_system_dependency_resolution": {
+    "command": "apt-get --simulate satisfy \"$(dpkg-deb --field <verified-release.deb> Depends)\"",
+    "apt": "2.8.4",
+    "status": "PASS",
+    "new_packages": 0,
+    "note": "Libraries were already present; this was not a clean-OS installation."
+  },
+  "resolved_findings": [
+    "DEB venv configuration and linux-paths.json referred to /opt; setup now relocates generated interpreter configuration and verifies exact runtime package versions.",
+    "Windows source start.py does not run the EXE prerequisite installer; setup now checks the same CRT floor/aliases and fetches the same SHA-pinned OpenMP byte ranges.",
+    "Linux origin_manifest_sha256 describes the original full record. Its public metadata-reduced manifest is now independently pinned; all 183 file records and the old hash were retained.",
+    "The first Linux entrypoint harness used synthetic Alt-F4 and timed out. A title-targeted ICCCM WM_DELETE_WINDOW close completed normally; application code was unchanged.",
+    "Smoke PASS is now written only after worker shutdown succeeds.",
+    "Initial Windows CI failed in the temporary fixture: an 8.3 TEMP path alias was compared to a resolved source path. Reproduced locally; fixture now resolves ROOT exactly as production does, retaining the containment check. All 13 tests passed on bundled Python 3.12.10 with the short-name TEMP path.",
+    "Bundled Windows embedded Python omits the script directory from sys.path. The repository test runner now explicitly adds its own scripts directory before importing assemble."
+  ],
+  "not_verified_here": [
+    "Fresh OS installation, Git/Python installer flow, Windows CRT UAC installation/reboot.",
+    "Physical monitor capture, DPI/multiple monitors, real clipboard receivers, or a new Wayland capture run. Existing platform evidence remains separately attributed.",
+    "pip-based dependency rebuild, Qt/PyTorch source rebuild, or new executable/DEB packaging.",
+    "General accuracy, manual-tool comparison, timing benchmark, macOS/ARM, and every supported Windows/Ubuntu version."
+  ],
+  "submission_exclusion": "PR #16 removal and ignore rules preserved; no report, presentation or demo deliverable restored.",
+  "public_downloader_function": {
+    "status": "PASS",
+    "asset": "LICENSE.txt",
+    "bytes": 1085,
+    "note": "Actual public release redirect and hash verification tested. Large archives used the separately downloaded --archive path."
+  },
+  "followup_verification": {
+    "base_commit": "dff894b178d7e4eb3f83cf2e975de925af6b6e44",
+    "changes_under_test": {
+      "scripts/test.py": "d8e9c3a7f5e5a2a73626871d073d3592b7f2e924ddf44e99295ed2e1b82aced4",
+      "tests/repository/test_record_source_change.py": "942a4af1753a4a9adc4c5a61d8e446a606cd059525e74825dd708ad7e18c6919"
+    },
+    "windows_repository_tests": {
+      "python": "3.12.10 public embedded GUI interpreter",
+      "temporary_root": "Windows 8.3 alias resolving to the canonical work folder",
+      "passed": 13,
+      "failed": 0
+    },
+    "windows_boundaries": {
+      "command": ".local/windows/runtime/gui/python.exe -B -X utf8 scripts/test.py --suite windows-boundaries --assets-from .local/windows --work <new-folder>",
+      "status": "PASS",
+      "groups": 15,
+      "scope": "Qt/controller/model/publication boundary doubles and actual model-file hashes, not actual OS capture/clipboard or inference"
+    }
+  }
+}

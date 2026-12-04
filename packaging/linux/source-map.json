@@ -3,6 +3,7 @@
   "platform": "linux",
   "version": "LINUX-01-v0.1",
   "origin_manifest_sha256": "047f92036c9d17cc376d9e2d65a89bcd748d20e41b46ccc7b6683309cbcd9146",
+  "repository_manifest_sha256": "6137c1d42400d24541eccefe24b1c0aa895f7243e4b03add21dd8271d68e2237",
   "files": {
     "application.sha256": {
       "repository_path": "packaging/linux/evaluation/application.sha256",

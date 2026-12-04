@@ -1,30 +1,41 @@
 # 설치와 실행
 
-다운로드: [최종 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/final-2026-12-04). 릴리스의 `SHA256SUMS.txt`와 내려받은 파일의 해시를 비교한다. GitHub의 Source code ZIP은 모델·런타임이 포함된 실행 파일과 다르다.
+다운로드: [최종 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/final-2026-12-04). 이 문서는 모델·Python 환경이 포함된 **실행판** 안내다. 저장소 소스를 수정하며 실행하려면 [개발 안내](development.md)를 따른다. GitHub의 자동 생성 Source code ZIP에는 모델·런타임이 포함되지 않는다.
 
 ## Windows x64
 
-1. `garim-capture-windows-x64-final-20261204-r1.zip`을 내려받아 로컬의 짧은 경로에 모두 푼다. 예: `C:\Garim`.
+1. Windows 10 이상 x64에서 [garim-capture-windows-x64-final-20261204-r1.zip](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip)을 내려받고 아래 해시를 확인한 뒤 짧은 로컬 경로에 모두 푼다. 예: `C:\Garim`.
 2. 압축 안의 `가림캡처.exe`를 실행한다. Python을 따로 설치할 필요는 없다.
 3. PNG를 열거나 주 모니터 영역을 캡처한다. 기본값은 ON·완전 자동이다. PNG·OFF·개별 승인 결과는 확인 후 복사 버튼을 사용한다.
 4. 결과 이미지를 공유할 앱에 붙여넣고 남은 개인정보를 확인한다.
 
 최초 실행은 누락된 Intel OpenMP 구성요소 취득과 Microsoft 런타임 준비에 인터넷이 필요할 수 있다. 해당 취득은 원본 이미지의 외부 전송과 별개다. 배포 ZIP에 Windows 시스템 글꼴이나 실행 중 취득한 DLL을 임의로 넣지 않았다. 자세한 조건은 [취득·재배포 고지](../licenses/third-party/windows/ACQUISITION_AND_REDISTRIBUTION.ko.md)에 있다.
 
-이번 최종 native 시험은 검증한 기존 DLL과 해당 Windows의 CRT를 별도의 시험 폴더에 준비한 상태에서 수행했다. 최초 네트워크 취득·새 PC의 런타임 설치를 다시 시험한 것은 아니다. 초기 임시 시험 경로가 깊을 때 시작 실패와 지연을 관찰해 짧은 경로를 사용했다. 모든 긴 경로가 지원된다고 안내하지 않는다. 보안 정책으로 차단되는 PC에서는 정책을 임의 해제하지 말고 오류와 환경을 확인한다.
+기존 최종 native 시험은 검증한 DLL과 Windows CRT를 별도의 시험 폴더에 준비한 상태에서 수행했다. 이후 [공개 소스 재현](qa/source-reproduction.json)에서는 OpenMP 최초 네트워크 취득도 확인했다. 새 Windows의 CRT 설치·UAC는 재시험하지 않았다. 초기 임시 시험 경로가 깊을 때 시작 실패와 지연을 관찰해 짧은 경로를 사용했다. 모든 긴 경로가 지원된다고 안내하지 않는다.
 
 ```powershell
-Get-FileHash .\garim-capture-windows-x64-final-20261204-r1.zip -Algorithm SHA256
+$Zip = '.\garim-capture-windows-x64-final-20261204-r1.zip'
+if ((Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344') { throw 'Release hash mismatch' }
+Expand-Archive -LiteralPath $Zip -DestinationPath C:\Garim
+& 'C:\Garim\가림캡처.exe'
 ```
+
+위 명령은 ZIP이 있는 폴더와 아직 없는 `C:\Garim`을 전제로 한다. ZIP 루트에 바로 EXE·`runtime`·`models`가 있으므로 EXE 하나만 옮기지 않는다. [공개 합성 PNG](../assets/linux/examples/synthetic.png)를 다운로드해 PNG 이미지 열기로 불러오면 기본 자동 모드에서 이름 2개·전화번호·이메일·계정 각 1개, 총 5개 후보를 확인할 수 있다.
 
 ## Ubuntu amd64
 
-`garim-capture_0.1.1-2_amd64.deb`는 Python 3.12.16·OCR·이름 모델·Noto 폰트를 포함한다. 파일 약 1.06 GB, 설치 파일 약 2.48 GB이며 설치·임시 공간을 고려해 약 5 GB를 확보한다. Intel/AMD 64비트용이며 ARM용이 아니다.
+[garim-capture_0.1.1-2_amd64.deb](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture_0.1.1-2_amd64.deb)는 Python 3.12.16·OCR·이름 모델·Noto 폰트를 포함한다. 파일 약 1.06 GB, 설치 파일 약 2.48 GB이며 설치·임시 공간을 고려해 약 5 GB를 확보한다. Intel/AMD 64비트 Ubuntu 데스크톱용이며 ARM용이 아니다.
 
 파일이 있는 폴더에서:
 
 ```bash
-sha256sum garim-capture_0.1.1-2_amd64.deb
+echo '5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5  garim-capture_0.1.1-2_amd64.deb' | sha256sum --check
+```
+
+`OK`일 때만 다음을 실행한다.
+
+```bash
+sudo apt-get update
 sudo apt install ./garim-capture_0.1.1-2_amd64.deb
 garim-capture
 ```
@@ -43,10 +54,4 @@ sudo apt remove garim-capture
 
 ## 소스에서 확인하기
 
-```bash
-git clone https://github.com/HighKcal/capture-masking.git
-cd capture-masking
-python -B scripts/test.py
-```
-
-이 검사는 Python 3.12만으로 실행한다. 앱을 실행하려면 모델과 GUI/OCR/NER 환경을 갖춰야 한다. [개발 안내](development.md)의 조립·실행 절차를 따른다. `.deb`를 설치하지 않고 내용만 확인하려면 새 폴더에 `dpkg-deb -x`로 풀 수 있지만 시스템 의존성이 준비됐다는 뜻은 아니다.
+Git 복제·Python 3.12 준비부터 공개 모델·폰트·런타임의 다운로드와 검증, 소스 조립, 앱 실행까지 [Windows](development.md#windows-source)와 [Ubuntu](development.md#linux-source)의 전체 절차를 따른다. `scripts/test.py` 통과만으로 모델과 GUI 환경이 준비되지는 않는다. DEB를 설치하지 않고 내용만 추출하는 경로도 개발 안내에 있으며, OS 의존성 설치는 별도 단계다.

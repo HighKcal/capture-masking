@@ -54,10 +54,10 @@ py -3.12 -B scripts/test.py
 py -3.12 -B scripts/setup_source.py --platform windows
 ```
 
-마지막 명령은 [고정 공개 ZIP](https://github.com/HighKcal/capture-masking/releases/download/windows-final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip)을 `.local/downloads/`에 다운로드하고 크기·SHA-256을 확인합니다. ZIP 루트가 앱 루트이며, 압축 해제 후 별도의 동일 이름 하위 폴더가 생기는 구조가 아닙니다.
+마지막 명령은 [고정 공개 ZIP](https://github.com/HighKcal/capture-masking/releases/download/windows-v0.1.2/garim-capture-windows-x64-0.1.2.zip)을 `.local/downloads/`에 다운로드하고 크기·SHA-256을 확인합니다. ZIP 루트가 앱 루트이며, 압축 해제 후 별도의 동일 이름 하위 폴더가 생기는 구조가 아닙니다.
 
 ```text
-.local/downloads/garim-capture-windows-x64-final-20261204-r1.zip
+.local/downloads/garim-capture-windows-x64-0.1.2.zip
 .local/windows-release/          공개 ZIP 압축 해제본
 .local/windows/                  현재 Git 소스를 조립한 실행 작업본
   src/windows/start.py           Windows 진입점
@@ -75,7 +75,7 @@ Windows 시스템의 Microsoft CRT를 검사하고 필요한 alias를 연결합�
 브라우저에서 ZIP을 먼저 받았다면 다음처럼 **아카이브 파일 자체**를 지정할 수도 있습니다. 기본 명령과 이 명령 중 하나만 실행합니다. 같은 크기·해시 검사를 적용합니다.
 
 ```powershell
-py -3.12 -B scripts/setup_source.py --platform windows --archive "$env:USERPROFILE\Downloads\garim-capture-windows-x64-final-20261204-r1.zip"
+py -3.12 -B scripts/setup_source.py --platform windows --archive "$env:USERPROFILE\Downloads\garim-capture-windows-x64-0.1.2.zip"
 ```
 
 ### 3. 앱 실행과 합성 예제 확인
@@ -120,16 +120,16 @@ python3.12 -B scripts/test.py
 ```bash
 mkdir -p .local/downloads
 curl --fail --location --retry 3 \
-  --output .local/downloads/garim-capture_0.1.1-2_amd64.deb \
-  https://github.com/HighKcal/capture-masking/releases/download/ubuntu-final-2026-12-04/garim-capture_0.1.1-2_amd64.deb
-echo '5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5  .local/downloads/garim-capture_0.1.1-2_amd64.deb' | sha256sum --check
+  --output .local/downloads/garim-capture_0.1.2-1_amd64.deb \
+  https://github.com/HighKcal/capture-masking/releases/download/ubuntu-v0.1.2/garim-capture_0.1.2-1_amd64.deb
+echo 'e46753b54d339c82a4e24d54dbf07bd224ddc1567f02c15df1cf0d61082921c9  .local/downloads/garim-capture_0.1.2-1_amd64.deb' | sha256sum --check
 ```
 
 `OK`를 확인한 뒤 다음 단계로 갑니다. `Depends`는 해당 공개 패키지가 선언한 실제 시스템 라이브러리 목록입니다. 아래 명령은 **의존 패키지만 설치**하며 가림캡처를 `/opt`에 설치하지 않습니다. Qt의 xcb·Wayland·fontconfig·OpenGL, glibc/libstdc++, 화면 공유 포털 등을 포함합니다.
 
 ```bash
-dpkg-deb --field .local/downloads/garim-capture_0.1.1-2_amd64.deb Depends
-sudo apt-get satisfy "$(dpkg-deb --field .local/downloads/garim-capture_0.1.1-2_amd64.deb Depends)"
+dpkg-deb --field .local/downloads/garim-capture_0.1.2-1_amd64.deb Depends
+sudo apt-get satisfy "$(dpkg-deb --field .local/downloads/garim-capture_0.1.2-1_amd64.deb Depends)"
 ```
 
 Ubuntu GNOME Wayland에서 직접 캡처하려면 데스크톱에 맞는 포털 backend도 필요합니다. 기본 Ubuntu Desktop에서 제공되는 `xdg-desktop-portal-gnome`이 없다면 `sudo apt-get install xdg-desktop-portal-gnome`으로 설치합니다. 다른 데스크톱의 포털 동작은 별도 확인이 필요합니다.
@@ -138,13 +138,13 @@ Ubuntu GNOME Wayland에서 직접 캡처하려면 데스크톱에 맞는 포털 
 
 ```bash
 python3.12 -B scripts/setup_source.py --platform linux \
-  --archive .local/downloads/garim-capture_0.1.1-2_amd64.deb
+  --archive .local/downloads/garim-capture_0.1.2-1_amd64.deb
 ```
 
 이 명령은 해시를 다시 검사한 뒤 `dpkg-deb --extract`로 풉니다. DEB 설치 스크립트를 실행하지 않습니다. 모델 3개와 Noto 폰트 1개의 원래 해시를 확인하고 소스와 설정 등 145개 파일를 새 실행 폴더로 조립합니다.
 
 ```text
-.local/downloads/garim-capture_0.1.1-2_amd64.deb
+.local/downloads/garim-capture_0.1.2-1_amd64.deb
 .local/linux-release/opt/garim-capture/    공개 DEB의 실제 앱 루트
 .local/linux/                            현재 소스 실행 작업본
   src/linux/runtime/launcher.py   Ubuntu 진입점
@@ -184,10 +184,10 @@ python3.12 -B run.py --platform linux --app-root .local/linux \
 
 | 파일 | 크기(bytes) | SHA-256 |
 |---|---:|---|
-| `garim-capture-windows-x64-final-20261204-r1.zip` | 855941213 | `f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344` |
-| `garim-capture_0.1.1-2_amd64.deb` | 1059860928 | `5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5` |
+| `garim-capture-windows-x64-0.1.2.zip` | 855875735 | `a807fef85c562fa41a402712fe670b6c651652f38bb406b9f885184486dbc077` |
+| `garim-capture_0.1.2-1_amd64.deb` | 1059709756 | `e46753b54d339c82a4e24d54dbf07bd224ddc1567f02c15df1cf0d61082921c9` |
 
-파일은 [Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-final-2026-12-04)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-final-2026-12-04)에서 각각 받습니다. 도구가 읽는 정확한 URL, 크기, 해시는 [`packaging/source-releases.json`](../packaging/source-releases.json)에 있습니다. 모델과 폰트는 이 아카이브에 포함되어 있어 Hugging Face의 최신 파일을 따로 받을 필요가 없습니다.
+파일은 [Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2)에서 각각 받습니다. 도구가 읽는 정확한 URL, 크기, 해시는 [`packaging/source-releases.json`](../packaging/source-releases.json)에 있습니다. 모델과 폰트는 이 아카이브에 포함되어 있어 Hugging Face의 최신 파일을 따로 받을 필요가 없습니다.
 
 - 코드·작은 자산·설정: 현재 Git 체크아웃과 `packaging/{windows,linux}/source-map.json`의 파일별 크기·해시를 비교합니다.
 - 대용량 OCR ONNX 2개·이름 모델 가중치 1개: 같은 대응표의 `external_files`로 검증합니다. 원 모델 저장소·revision·원 취득 경로는 [Windows 모델 취득 기록](../licenses/third-party/windows/models-acquisition.json)과 [Linux 모델 취득 기록](../licenses/third-party/linux/models-acquisition.json)에 있습니다.
@@ -207,7 +207,7 @@ python3.12 -B run.py --platform linux --app-root .local/linux \
 # Windows: 실제 코드 변경 후
 py -3.12 -B scripts/record_source_change.py --platform windows --file src/windows/gui/session.py --version dev-1 --reason "변경 목적과 동작 설명"
 py -3.12 -B scripts/test.py
-py -3.12 -B scripts/setup_source.py --platform windows --archive .local/downloads/garim-capture-windows-x64-final-20261204-r1.zip --output .local/windows-dev1
+py -3.12 -B scripts/setup_source.py --platform windows --archive .local/downloads/garim-capture-windows-x64-0.1.2.zip --output .local/windows-dev1
 py -3.12 -B run.py --platform windows --app-root .local/windows-dev1
 ```
 
@@ -217,7 +217,7 @@ python3.12 -B scripts/record_source_change.py --platform linux \
   --file src/linux/gui/session.py --version dev-1 --reason '변경 목적과 동작 설명'
 python3.12 -B scripts/test.py
 python3.12 -B scripts/setup_source.py --platform linux \
-  --archive .local/downloads/garim-capture_0.1.1-2_amd64.deb --output .local/linux-dev1
+  --archive .local/downloads/garim-capture_0.1.2-1_amd64.deb --output .local/linux-dev1
 python3.12 -B run.py --platform linux --app-root .local/linux-dev1
 ```
 
@@ -236,7 +236,7 @@ Windows에 이미 있던 클립보드 후속 변경처럼 원 manifest와 `post_
 - **Linux 폴더를 이동함:** 저장소 루트에서 `python3.12 -B scripts/setup_source.py --platform linux --output .local/linux --runtime-only`로 생성된 경로를 재연결합니다.
 - **소스·모델 불일치:** 다운로드 파일과 Git diff를 먼저 확인합니다. `--runtime-only`도 소스와 모델 해시를 먼저 검사하며 검사 우회 옵션이 아닙니다.
 
-Linux의 `src/linux/runtime/setup.py`는 requirements로 환경을 새로 설치하는 별도 경로입니다. 고정 모델을 다운로드하지 않으며, 이번 절차는 공개 DEB 런타임을 사용하므로 이를 실행할 필요가 없습니다. 이번 작업에서 PyPI 패키지 전체 재설치나 바이너리 재빌드를 검증한 것으로 표시하지 않습니다.
+Linux의 `src/linux/runtime/setup.py`는 requirements로 환경을 새로 설치하는 별도 경로입니다. 고정 모델을 다운로드하지 않으며, 이번 절차는 공개 DEB 런타임을 사용하므로 이를 실행할 필요가 없습니다. PyPI 패키지 전체 재설치는 검증하지 않았습니다. 실행판 빌드는 아래 절차처럼 공개 런타임을 재사용합니다.
 
 <a id="checks"></a>
 ## 추가 시험과 검증 범위
@@ -251,4 +251,24 @@ Linux의 `src/linux/runtime/setup.py`는 requirements로 환경을 새로 설치
 
 이전 구조의 [재현 기록](qa/source-reproduction.json)은 공개 파일 신규 다운로드 → 새 클론 → 소스 조립 → 실제 GUI·합성 입력 분석을 확인했습니다. Windows는 Microsoft CRT가 이미 준비된 PC였고, Linux는 시스템 라이브러리가 있는 WSL2 Ubuntu 24.04.4의 Xvfb 환경이었습니다. Linux APT 의존성 명령은 해당 환경에서 설치 시뮬레이션을 통과했습니다. OS 신규 설치·새 Windows의 CRT 설치·이번 변경 후 물리 캡처/클립보드·실제 Wayland 재시험은 수행하지 않았습니다.
 
-PR #5의 인계본 시험과 이후 원 리팩터링·플랫폼 시험은 [이력](history/refactoring/README.md)에 구분해 보존합니다. 과거 결과를 현재 소스의 전체 실행 결과로 합산하지 않습니다.
+PR #5의 인계본 시험과 이후 원 리팩터링·플랫폼 시험은 [이력](history/refactoring/README.md)에 구분해 보존합니다. 0.1.2의 기본 실행 결과와 확인 범위는 [배포 구조 기록](qa/runtime-layout.json)에 있습니다.
+
+## 실행판 빌드
+
+앱 소스와 설정은 현재 저장소에서 가져오며, Python과 외부 라이브러리는 해시가 고정된 공개 실행판에서 가져옵니다. 빌드 결과와 작업 폴더는 새 경로를 사용하세요.
+
+Windows에서는 위 개발 환경을 준비한 뒤 다음을 실행합니다. .NET Framework의 C# 컴파일러로 새 소스 검사 목록을 포함한 EXE를 만듭니다.
+
+```powershell
+py -3.12 -B scripts/build_windows.py --base-zip .local/downloads/garim-capture-windows-x64-0.1.2.zip --output .local/dist/garim-capture-windows-x64-0.1.2.zip --work .local/windows-build
+```
+
+Ubuntu amd64에서는 `dpkg-deb`와 Python 3.12를 사용합니다. 앱 소스와 모델을 확인하고 설치 항목을 구성한 뒤 DEB를 만듭니다.
+
+```bash
+python3.12 -B packaging/linux/installer/build_deb.py \
+  --base-deb .local/downloads/garim-capture_0.1.2-1_amd64.deb \
+  --work .local/linux-build --output-dir .local/dist
+```
+
+0.1.2를 처음 빌드할 때 사용한 이전 공개 런타임의 URL과 해시는 [`runtime-donors.json`](../packaging/runtime-donors.json)에 있습니다. 빌드 도구는 현재 실행판과 이 고정 이전 버전만 입력으로 받습니다. Windows의 `release/FINAL_BUILD.json`, Ubuntu의 `runtime/PACKAGE_ORIGIN.json`에 소스 커밋과 런타임 출처를 기록합니다. 코드를 수정해 배포할 때는 새 버전과 파일명을 정하고 소스·모델 검사와 플랫폼 실행을 확인합니다.

@@ -52,8 +52,12 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args.work = args.work.absolute()
     args.work.mkdir(parents=True, exist_ok=False)
-    donor_spec = json.loads((ROOT / 'packaging/runtime-donors.json').read_text())['linux']
-    if args.base_deb.stat().st_size != donor_spec['bytes'] or digest(args.base_deb) != donor_spec['sha256']:
+    donor_sha = digest(args.base_deb)
+    candidates = [json.loads((ROOT / name).read_text())['linux'] for name in
+                  ('packaging/runtime-donors.json', 'packaging/source-releases.json')]
+    donor_spec = next((item for item in candidates if item['sha256'] == donor_sha
+                       and item['bytes'] == args.base_deb.stat().st_size), None)
+    if donor_spec is None:
         raise ValueError('Public runtime donor size/SHA-256 differs')
     donor = args.work / 'donor'
     subprocess.run(['dpkg-deb', '--extract', str(args.base_deb), str(donor)], check=True)

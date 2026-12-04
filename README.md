@@ -4,7 +4,7 @@
 
 오픈소스기초설계 3분반(재수강반) 12팀 프로젝트입니다.
 
-[Windows 다운로드](https://github.com/HighKcal/capture-masking/releases/tag/windows-final-2026-12-04) | [Ubuntu 다운로드](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-final-2026-12-04) | [설치 안내](docs/installation.md) | [소스 실행과 개발](docs/development.md) | [오픈소스 조사](docs/open-source.md) | [평가와 한계](docs/evaluation.md)
+[Windows 다운로드](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2) | [Ubuntu 다운로드](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2) | [설치 안내](docs/installation.md) | [소스 실행과 개발](docs/development.md) | [오픈소스 조사](docs/open-source.md) | [평가와 한계](docs/evaluation.md)
 
 ![테스트용 합성 PNG에서 후보 다섯 개를 찾아 가린 Linux 앱 화면](docs/images/source-reproduction-linux.png)
 
@@ -35,12 +35,12 @@ Windows에서도 파일을 불러오거나 OFF, 개별 승인 모드를 사용�
 
 ## 실행판 다운로드
 
-[Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-final-2026-12-04)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-final-2026-12-04)를 따로 제공합니다. 사용하는 운영체제의 실행판과 같은 릴리스에 있는 `SHA256SUMS.txt`를 받아 파일 해시를 확인한 뒤 설치하세요. GitHub의 자동 생성 **Source code ZIP**은 모델과 실행 환경이 빠진 소스 압축 파일입니다.
+[Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-v0.1.2)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-v0.1.2)를 따로 제공합니다. 사용하는 운영체제의 실행판과 같은 릴리스에 있는 `SHA256SUMS.txt`를 받아 파일 해시를 확인한 뒤 설치하세요. GitHub의 자동 생성 **Source code ZIP**은 모델과 실행 환경이 빠진 소스 압축 파일입니다.
 
 | 플랫폼 | 다운로드 파일 | 실행 방법 |
 |---|---|---|
-| Windows x64 | [garim-capture-windows-x64-final-20261204-r1.zip](https://github.com/HighKcal/capture-masking/releases/download/windows-final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip) | `C:\Garim`처럼 짧은 경로에 모두 풀고 `가림캡처.exe`를 실행합니다. |
-| Ubuntu amd64 | [garim-capture_0.1.1-2_amd64.deb](https://github.com/HighKcal/capture-masking/releases/download/ubuntu-final-2026-12-04/garim-capture_0.1.1-2_amd64.deb) | `sudo apt install ./garim-capture_0.1.1-2_amd64.deb`로 설치한 뒤 `garim-capture`를 실행합니다. |
+| Windows x64 | [garim-capture-windows-x64-0.1.2.zip](https://github.com/HighKcal/capture-masking/releases/download/windows-v0.1.2/garim-capture-windows-x64-0.1.2.zip) | `C:\Garim`처럼 짧은 경로에 모두 풀고 `가림캡처.exe`를 실행합니다. |
+| Ubuntu amd64 | [garim-capture_0.1.2-1_amd64.deb](https://github.com/HighKcal/capture-masking/releases/download/ubuntu-v0.1.2/garim-capture_0.1.2-1_amd64.deb) | `sudo apt install ./garim-capture_0.1.2-1_amd64.deb`로 설치한 뒤 `garim-capture`를 실행합니다. |
 
 실행판에는 Python과 GUI, OCR, 이름 인식 모델의 실행 환경이 들어 있습니다. Windows에서 처음 실행할 때 OpenMP 런타임을 다운로드하거나 Microsoft 런타임을 설치해야 할 수 있습니다. Linux의 시스템 라이브러리 설치에도 인터넷이 필요할 수 있습니다. 해시 확인, 예제 실행, 제거 방법은 [설치 안내](docs/installation.md)에 정리했습니다.
 
@@ -103,7 +103,8 @@ Windows와 Linux는 각각 위 다섯 폴더로 나누어 관리합니다. 코�
 
 | 구분 | 확인한 내용 |
 |---|---|
-| [소스 실행 절차](docs/qa/source-reproduction.json), 2026-12-04 | 공개 ZIP과 DEB의 해시를 확인하고 두 OS에서 앱을 실행했습니다. 합성 PNG의 후보 5개를 찾아 가렸으며, Windows OpenMP 다운로드도 확인했습니다. |
+| [0.1.2 기본 실행](docs/qa/runtime-layout.json) | Windows 11과 Ubuntu 24.04의 가상 X11에서 새 폴더 구조로 앱을 실행하고 합성 PNG의 후보 5개와 가림 결과를 확인했습니다. |
+| [이전 구조의 소스 실행 절차](docs/qa/source-reproduction.json), 2026-12-04 | 공개 ZIP과 DEB의 해시를 확인하고 두 OS에서 앱을 실행했습니다. 합성 PNG의 후보 5개를 찾아 가렸으며, Windows OpenMP 다운로드도 확인했습니다. |
 | 저장소 자동 검사 | 소스 파일 일치 여부, 실행 폴더 조립, 압축 해제, 모델 해시 유지와 코드 변경 기록을 검사하는 13개 테스트입니다. Windows와 Ubuntu CI에서 실행하며 모델 추론은 포함하지 않습니다. |
 | [Windows 앱 테스트](docs/qa/windows-native.json) | GUI, 분석, 이미지 복사를 다루는 7개 항목을 확인했습니다. 다른 프로세스가 클립보드를 사용 중인 상황도 3가지로 나누어 테스트했습니다. |
 | [Linux 앱 테스트](docs/qa/platform-integration.json), [출력 비교](docs/qa/demo-record.json) | 이미지 분석과 PNG 저장을 확인하고, 다른 앱에 붙여넣은 이미지의 픽셀이 결과와 일치하는지 비교했습니다. |

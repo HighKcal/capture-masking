@@ -22,6 +22,8 @@ DONORS = {
 published = assemble.ROOT / 'packaging/windows/published-donors.json'
 if published.is_file():
     DONORS.update(json.loads(published.read_text(encoding='utf-8')))
+current_release = json.loads((assemble.ROOT / 'packaging/source-releases.json').read_text('utf-8'))['windows']
+DONORS[current_release['sha256']] = current_release['filename']
 
 
 def digest(path):

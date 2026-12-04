@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-04",
+  "source_reference": {
+    "name": "00_팀프로젝트.pdf",
+    "sha256": "2b63f4c525b6de823e3930b3038b822b27e48fb278d17a52b53a4cc61f0eca85"
+  },
+  "artifacts": [
+    {
+      "name": "final-report.pdf",
+      "bytes": 268465,
+      "sha256": "c830d688920f4e9ae26b3c01ca0b39cfab2a978d5aad67e0dc71c30e016b3598"
+    },
+    {
+      "name": "final-presentation.pptx",
+      "bytes": 126607,
+      "sha256": "e067e9c8c1472ec9c7f3f4e33bfc6e824b6ca579da2edf379d7cc0207576a0c9"
+    },
+    {
+      "name": "final-presentation.pdf",
+      "bytes": 311905,
+      "sha256": "d1d24f18351053d85dd9d1e18b902941560e5ae1bc25f9e0751ab26382a8ff74"
+    },
+    {
+      "name": "garim-capture-demo.mp4",
+      "bytes": 1305540,
+      "sha256": "116979fbad09858b626eb65a21988c650fa0d28fcaf802f1f1a0c650e3941cca"
+    }
+  ],
+  "report": {
+    "pages": 11,
+    "rendered_pages_reviewed": 11,
+    "private_identity_copy": "local only; Git ignored; body matches public report"
+  },
+  "presentation": {
+    "slides": 7,
+    "main_slides": 5,
+    "appendix_slides": 2,
+    "rendered_slides_reviewed": 7,
+    "package_integrity": "pass",
+    "layout_findings": 0,
+    "fonts": [
+      "Malgun Gothic"
+    ],
+    "native_table_count": 1,
+    "speaker_notes_slides": 7,
+    "artifact_tool_reimport_passed": true,
+    "powerpoint_application_execution": "not performed",
+    "pdf": "raster rendering of verified slide previews; PPTX remains editable"
+  },
+  "demo": {
+    "video_seconds": 209.916667,
+    "gui_workflow_seconds": 210.01,
+    "input": "public synthetic PNG",
+    "models": "real fixed OCR and name model",
+    "automation": true,
+    "display": "Xvfb X11, QT_QPA_PLATFORM=xcb",
+    "scope": "PNG input, candidate choice, real pixel masking, PNG save, separate-process clipboard, OFF/ON, invalid-input blocking",
+    "not_shown": [
+      "physical monitor capture ROI",
+      "installer UI"
+    ],
+    "visual_frames_reviewed_seconds": [
+      80,
+      150,
+      190
+    ]
+  }
+}

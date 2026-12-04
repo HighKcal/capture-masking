@@ -14,3 +14,13 @@
 Windows 맑은 고딕 파일은 재배포하지 않는다. Linux에는 별도의 Noto 폰트와 OFL 고지가 사용된다. 이름 모델, OCR 모델, 모델의 학습 자료, 실행 라이브러리의 조건은 각각 구분한다.
 
 실행 파일의 구성은 각 플랫폼 릴리스 설명과 해시에 연결한다. 과거 Windows의 소스 아카이브 동봉 설명을 Linux 패키지의 구성으로 읽지 않는다. Linux 설치 패키지의 별도 범위 문서는 이 차이를 설명한다.
+
+## Linux 바이너리에 대응하는 외부 소스
+
+Linux 설치 파일과 함께 제공하는 원본 소스 취득 경로다. Qt/PySide/FFmpeg의 라이브러리 원본은 수정하지 않았고, 버전·구성·고지의 상세 내용은 [패키지 범위 문서](packaging/linux/installer/SOURCE_AND_LICENSE.md)에 있다.
+
+- [Qt 6.12.0 전체 소스](https://download.qt.io/official_releases/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz)
+- [PySide/Shiboken 6.12.0 소스](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.0-src/pyside-setup-everywhere-src-6.12.0.tar.xz)
+- [FFmpeg 9.0.1 소스](https://ffmpeg.org/releases/ffmpeg-9.0.1.tar.xz)
+
+모듈마다 적용 라이선스가 다르므로 Qt Addons 전체를 하나의 LGPL 범위로 표시하지 않는다. 다른 구성요소와 모델 출처는 위 플랫폼 고지에서 확인한다.

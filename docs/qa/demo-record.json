@@ -1,0 +1,75 @@
+{
+  "status": "PASS",
+  "source_version": "LINUX-01-v0.1",
+  "scope": "Real Linux GUI automation; real models, PNG save and separate-process clipboard; synthetic input; no screen ROI in this video",
+  "seconds": 210.01,
+  "events": [
+    {
+      "seconds": 0.0,
+      "title": "가림캡처 실제 실행 시연",
+      "detail": "3분반(재수강반) 12팀 | Ubuntu 24.04 X11 | 합성 입력으로 자동 조작한 실제 GUI"
+    },
+    {
+      "seconds": 15.0,
+      "title": "실행 환경",
+      "detail": "Python 3.12 / PySide6 6.12 / RapidOCR 3.10 / 로컬 CPU 이름 모델"
+    },
+    {
+      "seconds": 30.01,
+      "title": "1. PNG 이미지를 열고 후보를 찾습니다",
+      "detail": "개인 원본 대신 저장소에 공개한 합성 예제를 사용합니다. 분석은 실제 모델로 수행합니다."
+    },
+    {
+      "seconds": 50.81,
+      "title": "2. 다섯 후보와 연결된 이미지 영역을 확인합니다",
+      "detail": "이름 2개, 이메일, 전화번호, 계정 ID 후보를 찾았습니다. 누락 여부는 사용자가 확인합니다."
+    },
+    {
+      "seconds": 70.81,
+      "title": "3. 완전 자동의 실제 픽셀 결과",
+      "detail": "모든 후보를 가린 결과입니다. Linux에서는 자동 복사하지 않고 복사 버튼을 사용합니다."
+    },
+    {
+      "seconds": 92.26,
+      "title": "4. 개별 승인은 모두 선택된 상태에서 시작합니다",
+      "detail": "이름 항목만 해제해 선택과 출력이 함께 바뀌는지 확인합니다."
+    },
+    {
+      "seconds": 113.03,
+      "title": "5. 선택을 바꾼 결과를 확인합니다",
+      "detail": "이름은 보이고 선택된 연락처와 계정 영역은 가려집니다."
+    },
+    {
+      "seconds": 128.41,
+      "title": "6. PNG 저장 결과와 미리보기 픽셀이 같습니다",
+      "detail": "저장 버튼의 실제 파일을 읽어 RGB 전체가 일치하는지 확인했습니다."
+    },
+    {
+      "seconds": 140.76,
+      "title": "7. 다른 프로세스에서 클립보드 이미지를 받습니다",
+      "detail": "화면 덮개가 아닌 실제로 가린 픽셀을 전달합니다. 앱은 켜 둡니다."
+    },
+    {
+      "seconds": 161.44,
+      "title": "8. OFF에서는 원본을 확인합니다",
+      "detail": "OFF 결과는 분석·자동 복사하지 않습니다. 공유할 이미지인지 먼저 확인하세요."
+    },
+    {
+      "seconds": 174.76,
+      "title": "9. ON으로 돌아와 선택한 가림 결과를 확인합니다",
+      "detail": "개별 선택을 유지하고 현재 결과만 출력합니다."
+    },
+    {
+      "seconds": 184.89,
+      "title": "10. 잘못된 입력은 실패로 표시하고 이전 출력을 막습니다",
+      "detail": "정상 후보 0개, 실패, 취소를 구분합니다. 모든 개인정보 탐지는 보장하지 않습니다."
+    },
+    {
+      "seconds": 199.89,
+      "title": "실행 파일과 근거는 GitHub에서 확인할 수 있습니다",
+      "detail": "HighKcal/capture-masking | Windows ZIP / Ubuntu deb | README, 검증 기록, 라이선스"
+    }
+  ],
+  "input_sha256": "9bdbf7533720cf1fd583b6abc6c3a06ef17afd84e558ac07d533ead2015e7dcd",
+  "saved_and_pasted_rgb_equal": true
+}

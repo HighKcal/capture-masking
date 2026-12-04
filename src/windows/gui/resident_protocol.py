@@ -20,7 +20,7 @@ from fresh_protocol import (rc1_frozen_files, rc1_ocr_metadata,
 HERE = Path(__file__).resolve().parent
 EXPERIMENTS = HERE.parent
 METHOD = EXPERIMENTS / 'account-field-link-v1/METHOD_FREEZE.json'
-METHOD_SHA = 'dcb6f7b86f0397c29769859090b9325dadab9902c11b22d2a3e11ef6d107d53b'
+METHOD_SHA = '40073628b6e319ccad8143c407167bc8532efe1995fc9f66ac2679cb52b73834'
 ACCOUNT_JOINT_SOURCE = EXPERIMENTS / 'account2-block-fix-v0/account_joint.py'
 ACCOUNT_JOINT_SHA = '013adc295d3deea37bd41d30129cba46afdd95c4d56fbb7e2718d8f0b0fea0ba'
 ACCOUNT_JOINT_VERSION = 'account-field-joint-v1.0.1'

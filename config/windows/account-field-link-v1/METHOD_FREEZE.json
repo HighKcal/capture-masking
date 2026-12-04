@@ -17,7 +17,7 @@
     "experiments/ocr-comparison-v0/analyze.py": "c7701df18bca06079608c6e503e96d01a2a5b80d82e6e0c32d3c527bb54c28e6",
     "experiments/ocr-coordinate-refinement-v0/coord_common.py": "32fb8d55241a832a73ac09e81bd3ebd4d0ccae2f2e7b46fdae9d0952d4caf3c3",
     "experiments/ocr-coordinate-refinement-v0/detail_adapter.py": "b38fb2c349f3039a081f07feecf478d6e5f54221110a1319ebc4c07a347d3a57",
-    "experiments/ocr-coordinate-refinement-v0/refine.py": "7cd5474c770fa6822be14d67c63b5c0b51f8e1ea0009a771d3140c969358da19",
+    "experiments/ocr-coordinate-refinement-v0/refine.py": "ffa0bd9dbfe443bc26646857046bf3d34e12d86640b802a774f07c0c2b88b516",
     "experiments/ocr-coordinate-refinement-v1/mask_method.py": "468733c444f19e986bac4b31829961147c889e31efcba1928a07dc5953163d60",
     "experiments/ocr-field-link-v0/bridge.py": "e76779874bcd3e610876892d6cef376b31b7550f9836eceb25c01a89633bc525",
     "experiments/ocr-field-link-v0/field_relations.py": "04eff5f50036c52367627dd3092b12149ceb1012f1d49bacc241183afd169a91",

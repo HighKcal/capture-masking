@@ -1,8 +1,8 @@
 """Window가 만든 FlowState를 화면 배치·문구·후보 행으로 표현한다.
 
-입력/선택의 원본 상태는 core.Session에 있다. 이 모듈은 복사를 게시하지 않으며
-버튼/행 이벤트를 Window에 연결한다. 체크 상태는 가림 선택, 행 포커스는 위치
-탐색이다. 두 상태를 혼동하면 선택하지 않은 후보를 가렸다고 표시할 수 있다.
+입력/선택의 원본 상태는 core.Session에 있다. FlowView는 위젯을 소유하고
+가림 선택·입력·복사 의도만 signal로 보낸다. 행 포커스·확대·위치 탐색은 view
+안에서 처리한다. 체크 상태는 가림 선택, 행 포커스는 위치 탐색이다. 두 상태를 혼동하면 선택하지 않은 후보를 가렸다고 표시할 수 있다.
 """
 
 from dataclasses import dataclass
@@ -11,9 +11,9 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, QPointF, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QShortcut, QTextOption
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QFrame, QGraphicsScene, QGraphicsView, QHeaderView, QHBoxLayout, QLabel,
-    QMenu, QProgressBar, QSizePolicy, QSplitter, QStackedWidget,
-    QStyle, QStyledItemDelegate, QTextEdit, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QGraphicsScene, QGraphicsView, QHeaderView, QHBoxLayout, QLabel,
+    QMenu, QPushButton, QProgressBar, QSizePolicy, QSplitter, QStackedWidget,
+    QStyle, QStyledItemDelegate, QTabWidget, QTextEdit, QTreeWidget, QTreeWidgetItem, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
 )
 
 
@@ -538,20 +538,40 @@ def describe_flow_state(window):
     return window.flow_state()
 
 
-class FlowView:
-    def __init__(self, window):
-        self.window = w = window
+class FlowView(QWidget):
+    """검토 위젯·표시·후보 행을 소유한다. Session과 Window 내부 상태는 읽지 않는다.
+
+    사용자 의도만 signal로 내보내고, 선택/활성화/FlowState는 조정자가 전달한다.
+    parent는 Qt 수명 연결에만 사용한다. 프로세스·입력 세대·복사 허가는 소유하지 않는다.
+    """
+    input_requested = Signal()
+    capture_requested = Signal()
+    file_requested = Signal()
+    retry_requested = Signal()
+    cancel_requested = Signal()
+    saved_input_requested = Signal()
+    enabled_changed = Signal(bool)
+    mode_changed = Signal(int)
+    select_all_requested = Signal(bool)
+    selection_changed = Signal()
+    options_changed = Signal()
+    fit_requested = Signal()
+    preview_requested = Signal()
+    copy_requested = Signal()
+    status_message = Signal(str, int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.updating = False
+        self._create_controls()
         self.state = None
         self.icon_cache = {}
-        self.root = w.root
-        for button in (w.prepare_button, w.copy_button, w.cancel_button, w.retry_button):
+        for button in (self.prepare_button, self.copy_button, self.cancel_button, self.retry_button):
             button.setProperty('primary', True)
-        self.root.setObjectName('flowRoot')
-        self.root.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.root.setStyleSheet(Path(__file__).with_name('flow_view.qss').read_text(encoding='utf8'))
-        w.statusBar().setSizeGripEnabled(False)
-        w.statusBar().setStyleSheet('QStatusBar { background: white; color: #49536b; border: none; }')
-        outer = QVBoxLayout(self.root)
+        self.setObjectName('flowRoot')
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.setStyleSheet(Path(__file__).with_name('flow_view.qss').read_text(encoding='utf8'))
+        outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         self.content = QWidget()
@@ -566,8 +586,8 @@ class FlowView:
         header.addLayout(self.tools)
         self.settings_button = self.make_settings()
         # 팝업/별도 상세창으로 옮긴 설정도 주 검토 화면에서 단축키로 조작할 수 있다.
-        for key, control in (('Alt+S', w.masking_on), ('Alt+F', w.fallback)):
-            shortcut = QShortcut(QKeySequence(key), self.root)
+        for key, control in (('Alt+S', self.masking_on), ('Alt+F', self.fallback)):
+            shortcut = QShortcut(QKeySequence(key), self)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcut.activated.connect(control.click)
         header.addWidget(self.settings_button)
@@ -595,13 +615,79 @@ class FlowView:
         words.addWidget(self.footer_title)
         words.addWidget(self.footer_text)
         foot.addLayout(words, 1)
-        foot.addWidget(w.input_button)
-        foot.addWidget(w.prepare_button)
-        foot.addWidget(w.copy_button)
+        foot.addWidget(self.input_button)
+        foot.addWidget(self.prepare_button)
+        foot.addWidget(self.copy_button)
         outer.addWidget(self.footer)
 
+    def _create_controls(self):
+        self.input_button = QPushButton('입력으로')
+        self.input_button.clicked.connect(lambda _checked=False: self.input_requested.emit())
+        self.capture_button = QPushButton('영역 캡처 (Alt+C)')
+        self.capture_button.clicked.connect(lambda _checked=False: self.capture_requested.emit())
+        self.file_button = QPushButton('PNG 이미지 열기 (&O)')
+        self.file_button.clicked.connect(lambda _checked=False: self.file_requested.emit())
+        self.retry_button = QPushButton('같은 입력 재시도 (&R)')
+        self.retry_button.clicked.connect(lambda _checked=False: self.retry_requested.emit())
+        self.cancel_button = QPushButton('분석 취소')
+        self.cancel_button.clicked.connect(lambda _checked=False: self.cancel_requested.emit())
+        self.open_button = QPushButton('합성 저장본')
+        self.open_button.clicked.connect(lambda _checked=False: self.saved_input_requested.emit())
+        self.input_label = QLabel('캡처하거나 불투명 RGB·RGBA PNG를 여세요.')
+        self.masking_on = QCheckBox('마스킹 ON (&S)')
+        self.masking_on.setChecked(True)
+        self.masking_on.toggled.connect(self.enabled_changed.emit)
+        self.mode_combo = QComboBox()
+        self.mode_combo.setAccessibleName('마스킹 승인 모드')
+        for label, mode in [('완전 자동', 'auto'), ('개별 승인', 'individual')]:
+            self.mode_combo.addItem(label, mode)
+        self.mode_combo.currentIndexChanged.connect(self.mode_changed.emit)
+        self.all_button = QPushButton('전체 선택 (&A)')
+        self.none_button = QPushButton('전체 해제 (&N)')
+        self.all_button.clicked.connect(lambda: self.select_all_requested.emit(True))
+        self.none_button.clicked.connect(lambda: self.select_all_requested.emit(False))
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels(['가림 / 유형', '원문', '위치 상태'])
+        self.tree.setColumnWidth(0, 145)
+        self.tree.setColumnWidth(1, 145)
+        self.tree.setAccessibleName('후보 목록: Space로 가림 선택 변경')
+        self.tree.itemChanged.connect(self._selection_edited)
+        self.tree.currentItemChanged.connect(self.locate_item)
+        self.fallback = QCheckBox('불확실 위치의 넓은 대체 영역 사용 (&F)')
+        self.fallback.setChecked(True)
+        self.fallback.toggled.connect(lambda *_: self.options_changed.emit())
+        self.details = QTextEdit()
+        self.details.setReadOnly(True)
+        self.details.setMaximumHeight(160)
+        self.details.setAccessibleName('선택 및 구간 적용 상세')
+        self.zoom_buttons = []
+        for label, func in [('확대 (+)', lambda: self.active_view().zoom(1.25)),
+                            ('축소 (−)', lambda: self.active_view().zoom(.8)),
+                            ('화면 맞춤', lambda: self.active_view().fit()),
+                            ('100%', self.actual_size)]:
+            b = QPushButton(label)
+            b.clicked.connect(func)
+            self.zoom_buttons.append(b)
+        self.tabs = QTabWidget()
+        self.source_view, self.result_view = ImageView(), ImageView()
+        self.source_view.hit.connect(self.image_hit)
+        self.tabs.addTab(self.source_view, '선택 · 예상 영역')
+        self.tabs.addTab(self.result_view, '현재 결과 없음')
+        self.tabs.currentChanged.connect(lambda *_: self.fit_requested.emit())
+        self.legend = QLabel('파란 점선: 후보 위치 · 회색: 선택 마스크 합집합 · 주황: 넓은 대체 영역\n'
+                        '이미지 클릭은 후보를 찾습니다. 겹친 후보는 목록에서 구분합니다. 드래그로 이동합니다.\n'
+                        '해제한 후보와 겹친 픽셀도 다른 선택 후보의 마스크에 포함될 수 있습니다.')
+        self.legend.setWordWrap(True)
+        self.status = QLabel('새 캡처는 ON·완전 자동의 정상 처리 후 복사합니다. 정상 후보 0개면 이번 원본이 복사됩니다. 파일·OFF 원본은 복사 버튼을 사용하세요.')
+        self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        self.prepare_button = QPushButton('가림 결과 보기')
+        self.prepare_button.clicked.connect(lambda _checked=False: self.preview_requested.emit())
+        self.copy_button = QPushButton('복사 (&M)')
+        self.copy_button.setMinimumHeight(38)
+        self.copy_button.clicked.connect(lambda _checked=False: self.copy_requested.emit())
+
     def make_settings(self):
-        w = self.window
         button = QToolButton()
         button.setText('가림 설정')
         button.setAccessibleName('가림 설정 및 처리 상세')
@@ -610,23 +696,23 @@ class FlowView:
         container = QWidget()
         controls = QVBoxLayout(container)
         controls.setContentsMargins(12, 10, 12, 10)
-        controls.addWidget(w.masking_on)
-        controls.addWidget(w.mode_combo)
+        controls.addWidget(self.masking_on)
+        controls.addWidget(self.mode_combo)
         action = QWidgetAction(menu)
         action.setDefaultWidget(container)
         menu.addAction(action)
         menu.addSeparator()
         menu.addAction('처리 상세 및 위치 설정', self.show_diagnostics)
         button.setMenu(menu)
-        self.diagnostics = QDialog(w)
+        self.diagnostics = QDialog(self)
         self.diagnostics.setWindowTitle('처리 상세 및 위치 설정')
         self.diagnostics.resize(640, 470)
         detail = QVBoxLayout(self.diagnostics)
-        for widget in (w.input_label, w.status, w.details, w.fallback, w.open_button):
+        for widget in (self.input_label, self.status, self.details, self.fallback, self.open_button):
             detail.addWidget(widget)
-        if hasattr(w, 'legend'):
-            detail.addWidget(w.legend)
-        w.details.setMaximumHeight(16777215)
+        if hasattr(self, 'legend'):
+            detail.addWidget(self.legend)
+        self.details.setMaximumHeight(16777215)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=self.diagnostics)
         close.rejected.connect(self.diagnostics.close)
         detail.addWidget(close)
@@ -638,7 +724,6 @@ class FlowView:
         self.diagnostics.activateWindow()
 
     def make_activity(self):
-        w = self.window
         page = QWidget()
         arrangement = QVBoxLayout(page)
         arrangement.setContentsMargins(0, 8, 0, 0)
@@ -691,15 +776,14 @@ class FlowView:
         arrangement.addWidget(card)
         self.actions = QHBoxLayout()
         self.actions.setSpacing(10)
-        self.actions.addWidget(w.cancel_button)
-        self.actions.addWidget(w.retry_button)
+        self.actions.addWidget(self.cancel_button)
+        self.actions.addWidget(self.retry_button)
         self.actions.addStretch()
         arrangement.addLayout(self.actions)
         arrangement.addStretch()
         return page
 
     def make_review(self):
-        w = self.window
         frame = QSplitter(Qt.Orientation.Horizontal)
         frame.setChildrenCollapsible(False)
         frame.setHandleWidth(14)
@@ -712,21 +796,21 @@ class FlowView:
         self.view_toggle.setText('원본 위치')
         self.view_toggle.setAccessibleName('원본의 후보 위치와 결과 미리보기 전환')
         self.view_toggle.setCheckable(True)
-        self.view_toggle.clicked.connect(lambda checked: w.tabs.setCurrentIndex(0 if checked else 1))
+        self.view_toggle.clicked.connect(lambda checked: self.tabs.setCurrentIndex(0 if checked else 1))
         zoom.addWidget(self.view_toggle)
         zoom.addStretch()
         self.percentage = label('scale')
         self.percentage.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.percentage.setMinimumWidth(50)
         zoom.addWidget(self.percentage)
-        for button in w.zoom_buttons:
+        for button in self.zoom_buttons:
             button.setProperty('small', True)
             zoom.addWidget(button)
         preview.addLayout(zoom)
-        w.tabs.tabBar().hide()
-        w.tabs.currentChanged.connect(self.sync_view_tools)
-        preview.addWidget(w.tabs, 1)
-        for view in (w.source_view, w.result_view):
+        self.tabs.tabBar().hide()
+        self.tabs.currentChanged.connect(self.sync_view_tools)
+        preview.addWidget(self.tabs, 1)
+        for view in (self.source_view, self.result_view):
             view.setBackgroundBrush(QColor('#e9ecf4'))
             view.setFrameShape(QFrame.Shape.NoFrame)
             view.scale_changed.connect(self.sync_view_tools)
@@ -747,21 +831,21 @@ class FlowView:
         self.side_text.setAccessibleName('후보 및 가림 상태')
         side.addWidget(self.side_heading)
         side.addWidget(self.side_text)
-        w.tree.setRootIsDecorated(False)
-        w.tree.setHeaderHidden(True)
-        w.tree.setColumnHidden(1, True)
-        w.tree.setColumnHidden(2, True)
-        w.tree.header().setStretchLastSection(False)
-        w.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        w.tree.setFrameShape(QFrame.Shape.NoFrame)
-        w.tree.setIndentation(0)
-        w.tree.setUniformRowHeights(True)
-        w.tree.setItemDelegateForColumn(0, CandidateDelegate(w.tree))
-        side.addWidget(w.tree, 1)
+        self.tree.setRootIsDecorated(False)
+        self.tree.setHeaderHidden(True)
+        self.tree.setColumnHidden(1, True)
+        self.tree.setColumnHidden(2, True)
+        self.tree.header().setStretchLastSection(False)
+        self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.tree.setFrameShape(QFrame.Shape.NoFrame)
+        self.tree.setIndentation(0)
+        self.tree.setUniformRowHeights(True)
+        self.tree.setItemDelegateForColumn(0, CandidateDelegate(self.tree))
+        side.addWidget(self.tree, 1)
         self.selection_actions = QWidget()
         choices = QHBoxLayout(self.selection_actions)
         choices.setContentsMargins(0, 2, 0, 2)
-        for button in (w.all_button, w.none_button):
+        for button in (self.all_button, self.none_button):
             button.setProperty('linkButton', True)
             choices.addWidget(button)
         choices.addStretch()
@@ -781,9 +865,8 @@ class FlowView:
         return frame
 
     def sync_view_tools(self, *_):
-        w = self.window
-        self.view_toggle.setChecked(w.tabs.currentIndex() == 0)
-        self.percentage.setText(f'{round(w.active_view().transform().m11()*100)}%')
+        self.view_toggle.setChecked(self.tabs.currentIndex() == 0)
+        self.percentage.setText(f'{round(self.active_view().transform().m11()*100)}%')
 
     def icon(self, widget, name, size):
         key = name, size
@@ -791,39 +874,38 @@ class FlowView:
             self.icon_cache[key] = QIcon(str(ICONS / (name + '.svg'))).pixmap(size, size)
         widget.setPixmap(self.icon_cache[key])
 
-    def update_state(self, state):
+    def update_state(self, state, *, has_result=False, closing=False):
         old = self.state
         self.state = state
-        w = self.window
         result = state.page == 'result'
         working = state.page == 'progress'
         if old is None or (old.page == 'result') != result:
             self.stack.setCurrentWidget(self.review if result else self.activity)
             self.stack.updateGeometry()
-            for button in (w.capture_button, w.file_button):
+            for button in (self.capture_button, self.file_button):
                 if result:
                     self.tools.addWidget(button)
                 else:
                     self.actions.insertWidget(self.actions.count()-1, button)
                 button.show()
             if result:
-                self.footer_layout.insertWidget(self.footer_layout.indexOf(w.prepare_button), w.input_button)
+                self.footer_layout.insertWidget(self.footer_layout.indexOf(self.prepare_button), self.input_button)
             else:
-                self.tools.addWidget(w.input_button)
-            w.input_button.show()
+                self.tools.addWidget(self.input_button)
+            self.input_button.show()
             self.footer.setVisible(result)
-        w.cancel_button.setVisible(working and w.cancel_button.isEnabled())
-        w.retry_button.setVisible(state.page == 'recovery' and w.retry_button.isEnabled())
+        self.cancel_button.setVisible(working and self.cancel_button.isEnabled())
+        self.retry_button.setVisible(state.page == 'recovery' and self.retry_button.isEnabled())
         self.title.setText(state.title)
         self.metadata.setText('아직 복사 전이에요. 기존 클립보드를 유지해요.'
-                              if working and self.window.session.result is None and not self.window.closing
+                              if working and not has_result and not closing
                               else state.metadata)
         def set_text(widget, value):
             widget.setText(value)
             widget.setVisible(bool(value))
         if result:
             self.summary_icon.setVisible(not state.individual)
-            w.tree.setVisible(state.individual)
+            self.tree.setVisible(state.individual)
             self.selection_actions.setVisible(state.individual)
             self.summary_space.setVisible(not state.individual)
             self.side_heading.setText(state.heading)
@@ -834,7 +916,7 @@ class FlowView:
             set_text(self.footer_text, state.footer_text)
             # Qt가 이전의 짧은 '준비 중' 문구로 배치한 직후 렌더가 끝날 수 있다.
             # 새 문구 전체와 버튼 여백을 즉시 확보해 복사 글자가 잘리지 않게 한다.
-            for button in (w.prepare_button, w.copy_button):
+            for button in (self.prepare_button, self.copy_button):
                 if not button.isHidden():
                     button.ensurePolished()
                     width = button.fontMetrics().horizontalAdvance(button.text().replace('&', ''))
@@ -865,3 +947,81 @@ class FlowView:
             self.icon(self.footer_icon, small, 19)
             self.footer_title.setStyleSheet('color: '+ink+';')
             self.side_detail_title.setStyleSheet('color: '+ink+';')
+
+    def active_view(self):
+        return self.source_view if self.tabs.currentIndex() == 0 else self.result_view
+
+    def actual_size(self):
+        view = self.active_view()
+        view.navigation_revision += 1
+        view.resetTransform()
+        view.scale_changed.emit(view.transform().m11())
+
+    def locate_item(self, current, previous=None):
+        if current:
+            self.source_view.locate(current.data(0, Qt.ItemDataRole.UserRole))
+            if self.tabs.currentIndex() == 1:
+                self.status_message.emit(f'‘{self.view_toggle.text()}’ 버튼을 눌러 선택한 후보의 위치를 확인하세요.', 5000)
+
+    def image_hit(self, ids):
+        if len(ids) == 1:
+            for i in range(self.tree.topLevelItemCount()):
+                item = self.tree.topLevelItem(i)
+                if item.data(0, Qt.ItemDataRole.UserRole) == ids[0]:
+                    self.tree.setCurrentItem(item)
+                    self.tree.scrollToItem(item)
+        if ids:
+            self.status_message.emit('이 위치의 후보: ' + ', '.join(ids) + ' · 개별 승인 모드에서 체크박스로 변경할 수 있습니다.', 6000)
+
+    def populate_candidates(self, candidates):
+        """행의 UserRole에 후보 ID를 보관한다. 행 포커스와 가림 체크는 별개다.
+
+        itemChanged는 프로그래밍으로 체크를 넣을 때도 발생하므로 updating으로
+        선택 처리 재진입을 막는다. 최초 체크 이후 apply_mode가 현재 선택을 맞춘다.
+        """
+        self.updating = True
+        self.tree.clear()
+        for c in candidates:
+            item = QTreeWidgetItem([c['type'], ' / '.join(x['text'] for x in c['segments']), c['status']])
+            item.setData(0, Qt.ItemDataRole.UserRole, c['id'])
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(0, Qt.CheckState.Checked)
+            item.setToolTip(1, '\n'.join(f"구간 {i}: [{x['start']},{x['end']}) {x['text']}" for i, x in enumerate(c['segments'])))
+            names = TYPE_NAMES
+            location = {'possible': '적용 가능', 'uncertain': '검토 필요', 'unavailable': '위치 확인 불가'}[c['status']]
+            accessible = (names.get(c['type'], c['type']) + '\n'
+                          + '\n'.join(x['text'] for x in c['segments']) + '\n위치 상태: ' + location)
+            item.setToolTip(0, accessible)
+            item.setData(0, Qt.ItemDataRole.AccessibleTextRole, accessible)
+            self.tree.addTopLevelItem(item)
+        self.updating = False
+
+    def _selection_edited(self, *_):
+        # setCheckState도 itemChanged를 낸다. 행 갱신 중 신호는 사용자 편집이 아니다.
+        if not self.updating:
+            self.selection_changed.emit()
+
+    def sync_selection(self, selected_ids, *, editable):
+        self.updating = True
+        try:
+            for i in range(self.tree.topLevelItemCount()):
+                item = self.tree.topLevelItem(i)
+                flags = item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable
+                if editable:
+                    flags |= Qt.ItemFlag.ItemIsUserCheckable
+                item.setFlags(flags)
+                item.setCheckState(0, Qt.CheckState.Checked if item.data(0, Qt.ItemDataRole.UserRole)
+                                   in selected_ids else Qt.CheckState.Unchecked)
+        finally:
+            self.updating = False
+
+    def set_all_checked(self, checked):
+        self.updating = True
+        for i in range(self.tree.topLevelItemCount()):
+            self.tree.topLevelItem(i).setCheckState(0, Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+        self.updating = False
+
+    def selected_ids(self):
+        return [self.tree.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole) for i in range(self.tree.topLevelItemCount())
+                if self.tree.topLevelItem(i).checkState(0) == Qt.CheckState.Checked]
+

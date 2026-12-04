@@ -3,7 +3,7 @@
   "scope": "Current public platform layout; original native evidence is separately attributed",
   "source": {
     "windows_files": 152,
-    "windows_version": "ui-final",
+    "windows_version": "ui-final+clipboard-wait",
     "linux_files": 183,
     "linux_git_files": 179,
     "linux_external_assets": 4
@@ -43,5 +43,10 @@
     "Historical harness initially lacked round3 reference tree; test runner now restores immutable Git snapshots and the documented pin fixture.",
     "Boundary test requires existing model files even without inference; assets-from is required.",
     "Repository test used platform-specific Path objects for comparison; compare normalized names and per-file digests instead."
-  ]
+  ],
+  "windows_native": {
+    "status": "PASS",
+    "checks": 7,
+    "record": "windows-native.json"
+  }
 }

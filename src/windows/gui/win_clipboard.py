@@ -12,6 +12,7 @@ import ctypes
 import os
 import struct
 import sys
+import time
 from contextlib import contextmanager
 from ctypes import wintypes
 from dataclasses import dataclass, field, replace
@@ -123,8 +124,13 @@ def _pack_dib(rgb: np.ndarray) -> tuple[bytes, int, int]:
 
 @contextmanager
 def _opened(user, hwnd: int | None):
-    if not user.OpenClipboard(hwnd):
-        raise ClipboardError("busy")
+    # Windows clipboard observers can briefly hold the lock after publication.
+    # Retry only lock acquisition; identity checks still run while locked.
+    deadline = time.monotonic() + 0.25
+    while not user.OpenClipboard(hwnd):
+        if time.monotonic() >= deadline:
+            raise ClipboardError("busy")
+        time.sleep(0.01)
     try:
         yield
     finally:

@@ -1,10 +1,10 @@
 {
   "schema": "garim-windows-final-build-v1",
-  "source_version": "ui-final",
+  "source_version": "ui-final+clipboard-wait",
   "original_manifest_sha256": "3e19a3071a70311f8cdf78ceacd9f03ce1423b3a421c5a849a1659ef2a5af610",
-  "runtime_donor_sha256": "a2002cdc777ea14a4d0e79a2a934d249e969ee67e56431cbc70349b4774ebf32",
-  "application_sha256": "d54ac877a30e74d4752551382b55cb980fe778c2b77b3a36bcb1d2159698e9ca",
-  "launcher_sha256": "6657649b4e8d22d01d498e9776ce9ce62c62369bef896326df836c3b6cc3a768",
+  "runtime_donor_sha256": "22e9318c0fa4fb2162beab86e2666b8b6b0595931cf3750d10d08aee1cbd3619",
+  "application_sha256": "cc9d4f05b15453adca9a8f8843070db8d0f55fd5ab50afb853e1db06fc2e2d1e",
+  "launcher_sha256": "8431e6aa0e1b343f9e5f93efbd31ebbd4ae46152b99d6f2dbd76de6084f887b6",
   "application_files": {
     "experiments/account-field-link-v0/account_stage.py": "79f0e8b6ad42ed1ce869c78ef84ac3e3d90e409867f4676bd77cd9aa5889a4f3",
     "experiments/account-field-link-v0/runtime/artifacts.py": "d02ebea7e96da4d25ea94515c26c51b25ee12478b1654beede0c4199bf869836",
@@ -59,7 +59,7 @@
     "experiments/gui-selection-v0/resident_protocol.py": "153d6dc2eedc79b6433216ec0a834f8350dca2ee61fe834929d8f6d3f7cb67a1",
     "experiments/gui-selection-v0/type_labels.py": "c1dfc2e29989573317c95ca5ab2d6b2729f86d599f1afbddc16d50b29362ee3e",
     "experiments/gui-selection-v0/verified_input.py": "391e2b29711fdb44b160534762443f0ad4b759a05ff0625017b89795a9256d55",
-    "experiments/gui-selection-v0/win_clipboard.py": "f6eab5116b4536621e1b6232028c3fbe6c0ccfc4a4e0834978d467e6f04ed7bd",
+    "experiments/gui-selection-v0/win_clipboard.py": "0d202e12d6166a487619b9e27ef7c1233c14691d4b1ae59e4053ade3b6a4f2f3",
     "experiments/gui-selection-v0/win_job.py": "c778f07ea147de3c7edc181c40e55ed939ae7ae8b7594f9a7cba612090d499c9",
     "experiments/name-account-recall-v0/improvement.py": "aa84b7d5ee0ae90eff4b737e9ab8bac50c762790a96c8967e82fed8d8d6f2460",
     "experiments/ocr-adapters-v0/adapters/rapid.py": "b80f0328ab16cd76bfe42c5c5b7f44f14d19067cf01453a9c371aa8fa413de3d",
@@ -92,9 +92,9 @@
     "start.py": "cd65e3e508e1926487a47f9119250df153d69036d41c6380bbda4092648e444d"
   },
   "scope": "Fresh launcher/index for final source; original models and third-party runtime retained",
-  "archive": "garim-capture-windows-x64-final-20261204.zip",
-  "archive_sha256": "22e9318c0fa4fb2162beab86e2666b8b6b0595931cf3750d10d08aee1cbd3619",
-  "bytes": 855941051,
+  "archive": "garim-capture-windows-x64-final-20261204-r1.zip",
+  "archive_sha256": "f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344",
+  "bytes": 855941213,
   "members": 10860,
   "crc": "PASS",
   "replacements_verified": 156

@@ -1,0 +1,112 @@
+{
+  "schema": "refactor-behavior-v1",
+  "status": "pass",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "os": "Windows-11-10.0.26300-SP0",
+  "pyside": "6.12.0",
+  "qt_platform": "windows",
+  "harness_sha256": "bf3d7e9fec20fe230770199e31572b63729e72d52ea211754c193914931eb627",
+  "checks": [
+    {
+      "name": "new defaults",
+      "level": "native Windows GUI",
+      "enabled": true,
+      "mode": "auto"
+    },
+    {
+      "name": "capture normal zero copies current original exactly once",
+      "level": "native GUI + real controller/OCR/NER; generated capture pixels",
+      "candidates": 0,
+      "analysis_state": "complete",
+      "publications": 1,
+      "clipboard": {
+        "format": "CF_DIB",
+        "shape": [
+          300,
+          640,
+          3
+        ],
+        "different_pixels": 0,
+        "rgb_sha256": "22f39c6c3df75ef360d605ca500f3fce3305c00981e6209bee5189679cc1f5a9"
+      }
+    },
+    {
+      "name": "PNG individual selection and copy",
+      "level": "native GUI QTest + real OCR/NER + Windows CF_DIB"
+    },
+    {
+      "name": "selection/input invalidates old plan and render",
+      "level": "pure Session with real verified synthetic document"
+    },
+    {
+      "name": "invalid input remains failure",
+      "level": "native GUI + real controller",
+      "state": "failed",
+      "error": "unsupported_format",
+      "automatic_copies": 0
+    },
+    {
+      "name": "analysis cancellation is distinct",
+      "level": "native GUI + actual controller cancellation",
+      "state": "cancelled",
+      "automatic_copies": 0
+    },
+    {
+      "name": "stale generation/intent/plan/render ignored",
+      "level": "injected callbacks into actual GUI"
+    }
+  ],
+  "shutdown": {
+    "window_closed": true,
+    "controller_finished": true,
+    "cleanup_error": null
+  },
+  "product_unchanged_during_run": true,
+  "clipboard_after_window_close": {
+    "format": "CF_DIB",
+    "shape": [
+      660,
+      1280,
+      3
+    ],
+    "different_pixels": 0,
+    "rgb_sha256": "144e4b18f44e862796080e0b9828a34bd59cf40d9a0a0d509ec6dcfad44ec68c"
+  },
+  "source": {
+    "base": "ui-final",
+    "post_import_patch": "bounded clipboard wait",
+    "app_sha256": "03c5f964ad05246b631c86c546da227ed29634c8b70e786d4b2e3b1550b2d67c",
+    "clipboard_sha256": "0d202e12d6166a487619b9e27ef7c1233c14691d4b1ae59e4053ade3b6a4f2f3"
+  },
+  "scope": "Native GUI, real OCR/NER and Windows CF_DIB, generated capture pixels, QTest interaction; injected stale callbacks separately labelled. Not an OS screen ROI test.",
+  "previous_attempts": [
+    {
+      "status": "fail",
+      "reason": "clipboard busy at publication verification",
+      "product_changed": false
+    },
+    {
+      "status": "fail",
+      "reason": "prepare timeout in deep temporary test path",
+      "product_changed": false
+    },
+    {
+      "status": "fail",
+      "reason": "worker_start_failed in a longer temporary test path",
+      "product_changed": false
+    },
+    {
+      "status": "fail",
+      "reason": "short path diagnostic reproduced clipboard busy",
+      "product_changed": false
+    }
+  ],
+  "contention_regression": {
+    "status": "PASS",
+    "cases": [
+      "foreign lock released after 80 ms",
+      "persistent 600 ms lock fails after 250 ms and preserves previous pixels",
+      "intervening clipboard sequence prevents automatic overwrite"
+    ]
+  }
+}

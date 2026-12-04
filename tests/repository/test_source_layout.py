@@ -20,6 +20,10 @@ class SourceLayout(unittest.TestCase):
         expected = json.loads(original.read_text(encoding='utf-8'))['files']
         actual = {name.as_posix(): {'bytes': len(value), 'sha256': hashlib.sha256(value).hexdigest()}
                   for name, value in data.items()}
+        for name, change in mapping.get("post_import_changes", {}).items():
+            self.assertEqual(expected[name], change["before"])
+            self.assertNotEqual(change["before"], change["after"])
+            expected[name] = change["after"]
         self.assertEqual(actual, expected)
 
     def test_linux_matches_tested_source_and_external_asset_manifest(self):

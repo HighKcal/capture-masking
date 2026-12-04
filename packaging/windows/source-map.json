@@ -1,7 +1,7 @@
 {
   "schema": "garim-source-layout-v1",
   "platform": "windows",
-  "version": "ui-final",
+  "version": "ui-final+clipboard-wait",
   "origin": "Verified refactoring archive; imported on 2026-12-04, not newly performed historical work",
   "original_manifest_sha256": "3e19a3071a70311f8cdf78ceacd9f03ce1423b3a421c5a849a1659ef2a5af610",
   "files": {
@@ -287,8 +287,8 @@
     },
     "experiments/gui-selection-v0/win_clipboard.py": {
       "repository_path": "src/windows/gui/win_clipboard.py",
-      "sha256": "f6eab5116b4536621e1b6232028c3fbe6c0ccfc4a4e0834978d467e6f04ed7bd",
-      "bytes": 12752
+      "sha256": "0d202e12d6166a487619b9e27ef7c1233c14691d4b1ae59e4053ade3b6a4f2f3",
+      "bytes": 13036
     },
     "experiments/gui-selection-v0/win_job.py": {
       "repository_path": "src/windows/gui/win_job.py",
@@ -778,6 +778,19 @@
     "models/name/model.safetensors": {
       "sha256": "ca27622d097f3101f00ddee725959bdb49a68303c76c58ae579461bb54a20f35",
       "bytes": 440260132
+    }
+  },
+  "post_import_changes": {
+    "experiments/gui-selection-v0/win_clipboard.py": {
+      "before": {
+        "bytes": 12752,
+        "sha256": "f6eab5116b4536621e1b6232028c3fbe6c0ccfc4a4e0834978d467e6f04ed7bd"
+      },
+      "after": {
+        "bytes": 13036,
+        "sha256": "0d202e12d6166a487619b9e27ef7c1233c14691d4b1ae59e4053ade3b6a4f2f3"
+      },
+      "reason": "2026-12-04: bounded 250 ms retry of OpenClipboard only; retain under-lock sequence/owner/pixel verification"
     }
   }
 }

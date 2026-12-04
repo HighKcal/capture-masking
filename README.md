@@ -98,8 +98,6 @@ Windows와 Linux는 OS 계약이 다른 소스 트리입니다. 조립 결과의
 | [기존 Linux 소스 시험](docs/qa/platform-integration.json), [출력 일치](docs/qa/demo-record.json) | 실제 추론, PNG 저장·별도 수신기의 픽셀 일치. 이번 재현과 별개 기록 |
 | [기존 Linux 설치판 시험](docs/qa/linux-installer.json) | Ubuntu 26.04.1 격리 환경의 설치·실행·X11 캡처·붙여넣기·제거. App Center 버튼·26.04 Wayland는 미검증 |
 
-이번 재현은 **새 작업 폴더**에서 수행했으며 OS 신규 설치 시험은 아닙니다. Windows의 Visual C++ 런타임과 Linux 시스템 라이브러리는 이미 설치되어 있었습니다. 물리 화면 캡처·클립보드 전체 흐름을 이번 작업에서 다시 시험한 것은 아닙니다.
-
 OCR 누락·오인식, 문맥상 이름 판단, 문자열과 이미지 영역의 대응 때문에 개인정보가 남거나 필요 이상으로 가려질 수 있습니다. 과거 GUI07의 탐지 F1 **79.86%**, 완전 가림 **78.52%**는 **2026-11-14 동결 표본**의 결과입니다. 이를 현재 최종본의 새 정확도나 수동 가림 대비 시간 절감으로 제시하지 않습니다. 비교군·분모·실패 사례와 미측정 항목은 [평가 문서](docs/evaluation.md)를 확인하세요.
 
 팀 인계 PR #1~#4, [실제 리팩터링 단계와 원본 manifest](docs/history/refactoring/README.md), [과거 인계본 검증](docs/qa/verification-summary.json)은 대상 버전별로 보존합니다. 예전 139개 시험 통과를 현재 플랫폼 전체의 실행 검증으로 합산하지 않습니다.

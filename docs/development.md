@@ -54,7 +54,7 @@ py -3.12 -B scripts/test.py
 py -3.12 -B scripts/setup_source.py --platform windows
 ```
 
-마지막 명령은 [고정 공개 ZIP](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip)을 `.local/downloads/`에 다운로드하고 크기·SHA-256을 확인합니다. ZIP 루트가 앱 루트이며, 압축 해제 후 별도의 동일 이름 하위 폴더가 생기는 구조가 아닙니다.
+마지막 명령은 [고정 공개 ZIP](https://github.com/HighKcal/capture-masking/releases/download/windows-final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip)을 `.local/downloads/`에 다운로드하고 크기·SHA-256을 확인합니다. ZIP 루트가 앱 루트이며, 압축 해제 후 별도의 동일 이름 하위 폴더가 생기는 구조가 아닙니다.
 
 ```text
 .local/downloads/garim-capture-windows-x64-final-20261204-r1.zip
@@ -120,7 +120,7 @@ python3.12 -B scripts/test.py
 mkdir -p .local/downloads
 curl --fail --location --retry 3 \
   --output .local/downloads/garim-capture_0.1.1-2_amd64.deb \
-  https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture_0.1.1-2_amd64.deb
+  https://github.com/HighKcal/capture-masking/releases/download/ubuntu-final-2026-12-04/garim-capture_0.1.1-2_amd64.deb
 echo '5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5  .local/downloads/garim-capture_0.1.1-2_amd64.deb' | sha256sum --check
 ```
 
@@ -185,7 +185,7 @@ python3.12 -B run.py --platform linux --app-root .local/linux \
 | `garim-capture-windows-x64-final-20261204-r1.zip` | 855941213 | `f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344` |
 | `garim-capture_0.1.1-2_amd64.deb` | 1059860928 | `5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5` |
 
-취득 경로는 [릴리스 `final-2026-12-04`](https://github.com/HighKcal/capture-masking/releases/tag/final-2026-12-04)이며, 도구가 읽는 정확한 URL·크기·해시는 [`packaging/source-releases.json`](../packaging/source-releases.json)에 있습니다. 모델·폰트는 이 아카이브에 포함되어 있어 Hugging Face의 최신 파일을 따로 받을 필요가 없습니다.
+파일은 [Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-final-2026-12-04)와 [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-final-2026-12-04)에서 각각 받습니다. 도구가 읽는 정확한 URL, 크기, 해시는 [`packaging/source-releases.json`](../packaging/source-releases.json)에 있습니다. 모델과 폰트는 이 아카이브에 포함되어 있어 Hugging Face의 최신 파일을 따로 받을 필요가 없습니다.
 
 - 코드·작은 자산·설정: 현재 Git 체크아웃과 `packaging/{windows,linux}/source-map.json`의 파일별 크기·해시를 비교합니다.
 - 대용량 OCR ONNX 2개·이름 모델 가중치 1개: 같은 대응표의 `external_files`로 검증합니다. 원 모델 저장소·revision·원 취득 경로는 [Windows 모델 취득 기록](../licenses/third-party/windows/models-acquisition.json)과 [Linux 모델 취득 기록](../licenses/third-party/linux/models-acquisition.json)에 있습니다.

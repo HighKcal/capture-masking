@@ -1,13 +1,13 @@
 {
   "windows": {
     "filename": "garim-capture-windows-x64-final-20261204-r1.zip",
-    "url": "https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip",
+    "url": "https://github.com/HighKcal/capture-masking/releases/download/windows-final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip",
     "bytes": 855941213,
     "sha256": "f8e9ccad0b5eb812b0fce605834394fa80f724c2513951e33f1bd47b05df6344"
   },
   "linux": {
     "filename": "garim-capture_0.1.1-2_amd64.deb",
-    "url": "https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture_0.1.1-2_amd64.deb",
+    "url": "https://github.com/HighKcal/capture-masking/releases/download/ubuntu-final-2026-12-04/garim-capture_0.1.1-2_amd64.deb",
     "bytes": 1059860928,
     "sha256": "5ab57eb4e91eef7b91b3f333efb66f55e0061f01d9b8cf58471c2a7c58b94ca5"
   }

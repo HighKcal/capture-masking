@@ -1,8 +1,8 @@
-"""Adaptive fixed type labels inside existing original-pixel masks.
+"""원본 픽셀 마스크 안에 고정 개인정보 유형 라벨을 배치한다.
 
-No source RGB, OCR text, geometry inference, Qt objects or persistent cache enters
-this module. Returned patches are opaque grayscale-on-black rectangles. The
-caller first erases the complete union, then writes these small patches.
+원본 RGB·OCR 원문·좌표 추정·Qt 객체·지속 캐시를 받지 않는다. 반환 patch는
+검정 바탕의 불투명 회색조 사각형이다. core.render가 union 전체를 먼저 지운 뒤
+patch를 쓴다. 라벨 공간이 없으면 검정 가림을 유지하고 생략 이유를 돌려준다.
 """
 import hashlib
 import io

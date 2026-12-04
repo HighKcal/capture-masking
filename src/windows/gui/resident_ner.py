@@ -1,4 +1,10 @@
-"""Job-owned GUI-06 CPU NER process. Only the pinned model outlives a request."""
+"""Job 안에서 실행되는 상주 CPU NER. 요청을 넘어 남기는 것은 고정 모델이다.
+
+Runtime.analyze의 case/result는 호출 지역에만 둔다. complete→release에서 파일을
+닫고 요청 쓰기권을 반납하며, 부모의 정리 후 ACK를 받아야 다음 요청을 처리한다.
+RequestGuard는 CPython audit 대상 쓰기/네트워크 호출을 제한한다. native DLL의
+모든 I/O를 격리한다고 보장하는 장치는 아니며 소스/모델 핀과 Job 수명을 함께 사용한다.
+"""
 
 import ctypes
 from ctypes import wintypes

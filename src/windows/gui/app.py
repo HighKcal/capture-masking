@@ -9,7 +9,7 @@ import sys
 sys.dont_write_bytecode = True
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -29,7 +29,8 @@ from capture_notice import CaptureNotice
 from compact_waiting import CompactWaiting
 # 이전 app.ImageView/qimage 등의 이름도 import alias로 유지한다.
 from flow_view import (FlowState, FlowView, WindowPages, TYPE_NAMES, PNG_INPUT_ERRORS,
-                       ImageView, qimage, mask_image, checked_pixmap, describe_flow_state)
+                       ImageView, qimage, mask_image, checked_pixmap, describe_flow_state,
+                       describe_input, describe_interruption, describe_progress, describe_result)
 from win_clipboard import ClipboardError, current_sequence, publish_rgb, verify_current
 
 
@@ -45,19 +46,8 @@ CAPTURE_NOTICES = {
 }
 
 
-@dataclass(frozen=True)
-class CaptureCopyIntent:
-    """확정한 직접 캡처 한 번에만 유효한 자동 복사 의도.
-
-    sequence는 예약 시점 Windows 클립보드 번호다. 분석 중 다른 내용을 복사하면
-    게시를 중단한다. generation/intent/revision/mode도 현재 상태와 모두 같아야 한다.
-    """
-    generation: int
-    intent: int
-    revision: int
-    mode: str
-    sequence: int
-
+# 외부 검증 코드의 app.CaptureCopyIntent 이름도 유지한다.
+CaptureCopyIntent = core.CaptureCopyIntent
 
 class Bridge(QObject):
     # 작업 스레드는 위젯을 만지지 않고 이 신호로 완료를 Qt 스레드에 전달한다.
@@ -398,8 +388,44 @@ class Window(QMainWindow):
             self.schedule_initial_fit()
 
     def flow_state(self):
-        """현재 상태의 표시값만 계산한다. 상태 변경/복사 허용 판정은 Window에 남는다."""
-        return describe_flow_state(self)
+        """Qt 작업의 차단 우선순위만 정한다. 문구·후보 요약 계산은 flow_view가 맡는다."""
+        s, p = self.session, self.session.plan
+        common = describe_input(s, self.input_kind, self.input_basename, self.auto_capture_pending())
+        reason = None
+        if self.closing:
+            reason = 'closing'
+        elif self.fresh.blocked or self.fresh.cleanup_error:
+            reason = 'cleanup'
+        elif s.input_blocked or (s.enabled and s.presentation_error):
+            reason = 'input'
+        elif self.cancel_waiting:
+            reason = 'cancelling'
+        elif s.enabled and s.analysis_state == 'cancelled':
+            reason = 'cancelled'
+        elif s.enabled and (s.analysis_state == 'failed' or (s.doc is not None and core.upstream_issues(s.doc.analysis))):
+            reason = 'analysis'
+        if reason is not None:
+            value = describe_interruption(reason, input_kind=self.input_kind, error=self.last_error,
+                                          retry_available=self.retry_button.isEnabled() if reason == 'analysis' else False)
+        else:
+            ready = s.result is not None and s.result_token == s.output_token() and s.current(s.result_token)
+            review = bool(p is not None and (p.unresolved and s.incomplete_confirmed != p.token
+                          or p.fallback_segments and s.fallback_confirmed != p.token))
+            value = describe_result(s, ready=ready, input_kind=self.input_kind,
+                                    unresolved_review_token=self.unresolved_review_token,
+                                    prepare_action=self.prepare_button.text() if not ready and review else '',
+                                    publication_state=self.publication_state, has_receipt=self.receipt is not None)
+            if value is None:
+                busy = (self.busy_render or self.preparing or self.plan_pending is not None
+                        or self.fresh.active or self.load_pending == s.generation or s.analysis_state == 'running')
+                if not busy and s.input is None and s.doc is None:
+                    value = describe_interruption('empty', input_kind=self.input_kind)
+                else:
+                    value = describe_progress(input_kind=self.input_kind, enabled=s.enabled,
+                                              stage=self.analysis_stage, has_plan=p is not None,
+                                              broad_approved=bool(p is not None and p.fallback_segments
+                                                                  and s.fallback_confirmed == p.token))
+        return replace(value, **common)
 
     def cancel_capture_copy(self):
         self.capture_copy_context = None
@@ -417,9 +443,7 @@ class Window(QMainWindow):
 
     def auto_capture_pending(self):
         p = self.capture_copy_intent
-        return (p is not None and p.mode == 'auto' and self.session.enabled
-                and self.input_kind == 'capture'
-                and (p.generation, p.intent, p.revision, p.mode) == self.capture_stamp())
+        return p is not None and p.automatic_for(self.session, self.intent, self.input_kind)
 
     def capture_notice_pending(self):
         return (self.auto_capture_pending() or self.deferred_capture_notice == self.capture_stamp())
@@ -443,45 +467,12 @@ class Window(QMainWindow):
             self.busy_render = False
 
     def has_applied_mask(self):
-        s = self.session
-        if not s.enabled or s.plan is None or not s.selected or not s.plan.union.any():
-            return False
-        if s.result is not None and s.result_token == s.output_token():
-            return not np.array_equal(s.result, s.doc.rgb)
-        return True
+        return self.session.has_applied_mask()
 
     def normal_zero_capture(self):
-        """정상 완료한 직접 캡처의 후보 0개만 자동 원본 복사로 인정한다.
-
-        단순한 빈 선택·빈 마스크·실패 결과는 허용 근거가 아니다. 이 판정 뒤에도
-        Session.ready_to_publish가 문서/계획/최종 픽셀 무결성을 검사한다.
-        """
-        s, p = self.session, self.session.plan
-        if (not s.enabled or s.mode != 'auto' or self.input_kind != 'capture'
-                or s.input is None or s.input.kind != 'capture' or s.doc is None or p is None
-                or s.analysis_state != 'complete' or s.input_blocked or s.presentation_error
-                or s.doc.candidates or s.selected or p.selection['selected_ids']
-                or p.union.any() or p.masks or p.segments or p.fallback_segments
-                or p.unresolved or p.overlaps or p.equivalence_unavailable):
-            return False
-        a, blobs = s.doc.analysis, s.doc.blobs
-        statuses = a.get('statuses', {})
-        ocr, refined, effective = blobs.get('ocr', {}), blobs.get('refined', {}), blobs.get('detail_geometry', {})
-        units = ocr.get('units')
-        normal_state = (statuses.get('state') == 'normal_no_text' and units == []
-                        or statuses.get('state') == 'normal_zero_candidates'
-                        and isinstance(units, list) and bool(units))
-        return (not core.upstream_issues(a) and a.get('arm') == 'fresh_improved'
-                and statuses.get('status') == 'ok' and statuses.get('stages', {}).get('detail') == 'ok'
-                and statuses.get('coordinates') == {} and statuses.get('coordinate_state') == 'normal_zero_candidates'
-                and normal_state and ocr.get('status') == 'ok'
-                and blobs.get('detection', {}).get('configs', {}).get('FULL') == []
-                and a.get('candidate_version') == core.api.digest([])
-                and refined.get('state') == 'normal_zero_candidates' and refined.get('candidates') == []
-                and refined.get('source_status') == 'ok' and refined.get('detail_status') == 'ok'
-                # consumer가 재계산한 유효 상세좌표로 상태를 판단한다. 원시 detail은
-                # 보정에 성공했을 수도 있지만 유효 결과 자체가 없는 것은 허용하지 않는다.
-                and effective.get('status') == 'ok')
+        # 화면의 입력 출처는 Window, 분석·픽셀의 정상 0개 근거는 Session 소유다.
+        return (self.session.enabled and self.session.mode == 'auto' and self.input_kind == 'capture'
+                and self.session.normal_zero_capture())
 
     def validate_zero_capture_pixels(self, rgb):
         if not self.normal_zero_capture() or not np.array_equal(rgb, self.session.input.rgb()):
@@ -501,13 +492,8 @@ class Window(QMainWindow):
         self.capture_copy_intent = CaptureCopyIntent(s.generation, self.intent, s.revision, s.mode, sequence)
 
     def capture_copy_current(self, pending):
-        s = self.session
         return (pending is not None and pending == self.capture_copy_intent
-                and self.capture_copy_context == (s.generation, self.intent)
-                and (pending.generation, pending.intent, pending.revision, pending.mode)
-                == (s.generation, self.intent, s.revision, s.mode)
-                and self.input_kind == 'capture' and s.enabled and s.mode == 'auto'
-                and s.input is not None and s.input.kind == 'capture')
+                and pending.current_for(self.session, self.intent, self.input_kind, self.capture_copy_context))
 
     def original_allowed(self):
         s = self.session
@@ -717,11 +703,7 @@ class Window(QMainWindow):
         if not self.fresh_image or not self.fresh.active or self.closing:
             return
         self.intent += 1
-        self.session.doc = None
-        self.session.selected = []
-        self.session.individual_selection = None
-        self.session.analysis_state = 'cancelled'
-        self.session.changed()
+        self.session.discard_analysis('cancelled', forget_individual=True)
         self.revoke_copy()
         self.clear_result()
         self.tree.clear()
@@ -811,10 +793,7 @@ class Window(QMainWindow):
             self.revoke_copy()
             self.last_error = str(value)
             self.session.input_blocked = self.session.input_blocked or not self.fresh.has_snapshot
-            self.session.doc = None
-            self.session.selected = []
-            self.session.analysis_state = 'failed'
-            self.session.changed()
+            self.session.discard_analysis('failed')
             self.clear_result()
             self.tree.clear()
             self.status.setText(PNG_INPUT_ERRORS.get(str(value),
@@ -1397,6 +1376,8 @@ class Window(QMainWindow):
         self.publication_error = None
         self.refresh_enabled()
         try:
+            # 게시 전에는 현재 선택/승인/전 픽셀을, 게시 후에는 그 사이의 변경과
+            # Windows에 실제 전달된 결과를 재검증한다. 중복 호출로 제거하지 않는다.
             s.ready_to_publish(token, rgb)
             if automatic_original:
                 self.validate_zero_capture_pixels(rgb)

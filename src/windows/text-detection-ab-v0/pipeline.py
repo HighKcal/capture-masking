@@ -1,4 +1,9 @@
-"""TXT-AB01 wiring only; frozen TXT02 policy functions are unchanged."""
+"""이름 모델 결과와 연락처 규칙을 결합하는 제품 NER 워커 경로.
+
+single_path는 RAW → 이름 정책 N1 + 독립 연락처 C1 → FULL 순서다. 이름 모델이
+실패해도 C1은 실행하지만 FULL의 실패 상태를 정상 후보 0개로 바꾸지 않는다.
+원문/후보 검증은 accept_raw와 valid_candidates, 정책은 improved가 맡는다.
+"""
 import copy
 import time
 from detectors import dedup
@@ -29,7 +34,11 @@ def valid_candidates(items, blocks, types, context):
 
 
 def accept_raw(raw, blocks):
-    """Quarantine invalid candidates before the evaluator sees them; block atomicity."""
+    """모델이 반환한 raw 결과를 정리한다. 잘못된 후보가 속한 block 전체를 실패로 둔다.
+
+    raw는 이번 infer 호출 결과이며 이 함수가 직접 수정한다. 원문 blocks는 읽기
+    전용이다. 잘못된 후보의 소속조차 알 수 없으면 모든 block을 실패로 처리한다.
+    """
     bad = set()
     raw.setdefault('errors', [])
     raw.setdefault('invalid_raw_candidates', [])

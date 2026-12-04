@@ -1,4 +1,9 @@
-"""Offline cache setup and the Job-contained isolated CPU NER entry point."""
+"""요청별 캐시와 쓰기 경계를 준비하는 isolated CPU NER 진입점이다.
+
+부모가 Job에 넣은 Python에서 로컬 핀을 확인하고 모델을 실행한다. isolated 모드는
+이번 요청과 함께 종료되며 상주 broker의 release/ACK 대신 Job 전체 종료가 채택 전제다.
+Python audit guard는 감사 이벤트 범위의 검사이며 native I/O 전체를 뜻하지 않는다.
+"""
 
 import hashlib
 import importlib.util
@@ -151,5 +156,5 @@ if __name__ == '__main__':
     except IsolationViolation:
         sys.exit(2)
     except Exception:
-        # The launcher sees the nonzero exit and never treats partial files as results.
+        # 부모는 비정상 종료를 확인하며 부분 파일을 정상 결과로 채택하지 않는다.
         sys.exit(1)

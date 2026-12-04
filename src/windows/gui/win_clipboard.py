@@ -1,4 +1,10 @@
-"""Publish and verify a rendered RGB image on the Windows clipboard."""
+"""검증된 원본 크기 RGB를 Windows CF_DIB로 게시하고 같은 게시물임을 확인한다.
+
+입력은 uint8 RGB[h,w,3], DIB는 BGR·아래 행부터·행마다 4바이트 정렬이다.
+예약 sequence는 다른 앱의 복사물을 보존하기 위해 EmptyClipboard 직전 잠금 안에서
+검사한다. 성공한 SetClipboardData부터 HGLOBAL은 Windows 소유다. 부분 실패는
+같은 잠금 아래 이번 게시물만 비우고, 미전달 버퍼만 해제한다. 이 순서를 분리하지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -221,7 +227,7 @@ def publish_rgb(rgb: np.ndarray, owner_hwnd: int, *, expected_sequence: int | No
                     for fmt in formats:
                         if not user.SetClipboardData(fmt, pending[fmt]):
                             raise ClipboardError("exclusion")
-                        pending[fmt] = None  # Ownership has passed to Windows.
+                        pending[fmt] = None  # 이 handle의 소유권은 Windows로 넘어갔다.
                     _check_exclusions(user, kernel, formats)
 
                     if not user.SetClipboardData(_CF_DIB, pending[_CF_DIB]):
@@ -236,19 +242,18 @@ def publish_rgb(rgb: np.ndarray, owner_hwnd: int, *, expected_sequence: int | No
                         raise ClipboardError("image")
                     _check_stamp(user, receipt)
                 except BaseException:
-                    # Remove only the partial item from this explicit copy, while
-                    # our write lock still prevents another app from replacing it.
+                    # 다른 앱이 교체할 수 없는 현재 쓰기 잠금 안에서 이번 부분 게시물만 지운다.
                     if user.GetClipboardOwner() == owner_hwnd and not user.EmptyClipboard():
                         raise ClipboardError("rollback") from None
                     raise
 
-            # Windows can increment the sequence as the write is closed. Pin
-            # the committed sequence and verify the owned item again read-only.
+            # 쓰기 잠금 해제 때 sequence가 증가할 수 있다. 확정 번호를 묶고
+            # 다시 읽기 전용으로 동일 소유 게시물인지 검증한다.
             receipt = replace(receipt, sequence=user.GetClipboardSequenceNumber())
             verify_current(receipt)
             return receipt
         finally:
-            # The system frees transferred HGLOBALs. Free only untransferred ones.
+            # 전달한 HGLOBAL은 시스템이 해제한다. 아직 전달하지 않은 버퍼만 해제한다.
             free_failed = False
             for handle in pending.values():
                 if handle and kernel.GlobalFree(handle):

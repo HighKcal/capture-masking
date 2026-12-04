@@ -1,4 +1,9 @@
-"""Single native primary-monitor capture and overlay-local raster mapping."""
+"""주 모니터를 한 번 읽고 화면 선택 좌표를 원본 래스터 픽셀에 연결한다.
+
+Qt 논리 좌표와 Windows native 화면 좌표는 다른 단위다. RasterTransform은
+실측 래스터/viewport 비율로 선택 가장자리를 옮기며 ROI는 [left,right)×[top,bottom)다.
+_read_screen은 GDI BGRX를 독립 RGB 배열로 복사한 뒤 모든 DC/bitmap을 해제한다.
+"""
 
 from contextlib import contextmanager
 import ctypes
@@ -43,7 +48,11 @@ class MonitorSnapshot:
 
 @dataclass(frozen=True)
 class RasterTransform:
-    """Map continuous local edges using measured viewport and raster dimensions."""
+    """연속적인 overlay 가장자리를 실측 viewport/래스터 크기로 변환한다.
+
+    낮은 가장자리는 floor, 높은 가장자리는 ceil로 포함 픽셀을 정한다.
+    이미 정수 픽셀 경계에서 역변환한 값은 부동소수 오차 때문에 한 칸 늘리지 않는다.
+    """
 
     viewport_width: int
     viewport_height: int

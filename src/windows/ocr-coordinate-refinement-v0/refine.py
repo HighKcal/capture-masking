@@ -1,4 +1,10 @@
-"""Prediction-only exact code-point mapping. No gold, ledger or mask inputs."""
+"""탐지 구간을 해당 OCR 발생의 원본 픽셀 토큰에 연결한다.
+
+진입점 refine_candidates는 RGB/OCR/detail 소속을 먼저 검증한다. 후보의
+Python 코드 포인트 [start, end)와 토큰의 정확한 원문 대응만 판단하며 이름을
+다시 찾거나 좌표를 문자 수에 비례해 나누지 않는다. possible은 대응 가능이라는
+뜻이며 글자 전체가 실제로 가려졌다는 보장은 아니다. 입력 객체는 수정하지 않는다.
+"""
 import copy
 import hashlib
 import time
@@ -10,11 +16,11 @@ METHODS = ('coarse','detail','detail_padded')
 PADDING_PIXELS = 2
 
 def align_tokens(text, tokens):
-    """Unique ordered exact-token alignment; only original whitespace may be skipped.
+    """원문 전체와 토큰 전체를 순서대로 대응시키고 원문의 공백만 건너뛴다.
 
-    Complete sequence consumption makes repeated text occurrence-safe. Tokens can
-    contain multiple code points. No normalization, correction, search or zip.
-    At most two distinct complete alignments are retained to detect ambiguity.
+    반복된 같은 글자를 다른 발생과 혼동하지 않도록 부분 문자열 검색을 쓰지 않는다.
+    여러 코드 포인트로 된 토큰도 하나의 [start, end)로 보존한다. 완전한 대응이
+    둘 이상이면 uncertain이므로 모호성 판별에는 서로 다른 두 경로만 필요하다.
     """
     if not isinstance(text,str) or any(not isinstance(t,str) or not t for t in tokens):
         return {'status':'unavailable','reason':'invalid_or_empty_token','spans':[]}
@@ -42,6 +48,7 @@ def align_tokens(text, tokens):
             'rule':'unique full ordered exact alignment; whitespace-only omissions'}
 
 def validate_binding(rgb, ocr, identity, details):
+    """워커 생산과 GUI 소비 때 각각 현재 RGB/OCR/detail 결합을 확인한다."""
     if (identity['image_id'] != ocr['image_id'] or identity['ocr_run_id'] != ocr['run_id']
         or identity['ocr_sha256'] != digest(ocr) or identity['file_sha256'] != ocr['input']['sha256']
         or identity['width'] != rgb.width or identity['height'] != rgb.height
@@ -54,12 +61,55 @@ def validate_binding(rgb, ocr, identity, details):
     if len(set(detail_ids)) != len(detail_ids) or set(detail_ids)-set(ids):
         raise ValueError('Unknown or duplicate detail unit ID')
 
-def refine_candidates(rgb, ocr, identity, candidates, details):
-    """Return immutable candidate identity/segments and per-segment detail/coarse areas.
+def _detail_correspondence(unit, child, segment, detail_status, size):
+    """검증한 원문 구간 하나에 대응하는 토큰·상태·진단을 반환한다.
 
-    Candidates only need id/type/segments. Extra original metadata is copied to
-    original_candidate. Caller must bind them to this identity (not a global text).
-    Identity is explicitly supplied and verified against source pixels and OCR.
+    전체 추출 실패 → 부모 발생 일치 → 자식 상태 → 전체 토큰 정렬 → 구간 경계
+    순서로 판단한다. 중간 토큰에서 실패하면 가림용 polygon은 모두 폐기하되,
+    실패 전까지의 token_mapping은 원인 확인용 진단으로 남기는 기존 계약이다.
+    """
+    polygons, selected, alignment = [], [], None
+    status, reason = 'unavailable', 'missing_detail_unit'
+    if detail_status in ('failure', 'indeterminate'):
+        reason = 'detail_extraction_' + detail_status
+    elif child:
+        if child.get('text') != unit['text'] or child.get('polygons') != unit['polygons']:
+            status, reason = 'uncertain', 'detail_parent_mismatch'
+        elif child.get('status') not in ('ok', 'possible'):
+            status = 'uncertain' if child.get('status') == 'uncertain' else 'unavailable'
+            reason = 'detail_unit_' + child.get('status', 'unknown')
+        else:
+            tokens = child['tokens']
+            alignment = align_tokens(unit['text'], [token['text'] for token in tokens])
+            status, reason = alignment['status'], alignment['reason']
+            if status == 'possible':
+                start, end = segment['start'], segment['end']
+                for index, (left, right) in enumerate(alignment['spans']):
+                    if left >= end or right <= start:
+                        continue
+                    if not start <= left < right <= end:
+                        status, reason = 'uncertain', 'indivisible_token_crosses_candidate_boundary'
+                        break
+                    token = tokens[index]
+                    polygon = token.get('polygon')
+                    if not polygon_valid(polygon, *size):
+                        status, reason = 'unavailable', 'invalid_or_missing_token_polygon'
+                        break
+                    selected.append(dict(token_index=index, span=[left, right], text=unit['text'][left:right],
+                                         score=token.get('score'), score_status=token.get('score_status')))
+                    polygons.append(copy.deepcopy(polygon))
+                if status == 'possible' and not polygons:
+                    status, reason = 'unavailable', 'no_nonspace_token_for_segment'
+    return dict(status=status, reason=reason, detail_polygons=polygons if status == 'possible' else [],
+                token_mapping=selected, full_unit_alignment=alignment)
+
+
+def refine_candidates(rgb, ocr, identity, candidates, details):
+    """현재 이미지 후보를 검증하고 원문 구간별 coarse/detail 결과를 만든다.
+
+    후보 ID/유형/구간은 사본에 그대로 보존한다. coarse는 해당 원본 OCR 조각 전체,
+    detail은 구간 안에 완전히 들어오는 토큰 quad다. 후보별 상태 집계와 정상 0개
+    판단은 모든 구간 대응 이후에 한다. 선택·fallback 적용은 출력 계층의 책임이다.
     """
     started=time.perf_counter()
     identity=identity_of(identity)
@@ -78,38 +128,11 @@ def refine_candidates(rgb, ocr, identity, candidates, details):
             coarse=copy.deepcopy(u['polygons']) if u['location_status']=='valid' else []
             if any(not polygon_valid(p,rgb.width,rgb.height) for p in coarse):
                 raise ValueError('Invalid source polygon')
-            child=children.get(u['id']); polys=[]; selected=[]; alignment=None
-            status='unavailable'; reason='missing_detail_unit'
-            if details['status'] in ('failure','indeterminate'):
-                reason='detail_extraction_'+details['status']
-            elif child:
-                if child.get('text') != u['text'] or child.get('polygons') != u['polygons']:
-                    status='uncertain'; reason='detail_parent_mismatch'
-                elif child.get('status') not in ('ok','possible'):
-                    status='uncertain' if child.get('status')=='uncertain' else 'unavailable'
-                    reason='detail_unit_'+child.get('status','unknown')
-                else:
-                    tokens=child['tokens']
-                    alignment=align_tokens(u['text'],[t['text'] for t in tokens])
-                    status=alignment['status']; reason=alignment['reason']
-                    if status=='possible':
-                        for ti,(x,y) in enumerate(alignment['spans']):
-                            if x>=b or y<=a:continue
-                            if not a<=x<y<=b:
-                                status='uncertain'; reason='indivisible_token_crosses_candidate_boundary';break
-                            token=tokens[ti]; poly=token.get('polygon')
-                            if not polygon_valid(poly,rgb.width,rgb.height):
-                                status='unavailable'; reason='invalid_or_missing_token_polygon';break
-                            selected.append(dict(token_index=ti,span=[x,y],text=u['text'][x:y],
-                                                 score=token.get('score'),score_status=token.get('score_status')))
-                            polys.append(copy.deepcopy(poly))
-                        if status=='possible' and not polys:
-                            status='unavailable'; reason='no_nonspace_token_for_segment'
-            if status!='possible':polys=[]
+            child=children.get(u['id'])
+            correspondence = _detail_correspondence(u, child, s, details['status'], rgb.size)
             segments.append(dict(segment_index=si,segment=copy.deepcopy(s),unit_id=u['id'],
-                status=status,reason=reason,detail_reasons=copy.deepcopy(child.get('reasons',[])) if child else [],
-                detail_polygons=polys,coarse_polygons=coarse,
-                token_mapping=selected,full_unit_alignment=alignment,
+                **correspondence,detail_reasons=copy.deepcopy(child.get('reasons',[])) if child else [],
+                coarse_polygons=coarse,
                 coordinate_source='RapidOCR CTC estimate restored to original pixel boundaries',
                 glyph_coverage='unproven; status describes correspondence only'))
         statuses=[s['status'] for s in segments]

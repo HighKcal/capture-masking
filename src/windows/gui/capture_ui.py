@@ -1,4 +1,10 @@
-"""Hide -> one RAM capture -> frozen, pixel-bound ROI selection -> detached input."""
+"""앱 숨김→RAM 화면 획득→고정 프레임 영역 선택→분리된 RGB 입력을 연결한다.
+
+CaptureFlow가 future/overlay/숨긴 창의 수명을 소유한다. SelectionOverlay는 Qt
+논리 좌표로 선택하지만 CapturedInput에는 원본 픽셀 크기와 불변 RGB bytes를 넘긴다.
+취소 후에도 획득 future와 큐의 RGB를 회수하기 전에는 창을 복원하거나 다음 캡처를
+시작하지 않는다. ScreenTracker 세대는 모니터 설정이 바뀌었다 돌아온 경우도 구별한다.
+"""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
@@ -532,9 +538,8 @@ class CaptureFlow(QObject):
             return
         self.watchdog.stop()
         if self.future is not None:
-            # Do not expose our windows while BitBlt might still be pending.
-            # Invalidate the attempt logically; drain its queued RGB before
-            # restoring windows or allowing the next acquisition.
+            # BitBlt가 아직 실행될 수 있으므로 창을 노출하지 않는다. 시도만 무효화하고
+            # 큐에 남은 RGB까지 회수한 뒤 창 복원/다음 캡처를 허용한다.
             self.pending_finish = (reason, None)
             return
         self.attempt_id = None

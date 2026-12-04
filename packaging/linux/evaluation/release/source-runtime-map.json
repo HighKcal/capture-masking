@@ -1,0 +1,966 @@
+{
+  "version": "EVAL-20261123",
+  "zip": "capture-masking-eval-20261123-windows-x64.zip",
+  "zip_sha256": "a2002cdc777ea14a4d0e79a2a934d249e969ee67e56431cbc70349b4774ebf32",
+  "zip_bytes": 855834985,
+  "base_zip_sha256": "2575abfe5d6b1a6bc3e49fa0c038b605020e82a2930d0ad99f61a88299de0adb",
+  "application_sha256": "642469687d3fae7c572be46460bd549f4fdde9471422687c1508041d752bc6bd",
+  "application_files": 84,
+  "launcher_sha256": "f90230606e49bad3c2a8a0a8e79e386466220f6558c739e69c476419b15b4ea9",
+  "launcher_bytes": 15360,
+  "launcher_machine": "AMD64",
+  "changed_zip_members": [
+    "application.sha256",
+    "experiments/gui-selection-v0/flow_view.py",
+    "가림캡처.exe",
+    "빠른 시작.txt"
+  ],
+  "source_lock_count": 83,
+  "source_lock_changes": [
+    "gui-selection-v0/flow_view.py"
+  ],
+  "source_file_mappings": [
+    {
+      "source": "application.sha256",
+      "zip_member": "application.sha256",
+      "bytes": 9526,
+      "sha256": "642469687d3fae7c572be46460bd549f4fdde9471422687c1508041d752bc6bd",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "assets/rapid/embedded-character.txt",
+      "zip_member": "assets/rapid/embedded-character.txt",
+      "bytes": 59396,
+      "sha256": "2193f5dd0c62a4f268902b5d96dadfec3908d299afa9a6e5cad2c6a96c772828",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "experiments/account-field-link-v0/account_stage.py",
+      "zip_member": "experiments/account-field-link-v0/account_stage.py",
+      "bytes": 14201,
+      "sha256": "79f0e8b6ad42ed1ce869c78ef84ac3e3d90e409867f4676bd77cd9aa5889a4f3",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v0/runtime/artifacts.py",
+      "zip_member": "experiments/account-field-link-v0/runtime/artifacts.py",
+      "bytes": 9600,
+      "sha256": "c78a732ad53e1baf6a9d4e7740634057dd5ad1fa49e25abc700571c598aa57a5",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v0/runtime/inputs.py",
+      "zip_member": "experiments/account-field-link-v0/runtime/inputs.py",
+      "bytes": 13921,
+      "sha256": "ced2bb5b965a00ac8671954737c6be59ba3436a30f2f42f97d7e23b6b10f0231",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v1/METHOD_FREEZE.json",
+      "zip_member": "experiments/account-field-link-v1/METHOD_FREEZE.json",
+      "bytes": 4857,
+      "sha256": "b5f0869eaf620f03a999d90fae15076be10b4b91c805fc5bfb76f2aae4877bbb",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v1/joint_geometry.py",
+      "zip_member": "experiments/account-field-link-v1/joint_geometry.py",
+      "bytes": 15015,
+      "sha256": "16410df3b4d9374a745190d348a7ca6d434fce876e6432fbd08e7d8176513868",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v1/runtime/account2_inputs.py",
+      "zip_member": "experiments/account-field-link-v1/runtime/account2_inputs.py",
+      "bytes": 13562,
+      "sha256": "7debc1aa438b2cea11503072ea557299c8cd09b3cb4f47e91c96588ec4c7f454",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v1/runtime/account2_output.py",
+      "zip_member": "experiments/account-field-link-v1/runtime/account2_output.py",
+      "bytes": 9163,
+      "sha256": "8ffc64c70cf6903aa04b4ea1cc13d5e0cf3a747009ab8a56425d11dc8f4f4d6e",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account-field-link-v1/runtime/run.py",
+      "zip_member": "experiments/account-field-link-v1/runtime/run.py",
+      "bytes": 15841,
+      "sha256": "19b9659330efd27739aa0571cad9d0cc84fa24e55ca75c29671b5cdab37cba96",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/account2-block-fix-v0/account_joint.py",
+      "zip_member": "experiments/account2-block-fix-v0/account_joint.py",
+      "bytes": 21872,
+      "sha256": "013adc295d3deea37bd41d30129cba46afdd95c4d56fbb7e2718d8f0b0fea0ba",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/contact-coordinate-fix-v0/contact_candidates.py",
+      "zip_member": "experiments/contact-coordinate-fix-v0/contact_candidates.py",
+      "bytes": 10142,
+      "sha256": "b24391ed04473626a8f67513392c39ee7484bc46432ded88924183214aadb958",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/contact-coordinate-fix-v0/detail_geometry.py",
+      "zip_member": "experiments/contact-coordinate-fix-v0/detail_geometry.py",
+      "bytes": 16352,
+      "sha256": "9e9b31437314cc9294b291f5f3ad56677c351fbfd533a21180a4d5f5dbe56f9b",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/contact-coordinate-fix-v0/tail_boundary.py",
+      "zip_member": "experiments/contact-coordinate-fix-v0/tail_boundary.py",
+      "bytes": 6892,
+      "sha256": "ec1b581446ccac34f6e6cd5ac5293d72437eebf80aef8cb13588afc5f80dc402",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/email-tail-fix-v0/email_tail.py",
+      "zip_member": "experiments/email-tail-fix-v0/email_tail.py",
+      "bytes": 4973,
+      "sha256": "99c7449c88165e7c4333a7a78bb0e7b26b92bfeda933bc49ba03207a82d25571",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/app.py",
+      "zip_member": "experiments/gui-selection-v0/app.py",
+      "bytes": 98169,
+      "sha256": "ce5fa584d25628f42f8993e20df27baf524fd05e56b29ae633ec4fb1f6253c7a",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/capture_backend.py",
+      "zip_member": "experiments/gui-selection-v0/capture_backend.py",
+      "bytes": 20379,
+      "sha256": "c79566a2818a2186f831b5a984058091d12cf88bb0627ca18820a191829dc375",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/capture_input.py",
+      "zip_member": "experiments/gui-selection-v0/capture_input.py",
+      "bytes": 4426,
+      "sha256": "e7bbfc00aac1993349167aec470c1d7ee7f90b586996f06074653b4324f13908",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/capture_notice.py",
+      "zip_member": "experiments/gui-selection-v0/capture_notice.py",
+      "bytes": 2028,
+      "sha256": "ac9bd1c8b73c5536133df3200769660337336e1afa704c22c8e87cde26334c88",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/capture_ui.py",
+      "zip_member": "experiments/gui-selection-v0/capture_ui.py",
+      "bytes": 24844,
+      "sha256": "7fecd7d94099e4ac6e9316b1e1d8d9ddd2f6b18a893115c71538f4bc437077fc",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/catalog.json",
+      "zip_member": "experiments/gui-selection-v0/catalog.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/compact_icons/collapse.svg",
+      "zip_member": "experiments/gui-selection-v0/compact_icons/collapse.svg",
+      "bytes": 388,
+      "sha256": "fb8a6e7c9aaffb4cb8ad85d5b96f0c540dad2c0866d476e8807870d35f251fe9",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/compact_icons/crop.svg",
+      "zip_member": "experiments/gui-selection-v0/compact_icons/crop.svg",
+      "bytes": 458,
+      "sha256": "92e87beb800fd31c8d8145d4d1f5b70ba9067fac8e8a35a224ec25df53259b9f",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/compact_icons/expand.svg",
+      "zip_member": "experiments/gui-selection-v0/compact_icons/expand.svg",
+      "bytes": 405,
+      "sha256": "b2e45e1b1c9ee493972c7b575c5b431ec4ffecfb3d579072b21b2aed85412837",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/compact_icons/knob.svg",
+      "zip_member": "experiments/gui-selection-v0/compact_icons/knob.svg",
+      "bytes": 282,
+      "sha256": "4665b24036d776a3856917392ff06ddc94d26c53f2c5ca95f746b6c2c07c4aaf",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/compact_icons/shield.svg",
+      "zip_member": "experiments/gui-selection-v0/compact_icons/shield.svg",
+      "bytes": 476,
+      "sha256": "7e17faf455d12c08b67e6d146c585921f2ba4a1f1417153bd3f4ba42e2b6692f",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/compact_waiting.py",
+      "zip_member": "experiments/gui-selection-v0/compact_waiting.py",
+      "bytes": 9319,
+      "sha256": "fa3fd9034cd7c408cf5ea688a693ae5ccb08bde4180bae18daa582175dbabda1",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/core.py",
+      "zip_member": "experiments/gui-selection-v0/core.py",
+      "bytes": 22124,
+      "sha256": "a2b715c82f668e475f927c480f1a4496e57289a2aded01bc63fa53b0990f3dfd",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/cpu_model_adapter.py",
+      "zip_member": "experiments/gui-selection-v0/cpu_model_adapter.py",
+      "bytes": 17633,
+      "sha256": "cc83702072f39f8259c020f2eea0f0d99c120c2a916771255fca42b0004252d0",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/clock-small.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/clock-small.svg",
+      "bytes": 722,
+      "sha256": "62e56aa313fad38afcae0bb662666c98022447570b3d50f1dc1db02a51d7e926",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/error.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/error.svg",
+      "bytes": 371,
+      "sha256": "a394ab4c347a3cedee86f1d8e96bd2245d63a2bc52209ce74f370bc042db55d8",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/layers-small.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/layers-small.svg",
+      "bytes": 398,
+      "sha256": "a74d02a86caf43c712890a0d06c7f6d46c02c8de21cec9b3063e8c0f2907911b",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/layers.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/layers.svg",
+      "bytes": 345,
+      "sha256": "8e404b9c2f2bfcad6a2733ab3f85e4723156a98c40cdf845b47421d6b33c08cf",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/overlay-focus.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/overlay-focus.svg",
+      "bytes": 373,
+      "sha256": "5e1ee3a9c214b563ddcb21884d7e52bac0ece145cc6dcff2b09b32b626d04ef2",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/scan.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/scan.svg",
+      "bytes": 385,
+      "sha256": "b2878127b1f2247d00a8daf351f8111d2d4c1a3c8e0684734d46927512113599",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/stopped.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/stopped.svg",
+      "bytes": 717,
+      "sha256": "93bf3080b497abe0bf06de3905405344c74d7c396b1fd3b51d6c588f150010c5",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/success-small.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/success-small.svg",
+      "bytes": 726,
+      "sha256": "a4ee8f903eadfc659061b03a5ed4f976d89e7f96569a29b6f21d2e46bc683dd2",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/success.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/success.svg",
+      "bytes": 691,
+      "sha256": "e61ca3dee7d47af4edcd03dd9f492259119905874e33add102516d4071bb5d6a",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/tick.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/tick.svg",
+      "bytes": 323,
+      "sha256": "d288357337fe981085d9b3ae76ae6104ea5c324d88be783e11c68e9eda8a1c86",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/warning-small.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/warning-small.svg",
+      "bytes": 375,
+      "sha256": "3a0dab18441c9efb5f718be608b81e58e474c22e9e37e24627c8ad186130dd94",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_icons/warning.svg",
+      "zip_member": "experiments/gui-selection-v0/flow_icons/warning.svg",
+      "bytes": 338,
+      "sha256": "92ae953f79fc9ec1e83a010e120a0bd3396489c38985d6e07ccd696c54c9b4e9",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_view.py",
+      "zip_member": "experiments/gui-selection-v0/flow_view.py",
+      "bytes": 21928,
+      "sha256": "40f30becb41969a114c69d92f64253c8a7e3dccc7658f9982423657d74f59e92",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/flow_view.qss",
+      "zip_member": "experiments/gui-selection-v0/flow_view.qss",
+      "bytes": 3009,
+      "sha256": "f51a0bddb50ffccb5cb96defa648aa252d2a5fd09a738693669f2ddeb480b550",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/fresh_consumer.py",
+      "zip_member": "experiments/gui-selection-v0/fresh_consumer.py",
+      "bytes": 17578,
+      "sha256": "5227feb8e831bb1f2fa7ed43f7df123bd7dba489ea713961f3f32e777a649e36",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/fresh_controller.py",
+      "zip_member": "experiments/gui-selection-v0/fresh_controller.py",
+      "bytes": 29388,
+      "sha256": "71909b2c74b62d40ad2bda6e6498b8cc90add8761f8453aa6e0e96d63b0a1353",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/fresh_engine.py",
+      "zip_member": "experiments/gui-selection-v0/fresh_engine.py",
+      "bytes": 31244,
+      "sha256": "ae3f47dec93238d93d614950a067de88359189f037009a7742623f4827438cf6",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/fresh_protocol.py",
+      "zip_member": "experiments/gui-selection-v0/fresh_protocol.py",
+      "bytes": 9104,
+      "sha256": "b2b78de70e71a129dcfd489e89f1fa11393363746173926229760c0ce54b105f",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/fresh_storage.py",
+      "zip_member": "experiments/gui-selection-v0/fresh_storage.py",
+      "bytes": 25075,
+      "sha256": "d306aeed5b235916fbaa3fbcf301539b8075b3052d5982b36591f9546f781078",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/fresh_worker.py",
+      "zip_member": "experiments/gui-selection-v0/fresh_worker.py",
+      "bytes": 6113,
+      "sha256": "73d538f3373d66c3b8713ea1af10027d797c3eb78687fe3957c5ccc952aedde7",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/ner_bootstrap.py",
+      "zip_member": "experiments/gui-selection-v0/ner_bootstrap.py",
+      "bytes": 5759,
+      "sha256": "081af24b6b0bbc4c9c6f55d4ad25efd1b999b9f66391379b884e24e85295f865",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/resident_broker.py",
+      "zip_member": "experiments/gui-selection-v0/resident_broker.py",
+      "bytes": 14240,
+      "sha256": "0e816f2a2206fc370f5dafaa9e9e04d5fcdee961dd622dc3c131b4a3e1cb1503",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/resident_ner.py",
+      "zip_member": "experiments/gui-selection-v0/resident_ner.py",
+      "bytes": 22255,
+      "sha256": "d5999e2195f84ba1ab98c30749300b89e01bddcebfe26129727258df586bd7f0",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/resident_protocol.py",
+      "zip_member": "experiments/gui-selection-v0/resident_protocol.py",
+      "bytes": 26498,
+      "sha256": "f5d7fa79e1f57c2ae5e01bc71e4338e3c22980db09435b4ebbbb443d70899da9",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/type_labels.py",
+      "zip_member": "experiments/gui-selection-v0/type_labels.py",
+      "bytes": 12635,
+      "sha256": "1a9f73c9f8f79c375950f4020a8369a275613101e1c2678c1b7606cec3a6aea3",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/verified_input.py",
+      "zip_member": "experiments/gui-selection-v0/verified_input.py",
+      "bytes": 2763,
+      "sha256": "8a6b1219e70a7deb6685de7f0cdfab8d382f7c93b9f479215109b06305f78c47",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/win_clipboard.py",
+      "zip_member": "experiments/gui-selection-v0/win_clipboard.py",
+      "bytes": 11965,
+      "sha256": "283468761c713fb472e03aaa05451c7b356e87526a29e61327a6f65e59fabe54",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/gui-selection-v0/win_job.py",
+      "zip_member": "experiments/gui-selection-v0/win_job.py",
+      "bytes": 13117,
+      "sha256": "d2386e8284667c314cdd63542a36d77ec11cf10494d9b2f12fa13560a7130c69",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/name-account-recall-v0/improvement.py",
+      "zip_member": "experiments/name-account-recall-v0/improvement.py",
+      "bytes": 20123,
+      "sha256": "aa84b7d5ee0ae90eff4b737e9ab8bac50c762790a96c8967e82fed8d8d6f2460",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-adapters-v0/adapters/rapid.py",
+      "zip_member": "experiments/ocr-adapters-v0/adapters/rapid.py",
+      "bytes": 9916,
+      "sha256": "b80f0328ab16cd76bfe42c5c5b7f44f14d19067cf01453a9c371aa8fa413de3d",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-adapters-v0/common.py",
+      "zip_member": "experiments/ocr-adapters-v0/common.py",
+      "bytes": 9646,
+      "sha256": "6872f895e9f35148fda841fe1b145350412c6e9776ada88f1d701a1ba34dbcda",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-adapters-v0/run.py",
+      "zip_member": "experiments/ocr-adapters-v0/run.py",
+      "bytes": 6380,
+      "sha256": "50f250b970cc4e446bb2e434f16cc9468a675f6797eb3abead85c7621463d636",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-comparison-v0/analyze.py",
+      "zip_member": "experiments/ocr-comparison-v0/analyze.py",
+      "bytes": 25627,
+      "sha256": "c7701df18bca06079608c6e503e96d01a2a5b80d82e6e0c32d3c527bb54c28e6",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-coordinate-refinement-v0/coord_common.py",
+      "zip_member": "experiments/ocr-coordinate-refinement-v0/coord_common.py",
+      "bytes": 1867,
+      "sha256": "32fb8d55241a832a73ac09e81bd3ebd4d0ccae2f2e7b46fdae9d0952d4caf3c3",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-coordinate-refinement-v0/detail_adapter.py",
+      "zip_member": "experiments/ocr-coordinate-refinement-v0/detail_adapter.py",
+      "bytes": 21594,
+      "sha256": "9a5453177a5b7cf2f399e1f9340fad1ace24876f5573754d02f5bdcf4b7fbbb6",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-coordinate-refinement-v0/refine.py",
+      "zip_member": "experiments/ocr-coordinate-refinement-v0/refine.py",
+      "bytes": 8592,
+      "sha256": "560b6b82cf9aa7718f472925b7c8e3e80b4c1cec35bad11585ab73be7644b037",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-coordinate-refinement-v1/mask_method.py",
+      "zip_member": "experiments/ocr-coordinate-refinement-v1/mask_method.py",
+      "bytes": 6901,
+      "sha256": "4e62f458b6256a3fcb434b9e00401c46d1f45e335fa1da0bdd3a603db191325e",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-field-link-v0/bridge.py",
+      "zip_member": "experiments/ocr-field-link-v0/bridge.py",
+      "bytes": 978,
+      "sha256": "e76779874bcd3e610876892d6cef376b31b7550f9836eceb25c01a89633bc525",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-field-link-v0/field_relations.py",
+      "zip_member": "experiments/ocr-field-link-v0/field_relations.py",
+      "bytes": 22400,
+      "sha256": "04eff5f50036c52367627dd3092b12149ceb1012f1d49bacc241183afd169a91",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-integration-v0/dependencies.py",
+      "zip_member": "experiments/ocr-integration-v0/dependencies.py",
+      "bytes": 2238,
+      "sha256": "49c241afc3d53345fb683c0f0b55e1ab12ade95c478d60c927587f389265e93f",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-integration-v0/integration.py",
+      "zip_member": "experiments/ocr-integration-v0/integration.py",
+      "bytes": 20827,
+      "sha256": "f779eb1f73533e0706ae67a1014c859c315a1f9e3cb13cfbc8fb561a9b605a2d",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-ner-link-v0/link.py",
+      "zip_member": "experiments/ocr-ner-link-v0/link.py",
+      "bytes": 7743,
+      "sha256": "293fe8580198edc3babac3b598da3538ee2451310d069371d30d5f7c9c381ec9",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-ner-link-v0/ocr-settings.json",
+      "zip_member": "experiments/ocr-ner-link-v0/ocr-settings.json",
+      "bytes": 9965,
+      "sha256": "ef443c825de89c218b32ede324ee4a6f2fec0446ec758746c6688e86a3ce3599",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-ner-link-v0/runner.py",
+      "zip_member": "experiments/ocr-ner-link-v0/runner.py",
+      "bytes": 10630,
+      "sha256": "c1dfcbee9cdb48f1eb31d562c15a8870a5f715fe36425f6b59c36f5fae6e7a61",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/ocr-ner-link-v0/support.py",
+      "zip_member": "experiments/ocr-ner-link-v0/support.py",
+      "bytes": 4654,
+      "sha256": "471db3649404841c0eddd3f765dd98c30156e89409be9a88e0066eec8ef738a0",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/pii-recall-v0/improvement.py",
+      "zip_member": "experiments/pii-recall-v0/improvement.py",
+      "bytes": 12268,
+      "sha256": "98922425f97379463b0e999d8994219a29727afade6f3b515f99f242c421dc07",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/pii-recall-v0/runtime/artifacts.py",
+      "zip_member": "experiments/pii-recall-v0/runtime/artifacts.py",
+      "bytes": 7411,
+      "sha256": "2a0e86fb44e844359e730a120b36e3f94d972160c776990775d3b5cb8cb74887",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/real-fix-v0/layout.py",
+      "zip_member": "experiments/real-fix-v0/layout.py",
+      "bytes": 2677,
+      "sha256": "c34189dec0f7dc83fd7095e51c833a76cfdb9c29623c99541b85a64cdf58599e",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/real-fix-v0/names.py",
+      "zip_member": "experiments/real-fix-v0/names.py",
+      "bytes": 16487,
+      "sha256": "720121cc74bb7e557da3c70bb6b0e470afa3d2a3399498277f21d667f12dc02e",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/real-fix-v0/phone.py",
+      "zip_member": "experiments/real-fix-v0/phone.py",
+      "bytes": 3869,
+      "sha256": "555eff9c053824029386648bc872f8cd1bc9b8fe07c74eccea73f6923481a8a1",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/spaced-email-v0/email_rule.py",
+      "zip_member": "experiments/spaced-email-v0/email_rule.py",
+      "bytes": 11774,
+      "sha256": "a393374e43dc449dfc41bea058bca868734321517ae48b7af73286b596824399",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/text-detection-ab-v0/detectors.py",
+      "zip_member": "experiments/text-detection-ab-v0/detectors.py",
+      "bytes": 11942,
+      "sha256": "064353b6d0e49de6d51ed6736c9ca876b4de609763c9f3e6132833b9876e2bda",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/text-detection-ab-v0/evaluate_base.py",
+      "zip_member": "experiments/text-detection-ab-v0/evaluate_base.py",
+      "bytes": 29317,
+      "sha256": "5d56815373278bd8e51ca364e2c3adc11446dcb8a4305ee9d366525668bfa5f5",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/text-detection-ab-v0/improved.py",
+      "zip_member": "experiments/text-detection-ab-v0/improved.py",
+      "bytes": 17885,
+      "sha256": "f072cc12ca32168f0eaddc0790c1b7ce4a6aa5ee6207cc095606f46d3a5eb0d0",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/text-detection-ab-v0/models.json",
+      "zip_member": "experiments/text-detection-ab-v0/models.json",
+      "bytes": 2614,
+      "sha256": "912fef768447b8a7c3e9da9e95d5ab25c4e8d4cd0889859ccde0064e95b224fd",
+      "kind": "application"
+    },
+    {
+      "source": "experiments/text-detection-ab-v0/pipeline.py",
+      "zip_member": "experiments/text-detection-ab-v0/pipeline.py",
+      "bytes": 5424,
+      "sha256": "b976705fb672d3bfec024c9a89eb5bb1154f103489937f2b604d46decb61a1b1",
+      "kind": "application"
+    },
+    {
+      "source": "models/name/README.md",
+      "zip_member": "models/name/README.md",
+      "bytes": 8410,
+      "sha256": "70bc716fe98f9b3025387be048d0be46cb99a7cfea3506afedd3fc9d44c3e040",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "models/name/config.json",
+      "zip_member": "models/name/config.json",
+      "bytes": 2765,
+      "sha256": "6643a877c1462699bbbf176a4826a0a056add0b4cd614f16a3b49ed47371e892",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "models/name/special_tokens_map.json",
+      "zip_member": "models/name/special_tokens_map.json",
+      "bytes": 971,
+      "sha256": "63cd5b53789b3b5ae2c3d7aa377bcba1557ff0b41dc69ce07b94350ea32291c2",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "models/name/tokenizer.json",
+      "zip_member": "models/name/tokenizer.json",
+      "bytes": 752252,
+      "sha256": "372ce7b5703114c4d989008ce3b2e207f6fee6f3f1c1f07144ed646686d1a665",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "models/name/tokenizer_config.json",
+      "zip_member": "models/name/tokenizer_config.json",
+      "bytes": 1284,
+      "sha256": "8b5dfbc516df7c4fc4c43cab0d29bd57e76856ce22f38ac26bb1fa3db158cd25",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "models/name/vocab.txt",
+      "zip_member": "models/name/vocab.txt",
+      "bytes": 248477,
+      "sha256": "1ad4978b5dbe269dcc402a3c6eb71ceab21d712bca3b7d3b9994845e54cdcb39",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/ACQUISITION_AND_REDISTRIBUTION.ko.md",
+      "zip_member": "notices/ACQUISITION_AND_REDISTRIBUTION.ko.md",
+      "bytes": 13787,
+      "sha256": "0f098a4a2a65a03053d5b3768607108d4893996a73576f0df96ed63e503b4b26",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/NOTICE_VERIFICATION.json",
+      "zip_member": "notices/NOTICE_VERIFICATION.json",
+      "bytes": 9653,
+      "sha256": "59a21260c67915e7fc49df19e3049499051403cbb0e10c6962657b5bd09bdb72",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/SUPPLEMENTAL_LICENSES.json",
+      "zip_member": "notices/SUPPLEMENTAL_LICENSES.json",
+      "bytes": 1797,
+      "sha256": "d1b9f8912c5ac80e2905af5c4f56dbed1158667882b16ced061a258e95f33ecd",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/THIRD_PARTY_NOTICES.ko.md",
+      "zip_member": "notices/THIRD_PARTY_NOTICES.ko.md",
+      "bytes": 12860,
+      "sha256": "23e0517c294a8c175ed6e11df337aeaaddfe61e39bf47a6d8192ed6b94b53cde",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/corresponding-sources.json",
+      "zip_member": "notices/corresponding-sources.json",
+      "bytes": 2598,
+      "sha256": "a0a272451f03a0412bad2587d58b3400340ca14616a7383353687b3f61f5ed45",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/models-acquisition.json",
+      "zip_member": "notices/models-acquisition.json",
+      "bytes": 6537,
+      "sha256": "47fb1c4b98906066431efe1eb7cd02aad735f3eeed562fff4a7a563422399f7b",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/oneMKL-static-range-receipts.json",
+      "zip_member": "notices/oneMKL-static-range-receipts.json",
+      "bytes": 1393,
+      "sha256": "6f36700c241d2eb0727fad62b893894619f9afac9cded2b18cfb391333616804",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream-receipts.json",
+      "zip_member": "notices/upstream-receipts.json",
+      "bytes": 12260,
+      "sha256": "9f6ca1008153949a4e9f1e54e536da90eb16b5f769149c31192c99dfe840a984",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/CC-BY-4.0.txt",
+      "zip_member": "notices/upstream/CC-BY-4.0.txt",
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/CC-BY-SA-4.0.txt",
+      "zip_member": "notices/upstream/CC-BY-SA-4.0.txt",
+      "bytes": 20138,
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/GPL-3.0-only.txt",
+      "zip_member": "notices/upstream/GPL-3.0-only.txt",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/IntelOpenMP2025.1.0-LICENSE.txt",
+      "zip_member": "notices/upstream/IntelOpenMP2025.1.0-LICENSE.txt",
+      "bytes": 25224,
+      "sha256": "febfb69a5b058f55892dc7f341108a9ca29d50e9fe85723a57eebbb826436958",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/LGPL-3.0-only.txt",
+      "zip_member": "notices/upstream/LGPL-3.0-only.txt",
+      "bytes": 7651,
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/OpenSSL-3.0.16-LICENSE.txt",
+      "zip_member": "notices/upstream/OpenSSL-3.0.16-LICENSE.txt",
+      "bytes": 10175,
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/OpenSSL-3.0.16-crypto-info.c",
+      "zip_member": "notices/upstream/OpenSSL-3.0.16-crypto-info.c",
+      "bytes": 8117,
+      "sha256": "ab1c339d6a3771806d8e315a08f696cbdcd49da318a3afd522d99195964feb4d",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/PaddleOCR-LICENSE.txt",
+      "zip_member": "notices/upstream/PaddleOCR-LICENSE.txt",
+      "bytes": 11376,
+      "sha256": "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/RapidOCR-LICENSE.txt",
+      "zip_member": "notices/upstream/RapidOCR-LICENSE.txt",
+      "bytes": 11422,
+      "sha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/RapidOCR-model-card.md",
+      "zip_member": "notices/upstream/RapidOCR-model-card.md",
+      "bytes": 1140,
+      "sha256": "3dc91bb3cb667df783178917d69b38bfabb8c935596f34243a1c9f0d36916b6e",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/SQLite-copyright.html",
+      "zip_member": "notices/upstream/SQLite-copyright.html",
+      "bytes": 8351,
+      "sha256": "44ca9f793055c8e32fc65f65a4f5bcf813a33f5bdaaa084067dd617a4ed3cc70",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/Shapely-install_geos.cmd",
+      "zip_member": "notices/upstream/Shapely-install_geos.cmd",
+      "bytes": 1100,
+      "sha256": "540ece44323dfdff7cabd8cee8c4206fd086cfeeda9d9672845c6be251f2b89e",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/Shapely-pyproject.toml",
+      "zip_member": "notices/upstream/Shapely-pyproject.toml",
+      "bytes": 4818,
+      "sha256": "b3fbd82ba76d0cd6fa32e3698f5c6a3d45b6b3b1730c3ec3f6cfcc733267354c",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/Shapely-release.yml",
+      "zip_member": "notices/upstream/Shapely-release.yml",
+      "bytes": 8525,
+      "sha256": "2f6c2cfe1954b6b969519badd332f64b17f089d8dbd18475089bf6f1bdd7578f",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/flatbuffers-25.12.19-LICENSE.txt",
+      "zip_member": "notices/upstream/flatbuffers-25.12.19-LICENSE.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/model-card.ko-pii-ner-roberta-base.md",
+      "zip_member": "notices/upstream/model-card.ko-pii-ner-roberta-base.md",
+      "bytes": 8410,
+      "sha256": "70bc716fe98f9b3025387be048d0be46cb99a7cfea3506afedd3fc9d44c3e040",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL-static2025.1.0-LICENSE.txt",
+      "zip_member": "notices/upstream/oneMKL-static2025.1.0-LICENSE.txt",
+      "bytes": 4105,
+      "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-LICENSE.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-LICENSE.txt",
+      "bytes": 4105,
+      "sha256": "7721633d0ddff43fae25ebfd405f8166a0ce730cbcec44f2f3ad9d5eb8ac9a6f",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-IntelMPI.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-IntelMPI.txt",
+      "bytes": 77510,
+      "sha256": "82fa46762c37662a52ab9df58781813c1dc6c268ae2b6f9cf2d83183e706aa09",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-benchmarks.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-benchmarks.txt",
+      "bytes": 5234,
+      "sha256": "1f1224af12a7d3e51150ce6f762e32472076a31f6e44db41d3b651a7fa20f2f5",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-level-zero.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-level-zero.txt",
+      "bytes": 1124,
+      "sha256": "cfe7d2ba4b4cd53271c7f91937e906256c0f14ea62ba33ffb556664b8d39aa59",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-oneMath.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-oneMath.txt",
+      "bytes": 6777,
+      "sha256": "2ba4e9858c253331691370f4e8e3899ca6a5baa20907f189f5970635870b860d",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-oneTBB.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-oneTBB.txt",
+      "bytes": 19504,
+      "sha256": "d507da4fffae647ebc1bbb7e12cc5cca8087d36b0d78cc75caa96cae37688cb1",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-openmp.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-openmp.txt",
+      "bytes": 31028,
+      "sha256": "8fdfbbdfed13bca3641da35182e7ee1bb92a99f302ce8b0deb981ac1f18adee2",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs-safestring.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs-safestring.txt",
+      "bytes": 2448,
+      "sha256": "415000d1887939ffc6826e0ed3f099cebcab6aaeda2da0acb017110a456b3d42",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/oneMKL2025.1.0-third-party-programs.txt",
+      "zip_member": "notices/upstream/oneMKL2025.1.0-third-party-programs.txt",
+      "bytes": 65770,
+      "sha256": "6fb57367c2107b8b3347e0e9db10d368c7b9ea898a08132b2f841b24b86f076f",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/safetensors-0.5.3-LICENSE.txt",
+      "zip_member": "notices/upstream/safetensors-0.5.3-LICENSE.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "notices/upstream/tokenizers-0.20.3-LICENSE.txt",
+      "zip_member": "notices/upstream/tokenizers-0.20.3-LICENSE.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "runtime/RUNTIME_MANIFEST.json",
+      "zip_member": "runtime/RUNTIME_MANIFEST.json",
+      "bytes": 147313,
+      "sha256": "919598055b484e4b62cee4d111a6fe9af9e9953a23bf33233e321cd32afa3547",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "runtime/gui/LICENSE.txt",
+      "zip_member": "runtime/gui/LICENSE.txt",
+      "bytes": 36874,
+      "sha256": "e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "runtime/ner/LICENSE.txt",
+      "zip_member": "runtime/ner/LICENSE.txt",
+      "bytes": 36874,
+      "sha256": "e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "runtime/ocr/LICENSE.txt",
+      "zip_member": "runtime/ocr/LICENSE.txt",
+      "bytes": 36874,
+      "sha256": "e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419",
+      "kind": "supporting-text"
+    },
+    {
+      "source": "start.py",
+      "zip_member": "start.py",
+      "bytes": 313,
+      "sha256": "01eb9388b375b32c47ed8f4bc4c3f9befd81f441ba49f4fd1b655d4628a41289",
+      "kind": "application"
+    },
+    {
+      "source": "빠른 시작.txt",
+      "zip_member": "빠른 시작.txt",
+      "bytes": 5952,
+      "sha256": "d9c7c217cd083e77042aa2ae18f19ccf21ab75110c6cd53b4e2623813ea50cf5",
+      "kind": "supporting-text"
+    }
+  ],
+  "excluded_large_payloads": [
+    "runtime binaries and third-party packages",
+    "models/name/model.safetensors",
+    "assets/rapid/*.onnx",
+    "notices/sources/*"
+  ],
+  "excluded_development_test": {
+    "path": "experiments/gui-selection-v0/test_flow_state.py",
+    "sha256": "42c38e3498739f3b368756e383947c0d2b59b39ff9afb0f2810a07f6d58cd438",
+    "reason": "Requires test_core, test_gui07_modes, test_individual_preview and saved q020/ach001/ach002/ach003/ach010 catalog fixtures. Release catalog is intentionally empty; saved OCR/image evidence is excluded."
+  }
+}

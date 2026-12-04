@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,8 +42,17 @@ def verified_files(platform):
     return manifest, files
 
 
-def assemble(platform, output):
+def assemble(platform, output, assets_from=None):
     manifest, files = verified_files(platform)
+    assets = {}
+    if assets_from is not None:
+        for name, spec in manifest.get('external_files', {}).items():
+            source = assets_from / relative(name)
+            with source.open('rb') as stream:
+                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+            if digest != spec['sha256'] or source.stat().st_size != spec['bytes']:
+                raise ValueError(f'External asset differs: {name}')
+            assets[name] = source
     output = output.absolute()
     if output.exists():
         raise FileExistsError('Choose a new output directory; existing trees are preserved')
@@ -55,7 +65,16 @@ def assemble(platform, output):
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('xb') as stream:
             stream.write(data)
+    for name, source in assets.items():
+        path = output / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, path)
+        with path.open('rb') as stream:
+            copied = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if copied != manifest['external_files'][name]['sha256']:
+            raise ValueError(f'External asset changed during copy: {name}')
     return {'platform': platform, 'version': manifest['version'], 'files': len(files),
+            'external_assets_copied': len(assets),
             'output': str(output), 'scope': 'source only; runtime and model assets are separate'}
 
 
@@ -64,6 +83,7 @@ def main():
     parser.add_argument('--platform', choices=('windows', 'linux'), required=True)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--assets-from', type=Path, help='Verified existing platform bundle containing pinned model/font assets')
     args = parser.parse_args()
     if args.check:
         manifest, files = verified_files(args.platform)
@@ -72,7 +92,7 @@ def main():
     else:
         if args.output is None:
             parser.error('--output is required unless --check is used')
-        result = assemble(args.platform, args.output)
+        result = assemble(args.platform, args.output, args.assets_from)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

@@ -1,36 +1,47 @@
-# 개발·시험 안내
+# 개발·재현 안내
 
-## 구조와 실행
+## 실행판과 소스
 
-run.py는 현재 저장소의 src/gui/app.py를 실행한다. 입력·출력 정책과 모델 선택은 기존 구현을 유지한다. src의 버전별 폴더는 분석 단계 식별자이며 설치형 Python 배포 패키지 구조는 아니다.
+일반 사용자는 해당 OS의 릴리스 파일을 사용합니다. Git은 Windows 최종 리팩터링 소스와 Linux 이식 소스, 설정·작은 자산·검증 도구를 보존합니다. 모델 가중치·OCR ONNX·Linux 폰트·대용량 런타임은 별도 배포 입력입니다.
 
-이전 experiments/distribution/research의 추적 파일 137개를 이동했다. [대응 목록](project-layout.json)에 파일별 경로와 추가 의존 파일을 기록한다. 시험 화면 생성기는 tests/support, 합성 이미지는 assets/fixtures에 있다. QSS는 참조하는 GUI 코드 옆에 둔다.
+`packaging/{windows,linux}/source-map.json`은 실행판 내부 경로, 저장소 경로, 바이트 수, SHA-256을 연결합니다. Windows는 원 `ui-final` manifest, Linux는 원 183개 파일 manifest와 비교합니다. `experiments`라는 이름은 실행판 내부의 기존 동적 로더 경로이며 현재 저장소에서 제품 소스는 `src/windows`와 `src/linux`에 있습니다.
 
-기존 확인 환경은 Windows 11 빌드 26300, CPython 3.12.10, PySide6 6.12.0이다. GUI·OCR·NER는 각각 준비된 Python을 사용한다. 고정 패키지는 [런타임 명세](../packaging/rc1/runtime/RUNTIME_MANIFEST.json)에 있다. 기존 개발 환경이 있는 PC에서 저장소 루트를 기준으로 실행한다.
+## 소스 확인과 조립
 
-```powershell
-$guiPython = "$env:LOCALAPPDATA/capture-masking/gui-selection-v0/venv/Scripts/python.exe"
-& $guiPython -B -X utf8 run.py --check
-& $guiPython -B -X utf8 run.py
+Python 3.12에서 실행합니다. 아래 검사는 다운로드·설치·모델 추론·클립보드 변경을 수행하지 않습니다.
+
+```bash
+python -B scripts/test.py
+python -B scripts/assemble.py --platform windows --check
+python -B scripts/assemble.py --platform linux --check
+python -B scripts/assemble.py --platform windows --output .local/windows-source
+python -B scripts/assemble.py --platform linux --output .local/linux-source
 ```
 
-공개 클론에서 누락으로 보고되는 자료는 GUI 카탈로그, 모델·동결·OCR 명세, 런타임 모델, 아이콘 등이다. 원래 개발 PC의 절대경로가 있는 자료를 그대로 공개하거나 다른 체크아웃으로 복사해 실행 가능하다고 간주하지 않는다. 경로에 결합된 동결 명세는 새 대상에 맞춰 별도 검증해야 한다. 무결성 검사를 끄거나 기존 해시를 임의로 덮어쓰지 않는다.
+출력은 새 폴더여야 합니다. 존재하는 작업본을 덮어쓰지 않습니다. 실제 출력 파일의 바이트는 원 제품 소스와 같습니다. 출력 폴더는 소스만 포함하므로 이 단계는 전체 앱 설치 완료가 아닙니다.
 
-기존 RC1 시험은 해당 ZIP에 대한 결과다. 현재 flow_view.py는 GUI-CHECK01 수정본이며 기존 RC1 잠금과 다르다. 구조 개편은 새 실행판 배포를 포함하지 않는다.
+검증된 압축 해제본에 모델·폰트가 있으면 `--assets-from`으로 복사할 수 있습니다. Windows는 모델 3개, Linux는 모델과 폰트 4개를 파일 크기·해시로 검증한 뒤 복사합니다.
 
-## 공개 합성 시험
-
-```powershell
-$guiPython = "$env:LOCALAPPDATA/capture-masking/gui-selection-v0/venv/Scripts/python.exe"
-& $guiPython -B -X utf8 scripts/test.py
+```bash
+python -B scripts/assemble.py --platform linux --output .local/linux --assets-from /path/to/verified-linux-bundle
 ```
 
-그룹별 프로세스에서 이동된 소스를 읽고 Qt를 offscreen으로 설정한다. 기존 GUI 환경의 NumPy·Pillow·OpenCV·PySide6와 Windows 맑은 고딕을 사용하며 모델 추론·다운로드를 수행하지 않는다. 실제 데스크톱 클립보드 시험 2개는 기존 opt-in 조건에 따라 생략된다.
+Linux 소스 조립본에서 `python3 setup_linux.py`는 Ubuntu x86-64 Python 3.12와 시스템 GUI 라이브러리를 전제로, 사용자 전용 GUI/OCR/NER 환경을 만들고 고정 패키지를 설치합니다. 모델을 다운로드하는 도구는 아닙니다. `python3 launch_linux.py`가 준비된 환경으로 앱을 시작합니다. 설치형 `.deb`에는 이 준비가 포함되어 있습니다.
 
-그룹 하나는 --suite gui, coordinates, masks, labels, layout으로 선택한다. 합성 라벨 시험은 Document를 직접 구성하며 개인 카탈로그를 읽지 않는다. 좌표 평가의 누락 의존 파일 score.py는 기존 개발본의 동일 바이트로 복원했다.
+`run.py --platform windows|linux --app-root <준비된 앱 폴더> --check`는 현재 소스와 모델의 해시, 준비 상태를 확인합니다. `--check`를 빼면 해당 플랫폼 진입점을 실행합니다. Windows는 `runtime/gui/python.exe`, Linux는 `runtime/linux-paths.json`과 실제 준비된 환경이 필요합니다.
 
-과거 저장 사례 GUI 시험은 --suite saved, 비공개 원본·분석 기록을 요구하는 좌표 시험은 --suite private-geometry로 분리한다. 해당 자료 없이 실행한 실패를 통과로 세지 않는다. 비공개 좌표 자료는 tests/private/email-tail-fix-v0, 세부 좌표 추적은 tests/contact_geometry/evidence에 별도로 준비하며 Git에서 제외한다.
+## 시험 범위
 
-## 2026-12-04 검증
+| 명령 | 범위 |
+|---|---|
+| `python -B scripts/test.py` | 두 플랫폼의 원 manifest 대응, 조립 결과 바이트, 경로 검증, Python 구문 |
+| `python -B scripts/test.py --suite windows-boundaries --assets-from <검증된 Windows 앱 폴더>` | A1·R1~R4·B2 경계. Windows GUI 의존성, offscreen Qt, 실제 모델 파일 해시 확인. 추론·OS 캡처·클립보드는 대역 |
+| `python -B scripts/test.py --suite linux-lifecycle` | Linux 실제 프로세스 그룹 취소·부모 종료·세션 회수·symlink/hardlink 거부 |
 
-최종 시험 수·생략·소스 동일성은 [검증 요약](qa/verification-summary.json)의 current_checks를 따른다. 이동 대상, 원본 코드 보존, 합성 입력 해시, 진입점과 RC1 소스 경로 해석을 검사한다. 과거 Windows 직접 시험은 QA 문서에 별도 출처로 남긴다.
+Windows 경계 시험은 원 평가본과 3차의 고정 Git 커밋을 읽습니다. 얕은 클론에는 해당 이력이 없을 수 있으므로 전체 이력을 받아야 합니다. `--work <새 폴더>`로 결과를 보존할 수 있으며 기본값은 OS 임시 폴더입니다.
+
+실제 GUI·OCR·캡처·별도 수신기의 붙여넣기 시험은 플랫폼별 `tests/`에 있고 조립된 실행용 폴더에서 수행합니다. 공개 합성 입력만 사용합니다. 저장된 예전 시험 결과와 이번 실행 결과를 구분하며, 광범위한 탐지 정확도나 모든 PC 지원을 단위 시험으로 대신 판정하지 않습니다.
+
+## 이전 인계본
+
+PR #5의 `src/gui`와 공개 시험 141개는 당시 팀 인계본입니다. 최종 플랫폼 통합에서는 원 리팩터링본의 시험과 플랫폼 시험으로 교체했습니다. 이전 코드는 Git 이력에 남아 있으며 과거 QA 결과를 현재의 결과로 합산하지 않습니다.

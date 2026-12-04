@@ -1,0 +1,47 @@
+{
+  "recorded_on": "2026-12-04",
+  "scope": "Current public platform layout; original native evidence is separately attributed",
+  "source": {
+    "windows_files": 152,
+    "windows_version": "ui-final",
+    "linux_files": 183,
+    "linux_git_files": 179,
+    "linux_external_assets": 4
+  },
+  "repository_tests": {
+    "passed": 6,
+    "failed": 0,
+    "command": "python -B -X utf8 scripts/test.py"
+  },
+  "windows_boundaries": {
+    "status": "PASS",
+    "groups": 15,
+    "source_unchanged": true,
+    "scope": "offscreen Qt; controller/model/publication doubles; actual model file digest checks; no native clipboard or OCR inference",
+    "historical_inputs": "Original/round3 source restored from immutable Git commits; historical pin fixture projected from real record"
+  },
+  "linux_lifecycle": {
+    "status": "PASS",
+    "cases": [
+      "cancel stops parent and child",
+      "parent SIGKILL stops workers and stale session is reaped",
+      "symlink and hardlink input rejected"
+    ],
+    "environment": "WSL2 Ubuntu 24.04 x86-64"
+  },
+  "linux_gui": {
+    "status": "PASS",
+    "candidate_count": 5,
+    "real_ocr_ner": true,
+    "display": "Xvfb / xcb",
+    "source": "Repository source map exported to a new folder with hash-verified original models/font",
+    "image": "assets/linux/examples/synthetic.png",
+    "screenshot": "docs/images/linux-gui.png",
+    "scope": "PNG analysis and preview, not a new physical monitor or Wayland test"
+  },
+  "resolved_test_setup_failures": [
+    "Historical harness initially lacked round3 reference tree; test runner now restores immutable Git snapshots and the documented pin fixture.",
+    "Boundary test requires existing model files even without inference; assets-from is required.",
+    "Repository test used platform-specific Path objects for comparison; compare normalized names and per-file digests instead."
+  ]
+}

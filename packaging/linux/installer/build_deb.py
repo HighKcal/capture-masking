@@ -1,0 +1,175 @@
+"""Build the local amd64 Ubuntu package without modifying the tested source.
+
+Run with Ubuntu's build Python. The application itself uses the bundled Python.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+OUT = Path(__file__).resolve().parents[1]
+SOURCE = OUT.parent / 'LINUX-20261203/source'
+BASE_MANIFEST = SOURCE.parent / 'evidence/source-manifest.json'
+PREFIX = Path('/opt/garim-capture')
+PACKAGE = 'garim-capture'
+VERSION = '0.1.1-2'
+DEPENDENCIES = [
+    'libc6 (>= 2.35)', 'libgcc-s1', 'libstdc++6', 'zlib1g', 'libzstd1',
+    'libglib2.0-0t64', 'libdbus-1-3', 'libfontconfig1', 'libfreetype6',
+    'libegl1', 'libgl1', 'libopengl0', 'libpulse0', 'libpipewire-0.3-0t64',
+    'libx11-6', 'libx11-xcb1', 'libxext6', 'libxrender1', 'libxrandr2',
+    'libxcb1', 'libxcb-cursor0', 'libxcb-icccm4', 'libxcb-image0',
+    'libxcb-keysyms1', 'libxcb-randr0', 'libxcb-render0', 'libxcb-render-util0',
+    'libxcb-shape0', 'libxcb-shm0', 'libxcb-sync1', 'libxcb-xfixes0', 'libxcb-xkb1',
+    'libxkbcommon0', 'libxkbcommon-x11-0', 'libwayland-client0',
+    'libwayland-cursor0', 'libwayland-egl1', 'libgssapi-krb5-2',
+    'libdrm2', 'libexpat1', 'xdg-desktop-portal',
+]
+
+
+def digest(path, algorithm='sha256'):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, algorithm).hexdigest()
+
+
+def write(path, text, mode=0o644):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+    path.chmod(mode)
+
+
+def main():
+    global OUT, SOURCE, BASE_MANIFEST
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--cache', type=Path, required=True)
+    parser.add_argument('--runtimes', type=Path, required=True)
+    parser.add_argument('--source', type=Path, required=True, help='Assembled Linux source with pinned model/font assets')
+    parser.add_argument('--source-manifest', type=Path, required=True)
+    parser.add_argument('--output-dir', type=Path, required=True)
+    args = parser.parse_args()
+    SOURCE = args.source.absolute()
+    BASE_MANIFEST = args.source_manifest.absolute()
+    OUT = args.output_dir.absolute()
+    OUT.mkdir(parents=True, exist_ok=True)
+    stage = args.cache / 'stage'
+    stage.mkdir(exist_ok=False)
+    app = stage / str(PREFIX).lstrip('/')
+    manifest = json.loads(BASE_MANIFEST.read_text())
+    for name, record in manifest['files'].items():
+        original = SOURCE / name
+        assert digest(original) == record['sha256'], name
+        destination = app / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(original, destination)
+    # Keep portable CPython and its bundled licenses/standard library together.
+    shutil.copytree(args.cache / 'standalone/python', app / 'runtime/python',
+                    symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    paths = {}
+    for role in ('gui', 'ocr', 'ner'):
+        env = app / 'runtime' / role
+        installed = args.runtimes / role / 'lib/python3.12/site-packages'
+        shutil.copytree(installed, env / 'lib/python3.12/site-packages',
+                        symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+        (env / 'bin').mkdir()
+        (env / 'bin/python').symlink_to('../../python/bin/python3.12')
+        write(env / 'pyvenv.cfg',
+              f'home = {PREFIX}/runtime/python/bin\n'
+              'include-system-site-packages = false\nversion = 3.12.16\n'
+              f'executable = {PREFIX}/runtime/python/bin/python3.12\n')
+        paths[role] = str(PREFIX / 'runtime' / role / 'bin/python')
+    write(app / 'runtime/linux-paths.json', json.dumps(paths, indent=2) + '\n')
+    write(stage / 'usr/bin/garim-capture',
+          '#!/bin/sh\nset -eu\nunset PYTHONHOME PYTHONPATH\n'
+          'export PYTHONDONTWRITEBYTECODE=1\n'
+          f'exec {PREFIX}/runtime/python/bin/python3.12 -E -s -B '
+          f'{PREFIX}/launch_linux.py "$@"\n', 0o755)
+    write(stage / 'usr/share/applications/org.capturemasking.Garim.desktop',
+          '[Desktop Entry]\nType=Application\nVersion=1.5\n'
+          'Name=Garim Capture\nName[ko]=가림캡처\n'
+          'Comment=Capture and redact personal information locally\n'
+          'Comment[ko]=화면과 PNG 이미지의 개인정보를 확인하고 가립니다\n'
+          'Exec=/usr/bin/garim-capture\nTryExec=/usr/bin/garim-capture\n'
+          'Icon=org.capturemasking.Garim\nTerminal=false\n'
+          'Categories=Graphics;\nStartupNotify=true\n'
+          'Keywords=capture;privacy;mask;캡처;가림;\n')
+    write(stage / 'usr/share/icons/hicolor/scalable/apps/org.capturemasking.Garim.svg',
+          '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+          '<rect x="4" y="4" width="120" height="120" rx="28" fill="#4f46c6"/>'
+          '<rect x="25" y="30" width="78" height="68" rx="8" fill="white"/>'
+          '<path d="M37 45h54M37 83h34" stroke="#c4c1f3" stroke-width="6"/>'
+          '<rect x="33" y="55" width="62" height="16" rx="2" fill="#252443"/>'
+          '</svg>\n')
+    write(app / 'INSTALLER.txt',
+          '가림캡처 Ubuntu 패키지 0.1.1\n\n'
+          '앱 메뉴에서 가림캡처를 검색해 실행하세요. Python 설치와 setup_linux.py 실행은 필요 없습니다.\n'
+          '기존 GUI/분석 코드는 LINUX-01-v0.1 그대로이며, 설치 경로만 패키지 내부로 지정했습니다.\n'
+          'Python 3.12.16, CPU 실행 환경, 모델과 Noto 폰트를 함께 포함합니다.\n'
+          '이미지와 분석 중간 자료는 사용자 홈의 기존 세션 경로에서 처리됩니다.\n'
+          '설치/삭제 시 사용자 홈의 파일, 클립보드, 원본 이미지에 접근하지 않습니다.\n'
+          '제거: Ubuntu 앱 관리 또는 sudo apt remove garim-capture\n'
+          '이전 Windows용 기록과 소스 README의 수동 설치 절차는 이 패키지 설치에 필요하지 않습니다.\n'
+          '전체 설치 검증/버전/출처는 함께 제공한 설치 안내와 증거를 확인하세요.\n')
+    notices = {
+        'source_manifest': manifest,
+        'python_origin': json.loads((OUT / 'evidence/python-origin.json').read_text()),
+        'package': PACKAGE, 'version': VERSION,
+        'notes': 'Unmodified installed wheel files and their .dist-info licenses retained. '
+                 'No static Qt linking; bundled libraries remain separately replaceable.',
+    }
+    write(app / 'runtime/PACKAGE_ORIGIN.json', json.dumps(notices, indent=2) + '\n')
+    shutil.copyfile(OUT / 'packaging/SOURCE_AND_LICENSE.md', app / 'notices/PACKAGE_SCOPE.md')
+    shutil.copyfile('/usr/share/common-licenses/LGPL-2.1',
+                    app / 'notices/upstream/LGPL-2.1-FFmpeg.txt')
+    write(stage / 'usr/share/doc/garim-capture/copyright',
+          'Local capture-masking package. Application sources are included in /opt/garim-capture.\n'
+          'Current Linux package scope and source links: /opt/garim-capture/notices/PACKAGE_SCOPE.md.\n'
+          'Original project, model and font notices: /opt/garim-capture/notices and assets/fonts.\n'
+          'Python distribution and bundled dependency licenses: /opt/garim-capture/runtime/python.\n'
+          'Wheel license files: /opt/garim-capture/runtime/{gui,ocr,ner}/lib/python3.12/site-packages.\n'
+          'Package origin and exact application file hashes: runtime/PACKAGE_ORIGIN.json.\n'
+          'No new license grant is made for the original application by this packaging operation.\n')
+    # Normalize copied file modes; retain executable binaries and native helper executables.
+    size = 0
+    for path in stage.rglob('*'):
+        if path.is_symlink():
+            target = (path.parent / os.readlink(path)).resolve()
+            assert target.is_relative_to(stage.resolve()), ('escaping symlink', path, target)
+        elif path.is_dir():
+            path.chmod(0o755)
+        elif path.is_file():
+            size += path.stat().st_size
+            path.chmod(0o755 if path.stat().st_mode & 0o111 else 0o644)
+    control = stage / 'DEBIAN'
+    control.mkdir()
+    write(control / 'control',
+          f'Package: {PACKAGE}\nVersion: {VERSION}\nArchitecture: amd64\n'
+          'Maintainer: capture-masking local project\nSection: graphics\nPriority: optional\n'
+          f'Installed-Size: {(size + 1023) // 1024}\nDepends: {", ".join(DEPENDENCIES)}\n'
+          'Recommends: xdg-desktop-portal-gnome\n'
+          'Description: Local screenshot privacy masking with bundled CPU Python runtime\n'
+          ' Includes Python 3.12, OCR and Korean name models. Launch Garim Capture\n'
+          ' from the application menu after installation. No pip or Python setup needed.\n')
+    md5 = []
+    for path in sorted(stage.rglob('*')):
+        if path.is_file() and not path.is_symlink() and not path.is_relative_to(control):
+            md5.append(digest(path, 'md5') + '  ' + path.relative_to(stage).as_posix())
+    write(control / 'md5sums', '\n'.join(md5) + '\n')
+    archive = OUT / f'{PACKAGE}_{VERSION}_amd64.deb'
+    assert not archive.exists(), archive
+    subprocess.run(['dpkg-deb', '--root-owner-group', '-Zzstd', '-z3', '--threads-max=2',
+                    '--build', str(stage), str(archive)], check=True)
+    report = dict(package=PACKAGE, version=VERSION, archive=archive.name,
+                  sha256=digest(archive), bytes=archive.stat().st_size,
+                  installed_bytes=size, application_source_files_verified=len(manifest['files']),
+                  python='3.12.16', architecture='amd64', prefix=str(PREFIX),
+                  maintainer_scripts=False, source_original_unchanged=True)
+    write(OUT / 'evidence/build.json', json.dumps(report, indent=2) + '\n')
+    write(OUT / (archive.name + '.sha256'), report['sha256'] + '  ' + archive.name + '\n')
+    print(json.dumps(report), flush=True)
+
+
+if __name__ == '__main__':
+    main()

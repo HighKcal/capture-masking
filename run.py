@@ -1,65 +1,69 @@
-"""Launch the Windows app from the source checkout, or inspect prerequisites."""
+"""Launch an assembled Windows or Linux tree; inspect it with --check."""
 import argparse
+import hashlib
 import importlib.util
 import json
-import os
 from pathlib import Path
-import runpy
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-GUI = ROOT / 'src/gui'
-REQUIRED = (
-    'src/gui/catalog.json',
-    'src/gui/flow_icons/tick.svg',
-    'src/account-field-link-v1/METHOD_FREEZE.json',
-    'src/text-detection-ab-v0/models.json',
-    'src/ocr-adapters-v0/preparation/rapid-assets.json',
-    'src/ocr-ner-link-v0/results/evaluation/ocr-run.json',
-)
+spec = importlib.util.spec_from_file_location('source_assembly', ROOT / 'scripts/assemble.py')
+assembly = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(assembly)
 
 
-def check():
-    """Report prerequisites without importing the GUI, reading images or downloading."""
-    packages = ('numpy', 'PIL', 'PySide6', 'cv2')
-    missing = [name for name in REQUIRED if not (ROOT / name).is_file()]
-    cache = Path(os.environ.get('LOCALAPPDATA', '.')) / 'capture-masking'
-    workers = ('ocr-adapters-v0/env-rapid/Scripts/python.exe', 'TXT-01/venv/Scripts/python.exe')
-    return {
-        'windows': sys.platform == 'win32',
-        'missing_files': missing,
-        'missing_packages': [name for name in packages if importlib.util.find_spec(name) is None],
-        'missing_worker_interpreters': [name for name in workers if not (cache / name).is_file()],
-        'scope': 'Presence check only; model/source digests are checked by the engine at runtime.',
-    }
+def inspect(platform, app_root):
+    manifest, _ = assembly.verified_files(platform)
+    missing, changed = [], []
+    # Historical build notes/index are replaced when a fresh release is built.
+    required = {name: item for name, item in manifest['files'].items()
+                if name.startswith(('experiments/', 'assets/', 'models/')) or name == 'start.py'}
+    required.update(manifest.get('external_files', {}))
+    for name, item in required.items():
+        path = app_root / name
+        if not path.is_file():
+            missing.append(name)
+            continue
+        with path.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if digest != item['sha256']:
+            changed.append(name)
+    runtime = app_root / ('runtime/gui/python.exe' if platform == 'windows' else 'runtime/linux-paths.json')
+    if not runtime.is_file():
+        missing.append(runtime.relative_to(app_root).as_posix())
+    return {'platform': platform, 'source_version': manifest['version'], 'app_root': str(app_root),
+            'missing': missing, 'changed': changed,
+            'host_supported': (sys.platform == 'win32') if platform == 'windows' else sys.platform == 'linux'}
 
 
-def main(argv=None):
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='Report missing runtime prerequisites without starting the app')
+    parser.add_argument('--platform', choices=('windows', 'linux'),
+                        default='windows' if sys.platform == 'win32' else 'linux')
+    parser.add_argument('--app-root', type=Path)
+    parser.add_argument('--check', action='store_true')
     inputs = parser.add_mutually_exclusive_group()
-    inputs.add_argument('--image', help='Open an opaque RGB/RGBA PNG')
-    inputs.add_argument('--case', help='Open a privately prepared saved synthetic case')
-    parser.add_argument('--analysis-mode', choices=('resident-ner', 'isolated'), default='resident-ner')
-    args = parser.parse_args(argv)
-    report = check()
-    ready = report['windows'] and not any(report[key] for key in
-        ('missing_files', 'missing_packages', 'missing_worker_interpreters'))
+    inputs.add_argument('--image')
+    inputs.add_argument('--case')
+    args = parser.parse_args()
+    app_root = (args.app_root or ROOT / '.local' / args.platform).absolute()
+    report = inspect(args.platform, app_root)
+    ready = report['host_supported'] and not report['missing'] and not report['changed']
     if args.check or not ready:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         if not ready:
-            print('Runtime preparation is required. See docs/development.md.', file=sys.stderr)
+            print('Prepare a platform bundle first; see docs/development.md.', file=sys.stderr)
         return 0 if ready else 2
-    sys.dont_write_bytecode = True
-    sys.path.insert(0, str(GUI))
-    forwarded = ['--analysis-mode', args.analysis_mode]
+    if args.platform == 'windows':
+        command = [str(app_root / 'runtime/gui/python.exe'), '-B', '-X', 'utf8', str(app_root / 'start.py')]
+    else:
+        command = [sys.executable, '-B', '-X', 'utf8', str(app_root / 'launch_linux.py')]
     if args.image:
-        forwarded += ['--image', args.image]
+        command.extend(['--image', args.image])
     if args.case:
-        forwarded += ['--case', args.case]
-    sys.argv = [str(GUI / 'app.py'), *forwarded]
-    runpy.run_path(str(GUI / 'app.py'), run_name='__main__')
-    return 0
+        command.extend(['--case', args.case])
+    return subprocess.call(command, cwd=app_root)
 
 
 if __name__ == '__main__':

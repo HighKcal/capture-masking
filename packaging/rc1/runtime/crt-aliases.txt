@@ -1,4 +1,0 @@
-gui/Lib/site-packages/numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll
-ocr/Lib/site-packages/numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll
-ocr/Lib/site-packages/shapely.libs/msvcp140-0fa7eb792d3fbcf2233e4ea47e9144b9.dll
-ner/Lib/site-packages/numpy.libs/msvcp140-263139962577ecda4cd9469ca360a746.dll

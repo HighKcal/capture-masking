@@ -1,0 +1,5 @@
+# Frozen source manifests require identical bytes on Windows and Linux clones.
+* -text
+
+# Preserve upstream license/source whitespace; do not normalize imported bytes.
+* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -134,6 +134,7 @@ def run(core, original):
 
 def run_gui_completions(w, core, doc):
     """Inject completion messages; this is a dispatch test, not worker execution."""
+    from unittest.mock import patch
     previous_session, previous_fresh = w.session, w.fresh_image
     records = []
     try:
@@ -152,15 +153,18 @@ def run_gui_completions(w, core, doc):
             w._completed('plan', w.plan_pending, (True, plan), None)
             assert w.plan_pending is None and s.plan is plan
             s.bind_presentation()
-            tag = (w.copy_attempt, s.output_token(), False)
-            w.render_pending = tag
-            w.busy_render = True
+            # 실제 요청 시작으로 태그/진행 상태를 만들고 계산 제출만 가로챈다.
+            # 결과는 아래에서 주입하므로 실제 스레드나 클립보드는 실행하지 않는다.
+            with patch.object(w, 'submit') as submit:
+                w.start_render(s.output_token(), lambda: None, False)
+            tag = submit.call_args.args[1]
+            assert w.busy_render
             return s, plan, tag
 
         s, plan, tag = prepared()
         pixels = core.render(doc, plan)
         w._completed('render', tag, (True, pixels), None)
-        assert w.render_pending is None and not w.busy_render
+        assert not w.busy_render
         assert s.result_token == tag[1] and np.array_equal(s.result, pixels)
         assert w.copy_button.isEnabled()
         records.append(dict(name='current load/plan/render accepted and pending released', level='injected dispatch'))
@@ -169,7 +173,7 @@ def run_gui_completions(w, core, doc):
             s, plan, tag = prepared()
             error = core.type_labels.LabelError('LABEL_SETTINGS_INVALID') if label_error else core.BoundaryError('OUTPUT_PIXELS_INVALID')
             w._completed('render', tag, (False, error), None)
-            assert s.result is None and w.render_pending is None and not w.busy_render
+            assert s.result is None and not w.busy_render
             assert not w.copy_button.isEnabled()
             assert bool(s.presentation_error) == label_error
             assert s.input_blocked == (not label_error)
@@ -179,13 +183,14 @@ def run_gui_completions(w, core, doc):
 
         s, plan, tag = prepared()
         prior = (s.generation, s.revision, s.plan, s.input_blocked, s.presentation_error,
-                 w.render_pending, w.busy_render, w.last_error)
+                 w.busy_render, w.last_error)
         failure = core.BoundaryError('OUTPUT_PIXELS_INVALID')
         w._completed('load', s.generation - 1, (False, failure), None)
         w._completed('plan', (s.generation, s.revision - 1), (False, failure), None)
         w._completed('render', (tag[0] - 1, tag[1], True), (False, failure), None)
         assert prior == (s.generation, s.revision, s.plan, s.input_blocked, s.presentation_error,
-                         w.render_pending, w.busy_render, w.last_error)
+                         w.busy_render, w.last_error)
+        assert w._local_completion_current('render', tag)
         records.append(dict(name='stale failures do not block current result', level='injected dispatch'))
 
         s, plan, tag = prepared()

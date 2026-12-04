@@ -14,18 +14,15 @@ from PIL import Image
 
 import core
 from fresh_engine import (apply_spaced_email, apply_real_fix, apply_name_account, build_postprocess_baseline, contact_candidate_receipt, load_account_joint,
-                          repair_detail_geometry, strip_exception_text)
+                          relations_without_replay_times, repair_detail_geometry, strip_exception_text)
 import fresh_protocol as protocol
 from resident_broker import verify_release_receipt
-from resident_protocol import (ACCOUNT_JOINT_SHA, ACCOUNT_JOINT_SOURCE, ACCOUNT_JOINT_VERSION,
-                               SPACED_EMAIL_SOURCE, SPACED_EMAIL_SHA, read_spaced_email_source,
-                               EMAIL_TAIL_SHA, EMAIL_TAIL_SOURCE,
-                               NAME_ACCOUNT_SHA, NAME_ACCOUNT_SOURCE, PRODUCER_SOURCES,
+from resident_protocol import (ACCOUNT_JOINT_VERSION, METHOD_SHA, additional_source_pins,
+                               read_spaced_email_source, PRODUCER_SOURCES,
                                real_fix_pins, contact_coordinate_pins, read_account_joint_source, read_email_tail_source, read_name_account_source,
                                valid_model_result)
 
 HERE = Path(__file__).resolve().parent
-METHOD_SHA = '40073628b6e319ccad8143c407167bc8532efe1995fc9f66ac2679cb52b73834'
 BLOBS = {'ocr', 'baseline', 'case', 'source', 'transforms', 'detail', 'detail_geometry',
          'detection', 'relations', 'refined'}
 
@@ -46,20 +43,18 @@ def verify_producer(producer):
             raise core.BoundaryError('ENGINE_SOURCE_CHANGED')
         expected[path.relative_to(HERE.parent.parent).as_posix()] = value
     expected[method.relative_to(HERE.parent.parent).as_posix()] = METHOD_SHA
+    # worker와 별개로 다시 읽는다. 이 경계의 ProtocolError 변환을 유지한다.
     try:
         read_account_joint_source()
         read_name_account_source()
         read_email_tail_source()
-        extra = contact_coordinate_pins(verify=True)
-        extra.update(real_fix_pins(verify=True))
+        contact_coordinate_pins(verify=True)
+        real_fix_pins(verify=True)
         read_spaced_email_source()
     except protocol.ProtocolError:
         raise core.BoundaryError('ENGINE_SOURCE_CHANGED') from None
-    expected[ACCOUNT_JOINT_SOURCE.relative_to(HERE.parent.parent).as_posix()] = ACCOUNT_JOINT_SHA
-    expected[NAME_ACCOUNT_SOURCE.relative_to(HERE.parent.parent).as_posix()] = NAME_ACCOUNT_SHA
-    expected[EMAIL_TAIL_SOURCE.relative_to(HERE.parent.parent).as_posix()] = EMAIL_TAIL_SHA
-    expected[SPACED_EMAIL_SOURCE.relative_to(HERE.parent.parent).as_posix()] = SPACED_EMAIL_SHA
-    expected.update({path.relative_to(HERE.parent.parent).as_posix(): value for path, value in extra.items()})
+    expected.update({path.relative_to(HERE.parent.parent).as_posix(): value
+                     for path, value in additional_source_pins().items()})
     for name in PRODUCER_SOURCES:
         path = HERE / name
         expected[path.relative_to(HERE.parent.parent).as_posix()] = protocol.sha(path)
@@ -73,14 +68,6 @@ def semantic(value):
         return {key: semantic(val) for key, val in value.items() if key not in {'seconds', 'timing', 'mapping_seconds'}}
     if isinstance(value, list):
         return [semantic(val) for val in value]
-    return value
-
-
-def _relations_without_replay_times(relations):
-    value = {key: item for key, item in relations.items() if key != 'seconds'}
-    for key in ('account_stage', 'account_joint'):
-        if key in value:
-            value[key] = {field: item for field, item in value[key].items() if field != 'seconds'}
     return value
 
 
@@ -131,8 +118,8 @@ def verify_name_account(run, item, before_account2, before_relations, detection,
             or protocol.digest(real_stage) != protocol.digest(expected_real)
             or protocol.digest(stage) != protocol.digest(expected_stage)
             or protocol.digest(detection) != protocol.digest(expected_detection)
-            or protocol.digest(_relations_without_replay_times(relations))
-            != protocol.digest(_relations_without_replay_times(expected_relations))):
+            or protocol.digest(relations_without_replay_times(relations))
+            != protocol.digest(relations_without_replay_times(expected_relations))):
         raise core.BoundaryError('NAME_ACCOUNT_RESULT_INVALID')
 
 
@@ -203,7 +190,7 @@ def _verify_ocr_binding(request, snapshot, snapshot_path, analysis, blobs):
         raise core.BoundaryError('OCR_INPUT_PATH_INVALID')
     for detected in (baseline, detection):
         core.api.verify_detection(case, detected)
-    core.output.old.verify_relation_binding(identity, blobs['relations'])
+    core.api.verify_relation_binding(identity, blobs['relations'])
     return rgb, identity, case
 
 

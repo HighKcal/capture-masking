@@ -67,10 +67,8 @@ def save_shared(root, directory, item):
     return index
 
 
-def verify_relation_binding(identity, relations):
-    for key in ('image_id', 'ocr_run_id', 'ocr_sha256'):
-        if relations[key] != identity[key]:
-            raise ValueError('Relations belong to another image or OCR result')
+# 기존 저장본/ACCOUNT 호출 API는 유지하되 결합 계약은 integration이 소유한다.
+verify_relation_binding = api.verify_relation_binding
 
 
 def save_analysis(directory, item, detection, relations, arm, versions, environment):

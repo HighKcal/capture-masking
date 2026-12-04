@@ -9,7 +9,7 @@ import sys
 sys.dont_write_bytecode = True
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
@@ -48,6 +48,17 @@ CAPTURE_NOTICES = {
 # 외부 검증 코드의 app.CaptureCopyIntent 이름도 유지한다.
 CaptureCopyIntent = core.CaptureCopyIntent
 
+@dataclass(frozen=True)
+class RenderRequest:
+    """현재 결과로 채택을 기다리는 로컬 렌더와 그 완료 후 캡처 복사 의도.
+
+    tag는 (copy_attempt, output_token, copy_after)다. 요청 폐기는 실행 중인
+    Future의 종료가 아니며, 늦은 완료는 tag를 확인한 뒤 값/오류를 읽지 않고 버린다.
+    """
+    tag: tuple
+    capture_intent: CaptureCopyIntent | None = None
+
+
 class Bridge(QObject):
     # 작업 스레드는 위젯을 만지지 않고 이 신호로 완료를 Qt 스레드에 전달한다.
     done = Signal(str, object, object, object)
@@ -78,7 +89,7 @@ class Window(QMainWindow):
         self.intent = 0
         # 로컬 작업 태그: plan=(generation, revision),
         # render=(copy_attempt, output_token, copy_after). 외부 분석 요청 ID와 다르다.
-        self.render_pending = None
+        self.render_request = None
         self.plan_pending = None
         self.plan_request = None
         self.plan_timer = QTimer(self)
@@ -90,10 +101,8 @@ class Window(QMainWindow):
         self.capture_copy_context = None
         self.capture_copy_intent = None
         self.deferred_capture_notice = None
-        self.render_capture_intent = None
         self.result_view_generation = None
         self.initial_fit_pending = {}
-        self.busy_render = False
         self.preparing = False
         self.input_kind = 'file'
         self.input_basename = None
@@ -162,6 +171,11 @@ class Window(QMainWindow):
     status = property(lambda self: self.flow.status)
     prepare_button = property(lambda self: self.flow.prepare_button)
     copy_button = property(lambda self: self.flow.copy_button)
+
+    @property
+    def busy_render(self):
+        # 계산 스레드 실행 여부가 아니라 현재 결과로 채택할 요청의 존재 여부다.
+        return self.render_request is not None
 
     @property
     def is_waiting(self):
@@ -422,10 +436,8 @@ class Window(QMainWindow):
             self.cancel_capture_copy()
         self.copy_attempt += 1
         self.busy_copy = False
-        if self.render_pending is not None and self.render_pending[2]:
-            self.render_pending = None
-            self.render_capture_intent = None
-            self.busy_render = False
+        if self.render_request is not None and self.render_request.tag[2]:
+            self.render_request = None
 
     def has_applied_mask(self):
         return self.session.has_applied_mask()
@@ -528,7 +540,7 @@ class Window(QMainWindow):
             self.flow.status.setText(self.flow.status.text() + ' · 입력 검증·작업 종료·정리를 확인할 때까지 복사할 수 없습니다.')
             return
         token = s.output_token()
-        if token and s.result_token != token and self.render_pending is None:
+        if token and s.result_token != token and self.render_request is None:
             self.start_render(token, partial(core.render_original, s.input), False)
 
     def off_status(self):
@@ -777,6 +789,7 @@ class Window(QMainWindow):
             combo.addItem(e['key'] + ' — ' + labels[e['key']], e['key'])
         lay.addWidget(combo)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Open | QDialogButtonBox.StandardButton.Cancel)
+        buttons.button(QDialogButtonBox.StandardButton.Open).setEnabled(combo.count() > 0)
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
         lay.addWidget(buttons)
@@ -813,15 +826,13 @@ class Window(QMainWindow):
         preserve_view는 같은 입력의 탐색 위치 유지 여부다. 이전 결과 픽셀 자체는
         항상 지우고 현재 선택의 새 RGB가 채택될 때까지 복사 버튼을 잠근다.
         """
-        self.render_pending = None
-        self.render_capture_intent = None
+        self.render_request = None
         self.plan_pending = None
         self.plan_request = None
         self.plan_timer.stop()
         self.auto_prepare_token = None
         self.review_token = None
         self.unresolved_review_token = None
-        self.busy_render = False
         self.receipt = None
         self.load_pending = None
         self.publication_state = 'idle'
@@ -833,6 +844,11 @@ class Window(QMainWindow):
             self.flow.tabs.setCurrentIndex(0)
 
     def open_key(self, key):
+        # 저장본 선택은 현재 분석을 폐기하기 전에 확인한다. 빈 목록·잘못된 키·
+        # 중복 항목은 새 입력이 아니므로 세대/선택/미리보기도 그대로 둔다.
+        if (not isinstance(key, str) or not key
+                or sum(entry['key'] == key for entry in core.catalog()) != 1):
+            return False
         self.fresh.retire()
         self.cancel_waiting = False
         self.fresh_image = False
@@ -939,7 +955,8 @@ class Window(QMainWindow):
             return tag == s.generation
         if kind == 'plan':
             return tag == (s.generation, s.revision) and tag == self.plan_pending
-        return (isinstance(tag, tuple) and len(tag) == 3 and tag == self.render_pending
+        return (self.render_request is not None and isinstance(tag, tuple) and len(tag) == 3
+                and tag == self.render_request.tag
                 and (not tag[2] or tag[0] == self.copy_attempt) and s.current(tag[1]))
 
     def _complete_load(self, tag, value):
@@ -973,10 +990,9 @@ class Window(QMainWindow):
     def _complete_render(self, tag, value):
         """검증된 실제 RGB로 미리보기를 교체한 뒤 이번 복사 의도만 실행한다."""
         s = self.session
-        capture_intent = self.render_capture_intent
-        self.render_pending = None
-        self.render_capture_intent = None
-        self.busy_render = self.busy_copy = False
+        capture_intent = self.render_request.capture_intent
+        self.render_request = None
+        self.busy_copy = False
         try:
             s.accept_result(tag[1], value)
         except core.type_labels.LabelError as ex:
@@ -1191,9 +1207,7 @@ class Window(QMainWindow):
         return True
 
     def start_render(self, token, function, copy_after, *, capture_intent=None):
-        self.render_pending = (self.copy_attempt, token, copy_after)
-        self.render_capture_intent = capture_intent
-        self.busy_render = True
+        self.render_request = RenderRequest((self.copy_attempt, token, copy_after), capture_intent)
         self.busy_copy = copy_after
         self.receipt = None
         self.flow.tabs.setTabText(1, '현재 결과 · 준비 중')
@@ -1201,7 +1215,7 @@ class Window(QMainWindow):
                             if capture_intent is not None and self.normal_zero_capture() else
                             '현재 선택의 최종 RGB 생성·검증 중입니다.')
         self.refresh_enabled()
-        self.submit('render', self.render_pending, function)
+        self.submit('render', self.render_request.tag, function)
 
     def prepare_result(self, *, copy_after=False, capture_intent=None):
         s, p = self.session, self.session.plan

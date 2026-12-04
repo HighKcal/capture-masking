@@ -20,7 +20,7 @@ from fresh_protocol import (rc1_frozen_files, rc1_ocr_metadata,
 HERE = Path(__file__).resolve().parent
 EXPERIMENTS = HERE.parent
 METHOD = EXPERIMENTS / 'account-field-link-v1/METHOD_FREEZE.json'
-METHOD_SHA = '40073628b6e319ccad8143c407167bc8532efe1995fc9f66ac2679cb52b73834'
+METHOD_SHA = 'c203f937267cb55ca28da791936721de40e74bc79c6b71d4a138b80be45f7988'
 ACCOUNT_JOINT_SOURCE = EXPERIMENTS / 'account2-block-fix-v0/account_joint.py'
 ACCOUNT_JOINT_SHA = '013adc295d3deea37bd41d30129cba46afdd95c4d56fbb7e2718d8f0b0fea0ba'
 ACCOUNT_JOINT_VERSION = 'account-field-joint-v1.0.1'
@@ -192,6 +192,19 @@ def contact_coordinate_pins(*, verify=False):
     return pins
 
 
+def additional_source_pins():
+    """METHOD 밖 후처리 소스의 고정 기대값 선언. 파일을 읽거나 검증하지 않는다.
+
+    worker·consumer·NER epoch가 같은 구성원을 사용한다. 각 호출 경계는 자체
+    순서와 예외 계약으로 매번 소스를 검증하며, 여기서 실제 해시를 채택하지 않는다.
+    """
+    return {ACCOUNT_JOINT_SOURCE: ACCOUNT_JOINT_SHA,
+            NAME_ACCOUNT_SOURCE: NAME_ACCOUNT_SHA,
+            EMAIL_TAIL_SOURCE: EMAIL_TAIL_SHA,
+            **contact_coordinate_pins(), **real_fix_pins(),
+            SPACED_EMAIL_SOURCE: SPACED_EMAIL_SHA}
+
+
 def _read_frozen_pins():
     frozen = rc1_frozen_files(plain_path(METHOD), METHOD_SHA)
     pins = {name: value for name, value in frozen.items() if Path(name).suffix == '.py'}
@@ -217,12 +230,7 @@ def _read_frozen_pins():
     pins.update({name: value for name, value in frozen.items()
                  if Path(name).parent == EXPERIMENTS.parent / 'assets/rapid'})
     pins[str(METHOD)] = METHOD_SHA
-    pins[str(ACCOUNT_JOINT_SOURCE)] = ACCOUNT_JOINT_SHA
-    pins[str(NAME_ACCOUNT_SOURCE)] = NAME_ACCOUNT_SHA
-    pins[str(EMAIL_TAIL_SOURCE)] = EMAIL_TAIL_SHA
-    pins.update({str(path): value for path, value in contact_coordinate_pins().items()})
-    pins.update({str(path): value for path, value in real_fix_pins().items()})
-    pins[str(SPACED_EMAIL_SOURCE)] = SPACED_EMAIL_SHA
+    pins.update({str(path): value for path, value in additional_source_pins().items()})
     return pins
 
 

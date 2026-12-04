@@ -20,13 +20,13 @@ from fresh_protocol import (rc1_frozen_files, rc1_ocr_metadata,
     MAX_RESULT_BYTES, MAX_SEGMENTS, MAX_TEXT, MAX_UNITS, ProtocolError, atomic_json, digest,
     read_bound_json, read_json, sha, validate_snapshot,
 )
-from resident_protocol import (REAL_FIX_DIR, REAL_FIX_VERSION, real_fix_pins, read_real_fix_source, ACCOUNT_JOINT_SHA, ACCOUNT_JOINT_SOURCE, ACCOUNT_JOINT_VERSION,
-                               SPACED_EMAIL_SOURCE, SPACED_EMAIL_SHA, SPACED_EMAIL_VERSION, read_spaced_email_source,
+from resident_protocol import (REAL_FIX_DIR, REAL_FIX_VERSION, real_fix_pins, read_real_fix_source, ACCOUNT_JOINT_SOURCE, ACCOUNT_JOINT_VERSION,
+                               SPACED_EMAIL_SOURCE, SPACED_EMAIL_VERSION, read_spaced_email_source,
                                CONTACT_CANDIDATES_SOURCE, CONTACT_CANDIDATES_VERSION, DETAIL_GEOMETRY_SOURCE,
                                DETAIL_GEOMETRY_VERSION, contact_coordinate_pins, read_contact_candidates_source,
                                read_detail_geometry_source,
-                               EMAIL_TAIL_SHA, EMAIL_TAIL_SOURCE, EMAIL_TAIL_VERSION, MODEL_PIN,
-                               NAME_ACCOUNT_FEATURES, NAME_ACCOUNT_SHA, NAME_ACCOUNT_SOURCE, NAME_ACCOUNT_VERSION,
+                               EMAIL_TAIL_SOURCE, EMAIL_TAIL_VERSION, MODEL_PIN, METHOD_SHA, additional_source_pins,
+                               NAME_ACCOUNT_FEATURES, NAME_ACCOUNT_SOURCE, NAME_ACCOUNT_VERSION,
                                PRODUCER_SOURCES, read_account_joint_source, read_email_tail_source, read_name_account_source,
                                valid_model_result)
 
@@ -35,7 +35,6 @@ HERE = Path(__file__).resolve().parent
 EXPERIMENTS = HERE.parent
 ACCOUNT2 = EXPERIMENTS / 'account-field-link-v1'
 OCR_CONFIGURATION = EXPERIMENTS / 'ocr-ner-link-v0/ocr-settings.json'
-METHOD_SHA = '40073628b6e319ccad8143c407167bc8532efe1995fc9f66ac2679cb52b73834'
 NER_REVISION = MODEL_PIN['revision']
 NER_WEIGHTS = MODEL_PIN['weights_sha256']
 DETECTION_STATUSES = {'ok', 'failure', 'partial_failure'}
@@ -210,6 +209,19 @@ def apply_name_account(ocr, case, baseline, detection, relations):
     return result, updated, stage
 
 
+def relations_without_replay_times(relations):
+    """독립 재계산마다 달라지는 세 단계의 측정 초만 비교에서 제외한다.
+
+    원본 dict를 바꾸지 않는다. 다른 중첩 seconds나 timing은 의미 자료로 남긴다.
+    producer의 입력 영수증과 consumer의 재계산 비교가 같은 범위를 사용한다.
+    """
+    stable = {key: value for key, value in relations.items() if key != 'seconds'}
+    for stage in ('account_stage', 'account_joint'):
+        if stage in stable:
+            stable[stage] = {key: value for key, value in stable[stage].items() if key != 'seconds'}
+    return stable
+
+
 def apply_real_fix(ocr, case, baseline, detection, relations, rgb):
     if 'real_fix_audit' in detection or 'real_fix_stage' in relations:
         raise EngineFailure('real_fix_duplicate')
@@ -229,11 +241,7 @@ def apply_real_fix(ocr, case, baseline, detection, relations, rgb):
     if before != digest((ocr, case, baseline, detection, relations)):
         raise EngineFailure('real_fix_input_changed')
     require_candidate_budget(result['configs']['FULL'], ocr['input']['width'], ocr['input']['height'])
-    stable_relations = dict(relations)
-    stable_relations.pop('seconds', None)
-    for field in ('account_stage', 'account_joint'):
-        if field in stable_relations:
-            stable_relations[field] = {key: value for key, value in stable_relations[field].items() if key != 'seconds'}
+    stable_relations = relations_without_replay_times(relations)
     audit = dict(version=REAL_FIX_VERSION, input_sha256=digest((ocr, case, baseline, detection, stable_relations)),
                  before_candidate_version=digest(detection['configs']['FULL']),
                  after_candidate_version=digest(result['configs']['FULL']),
@@ -265,12 +273,7 @@ def apply_spaced_email(ocr, case, baseline, detection, relations, rgb, legacy_co
     if before != digest((ocr, case, baseline, detection, relations)):
         raise EngineFailure('spaced_email_input_changed')
     require_candidate_budget(result['configs']['FULL'], ocr['input']['width'], ocr['input']['height'])
-    # Independent parent replay recomputes FIELD/ACCOUNT timings.
-    stable = dict(relations)
-    stable.pop('seconds', None)
-    for field in ('account_stage', 'account_joint'):
-        if field in stable:
-            stable[field] = {key: value for key, value in stable[field].items() if key != 'seconds'}
+    stable = relations_without_replay_times(relations)
     audit = dict(version=SPACED_EMAIL_VERSION, input_sha256=digest((ocr, case, baseline, detection, stable)),
                  before_candidate_version=digest(detection['configs']['FULL']),
                  after_candidate_version=digest(result['configs']['FULL']), actions=actions)
@@ -300,16 +303,14 @@ def frozen_sources():
     if any(path.resolve() != path or frozen.get(str(path)) != value for path, value in hashes.items()):
         raise EngineFailure('method_source_mismatch')
     hashes[method] = METHOD_SHA
+    # 읽기/거부 순서는 worker 경계에 남긴다. 고정 구성원만 공통 선언에서 받는다.
     read_account_joint_source()
-    hashes[ACCOUNT_JOINT_SOURCE] = ACCOUNT_JOINT_SHA
     read_name_account_source()
-    hashes[NAME_ACCOUNT_SOURCE] = NAME_ACCOUNT_SHA
     read_email_tail_source()
-    hashes[EMAIL_TAIL_SOURCE] = EMAIL_TAIL_SHA
-    hashes.update(contact_coordinate_pins(verify=True))
-    hashes.update(real_fix_pins(verify=True))
+    contact_coordinate_pins(verify=True)
+    real_fix_pins(verify=True)
     read_spaced_email_source()
-    hashes[SPACED_EMAIL_SOURCE] = SPACED_EMAIL_SHA
+    hashes.update(additional_source_pins())
     for name in PRODUCER_SOURCES:
         hashes[HERE / name] = sha(HERE / name)
     return {path.relative_to(EXPERIMENTS.parent).as_posix(): value for path, value in hashes.items()}

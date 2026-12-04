@@ -14,18 +14,20 @@ flowchart LR
 
 | 책임 | Windows / Linux의 경로 | 경계 |
 |---|---|---|
-| 입력·캡처 | `src/{platform}/gui/capture_*` | 원본 크기, PNG 검증, 취소 시 이전 입력 보존 |
-| OCR 연결 | `ocr-adapters-v0`, `ocr-ner-link-v0` | 텍스트·박스·정상 빈 결과/실패 구분 |
-| 이름·연락처 | `text-detection-ab-v0` 및 각 보정 단계 | 코드 포인트 `[start,end)`, 보정 전후 원문 대응 |
-| 좌표·영역 | `ocr-coordinate-*`, `contact-coordinate-fix-v0`, `account-field-link-v1` | 원본 픽셀, 세부 위치와 넓은 대체 영역 구분 |
-| 선택·출력 상태 | `gui/core.py` | generation, 후보·선택 버전, 출력 token |
-| 처리 수명 | `gui/fresh_controller.py`, worker, storage | 취소·부모 종료·세션 회수·입력 소속 |
-| 화면 | `gui/flow_view.py`, `app.py` | 표시와 상태 소유권 분리, UI 스레드 채택 |
-| 복사 | `gui/win_clipboard.py` / `linux_clipboard.py` | 실제 RGB, 현재 출력만 전달 |
+| 입력·캡처 | `capture/`, `runtime/storage.py` | 원본 크기, PNG 검증, 취소 시 이전 입력 보존 |
+| OCR 연결 | `engine/ocr/`, `engine/pipeline/` | 텍스트·박스·정상 빈 결과/실패 구분 |
+| 이름·연락처 | `engine/detection/`, `engine/contacts/`, `engine/context/` | 코드 포인트 `[start,end)`, 보정 전후 원문 대응 |
+| 좌표·영역 | `engine/geometry/`, `engine/fields/`, `engine/accounts/` | 원본 픽셀, 세부 위치와 넓은 대체 영역 구분 |
+| 선택·출력 상태 | `gui/session.py` | generation, 후보·선택 버전, 출력 token |
+| 처리 수명 | `runtime/controller.py`, `runtime/analysis_worker.py`, `runtime/storage.py` | 취소·부모 종료·세션 회수·입력 소속 |
+| 화면 | `gui/view.py`, `gui/window.py` | 표시와 상태 소유권 분리, UI 스레드 채택 |
+| 복사·저장 | `output/windows_clipboard.py`, `output/linux_clipboard.py`, `output/png.py` | 실제 RGB, 현재 출력만 전달; PNG 저장은 Linux |
 
-`src/windows`와 `src/linux`는 OS별 계약을 담은 제품 소스다. 공통 계산 단계도 독립 트리에 보존해 기존 동결 명세와 플랫폼 검증 대상이 섞이지 않게 했다. 무조건 공통 디렉터리로 합쳐 코드 줄 수를 줄이기보다 검증한 대상의 대응을 우선했다. 각 `v0/v1` 이름은 동적 로더·method freeze에서 사용하므로 디렉터리명만 바꾸지 않는다.
+표의 경로는 각각 `src/windows/`와 `src/linux/`를 기준으로 한다. 두 플랫폼은 독립된 소스 트리를 유지한다. 기존 파일을 역할별로 옮겼으며 함수나 클래스, 탐지 규칙, 화면 동작은 바꾸지 않았다. 한 파일에 여러 역할이 있는 경우에도 파일 전체를 그대로 옮겼다.
 
-GitHub에서 읽는 구조와 실행용 폴더는 `scripts/assemble.py`로 연결한다. `source-map.json`은 양쪽 경로·크기·해시를 기록한다. 과거 manifest는 그대로 보존하며 이후 수정은 전후 해시를 별도로 명시한다.
+GitHub에서 읽는 구조와 실행용 폴더는 `scripts/assemble.py`로 연결한다. `packaging/{platform}/source-map.json`의 키는 릴리스 내부 경로이고 `repository_path`는 현재 저장소 경로다. 조립할 때 파일의 크기와 해시를 확인하고 릴리스와 같은 위치에 배치한다. 따라서 앱의 import, 동적 로딩, 설정 참조는 기존 코드 그대로 동작한다. 실행은 저장소 루트의 `run.py`를 사용한다.
+
+2026-12-04 폴더 정리에서는 Windows 63개, Linux 72개 소스 파일의 바이트를 모두 유지했다. 이동 전후 경로와 SHA-256은 [파일 이동 기록](qa/source-layout.json)에 있다. 예전 `account-field-link-v0/v1`은 `engine/accounts/`에, 좌표 보정 단계는 `engine/geometry/`와 `engine/ocr/`에 모았다. 이전 단계의 파일도 삭제하거나 다른 구현으로 교체하지 않았다. 공개 ZIP/DEB, 원본 manifest, 모델과 폰트 해시는 변경하지 않았다.
 
 ## 상태와 개인정보 경계
 

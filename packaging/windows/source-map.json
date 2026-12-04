@@ -21,17 +21,17 @@
       "bytes": 59396
     },
     "experiments/account-field-link-v0/account_stage.py": {
-      "repository_path": "src/windows/account-field-link-v0/account_stage.py",
+      "repository_path": "src/windows/engine/accounts/fields.py",
       "sha256": "79f0e8b6ad42ed1ce869c78ef84ac3e3d90e409867f4676bd77cd9aa5889a4f3",
       "bytes": 14201
     },
     "experiments/account-field-link-v0/runtime/artifacts.py": {
-      "repository_path": "src/windows/account-field-link-v0/runtime/artifacts.py",
+      "repository_path": "src/windows/engine/accounts/artifacts.py",
       "sha256": "d02ebea7e96da4d25ea94515c26c51b25ee12478b1654beede0c4199bf869836",
       "bytes": 9523
     },
     "experiments/account-field-link-v0/runtime/inputs.py": {
-      "repository_path": "src/windows/account-field-link-v0/runtime/inputs.py",
+      "repository_path": "src/windows/engine/accounts/inputs.py",
       "sha256": "ced2bb5b965a00ac8671954737c6be59ba3436a30f2f42f97d7e23b6b10f0231",
       "bytes": 13921
     },
@@ -41,62 +41,62 @@
       "bytes": 4902
     },
     "experiments/account-field-link-v1/joint_geometry.py": {
-      "repository_path": "src/windows/account-field-link-v1/joint_geometry.py",
+      "repository_path": "src/windows/engine/accounts/geometry.py",
       "sha256": "16410df3b4d9374a745190d348a7ca6d434fce876e6432fbd08e7d8176513868",
       "bytes": 15015
     },
     "experiments/account-field-link-v1/runtime/account2_inputs.py": {
-      "repository_path": "src/windows/account-field-link-v1/runtime/account2_inputs.py",
+      "repository_path": "src/windows/engine/accounts/joint_inputs.py",
       "sha256": "7debc1aa438b2cea11503072ea557299c8cd09b3cb4f47e91c96588ec4c7f454",
       "bytes": 13562
     },
     "experiments/account-field-link-v1/runtime/account2_output.py": {
-      "repository_path": "src/windows/account-field-link-v1/runtime/account2_output.py",
+      "repository_path": "src/windows/engine/accounts/joint_output.py",
       "sha256": "8ffc64c70cf6903aa04b4ea1cc13d5e0cf3a747009ab8a56425d11dc8f4f4d6e",
       "bytes": 9163
     },
     "experiments/account-field-link-v1/runtime/run.py": {
-      "repository_path": "src/windows/account-field-link-v1/runtime/run.py",
+      "repository_path": "src/windows/engine/accounts/runner.py",
       "sha256": "19b9659330efd27739aa0571cad9d0cc84fa24e55ca75c29671b5cdab37cba96",
       "bytes": 15841
     },
     "experiments/account2-block-fix-v0/account_joint.py": {
-      "repository_path": "src/windows/account2-block-fix-v0/account_joint.py",
+      "repository_path": "src/windows/engine/accounts/linking.py",
       "sha256": "013adc295d3deea37bd41d30129cba46afdd95c4d56fbb7e2718d8f0b0fea0ba",
       "bytes": 21872
     },
     "experiments/contact-coordinate-fix-v0/contact_candidates.py": {
-      "repository_path": "src/windows/contact-coordinate-fix-v0/contact_candidates.py",
+      "repository_path": "src/windows/engine/contacts/candidates.py",
       "sha256": "b24391ed04473626a8f67513392c39ee7484bc46432ded88924183214aadb958",
       "bytes": 10142
     },
     "experiments/contact-coordinate-fix-v0/detail_geometry.py": {
-      "repository_path": "src/windows/contact-coordinate-fix-v0/detail_geometry.py",
+      "repository_path": "src/windows/engine/geometry/repair.py",
       "sha256": "9e9b31437314cc9294b291f5f3ad56677c351fbfd533a21180a4d5f5dbe56f9b",
       "bytes": 16352
     },
     "experiments/contact-coordinate-fix-v0/tail_boundary.py": {
-      "repository_path": "src/windows/contact-coordinate-fix-v0/tail_boundary.py",
+      "repository_path": "src/windows/engine/geometry/boundary.py",
       "sha256": "ec1b581446ccac34f6e6cd5ac5293d72437eebf80aef8cb13588afc5f80dc402",
       "bytes": 6892
     },
     "experiments/email-tail-fix-v0/email_tail.py": {
-      "repository_path": "src/windows/email-tail-fix-v0/email_tail.py",
+      "repository_path": "src/windows/engine/contacts/email_suffix.py",
       "sha256": "99c7449c88165e7c4333a7a78bb0e7b26b92bfeda933bc49ba03207a82d25571",
       "bytes": 4973
     },
     "experiments/gui-selection-v0/app.py": {
-      "repository_path": "src/windows/gui/app.py",
+      "repository_path": "src/windows/gui/window.py",
       "sha256": "03c5f964ad05246b631c86c546da227ed29634c8b70e786d4b2e3b1550b2d67c",
       "bytes": 76847
     },
     "experiments/gui-selection-v0/capture_backend.py": {
-      "repository_path": "src/windows/gui/capture_backend.py",
+      "repository_path": "src/windows/capture/backend.py",
       "sha256": "9bfad227077ef41c5460b09e9e01c1e4bb75f3417a0327b0975cc2f8766e39dd",
       "bytes": 21441
     },
     "experiments/gui-selection-v0/capture_input.py": {
-      "repository_path": "src/windows/gui/capture_input.py",
+      "repository_path": "src/windows/capture/input.py",
       "sha256": "20d27a0a9b4b5fa67925e45dd2b3b0a9035ff5d7d89a99d8ae0145b5f4186c6e",
       "bytes": 5088
     },
@@ -106,7 +106,7 @@
       "bytes": 2028
     },
     "experiments/gui-selection-v0/capture_ui.py": {
-      "repository_path": "src/windows/gui/capture_ui.py",
+      "repository_path": "src/windows/capture/controller.py",
       "sha256": "1e17e8ccdd75596d800b29d8ef4048ab133a0c60481ad94af077b3ba89ac5d81",
       "bytes": 25918
     },
@@ -141,17 +141,17 @@
       "bytes": 476
     },
     "experiments/gui-selection-v0/compact_waiting.py": {
-      "repository_path": "src/windows/gui/compact_waiting.py",
+      "repository_path": "src/windows/gui/progress.py",
       "sha256": "05684f1d5545c8a6636e89dcec44a52c6bf20918dd830ff092a65c5467b6b33b",
       "bytes": 9334
     },
     "experiments/gui-selection-v0/core.py": {
-      "repository_path": "src/windows/gui/core.py",
+      "repository_path": "src/windows/gui/session.py",
       "sha256": "284afaf201c879d724745e3328b07874937ae147eaaabd873844ff23a2813c46",
       "bytes": 36735
     },
     "experiments/gui-selection-v0/cpu_model_adapter.py": {
-      "repository_path": "src/windows/gui/cpu_model_adapter.py",
+      "repository_path": "src/windows/engine/detection/model.py",
       "sha256": "b3f25c424b1f9a3ef05b2336ea3d6ca1e6ea300b79493811e81e3f5c18337dac",
       "bytes": 18174
     },
@@ -216,152 +216,152 @@
       "bytes": 338
     },
     "experiments/gui-selection-v0/flow_view.py": {
-      "repository_path": "src/windows/gui/flow_view.py",
+      "repository_path": "src/windows/gui/view.py",
       "sha256": "0673322969b29088745735d61d4b4b84f9186d4c16c383a66837bdb800aad88d",
       "bytes": 55204
     },
     "experiments/gui-selection-v0/flow_view.qss": {
-      "repository_path": "src/windows/gui/flow_view.qss",
+      "repository_path": "src/windows/gui/view.qss",
       "sha256": "f733ddc47c7f293ffdce075bd911f589dda2edb44c70d71c55d35346c50cf490",
       "bytes": 3152
     },
     "experiments/gui-selection-v0/fresh_consumer.py": {
-      "repository_path": "src/windows/gui/fresh_consumer.py",
+      "repository_path": "src/windows/runtime/result_consumer.py",
       "sha256": "b92bc1b74ca06f546540f9851b31b806213c7dd8d405a0465c19deb9ede70cd1",
       "bytes": 19197
     },
     "experiments/gui-selection-v0/fresh_controller.py": {
-      "repository_path": "src/windows/gui/fresh_controller.py",
+      "repository_path": "src/windows/runtime/controller.py",
       "sha256": "2793e2608a1d1ec895ee68d6e1b81ce8edb76d56e0dcad7b38772461e859a07c",
       "bytes": 32612
     },
     "experiments/gui-selection-v0/fresh_engine.py": {
-      "repository_path": "src/windows/gui/fresh_engine.py",
+      "repository_path": "src/windows/engine/analysis.py",
       "sha256": "5c5688fd1dc3699527e6856efc258716fa688b9cc8922e8161be887c2b464b60",
       "bytes": 33025
     },
     "experiments/gui-selection-v0/fresh_protocol.py": {
-      "repository_path": "src/windows/gui/fresh_protocol.py",
+      "repository_path": "src/windows/runtime/request_protocol.py",
       "sha256": "130a435875d28dabbe2d3a0162d02af58c1d1e76568ae5330e0fabfa8c8f16a9",
       "bytes": 9577
     },
     "experiments/gui-selection-v0/fresh_storage.py": {
-      "repository_path": "src/windows/gui/fresh_storage.py",
+      "repository_path": "src/windows/runtime/storage.py",
       "sha256": "ad9d21be6616bd57cea64d909780723c4aaa4837e16166738bdbe33b4b027942",
       "bytes": 26251
     },
     "experiments/gui-selection-v0/fresh_worker.py": {
-      "repository_path": "src/windows/gui/fresh_worker.py",
+      "repository_path": "src/windows/runtime/analysis_worker.py",
       "sha256": "8ac16bea748a5839af4eac6691d6f2e938c26987ce9a1ea7c9cbeacc383d0f4c",
       "bytes": 6574
     },
     "experiments/gui-selection-v0/ner_bootstrap.py": {
-      "repository_path": "src/windows/gui/ner_bootstrap.py",
+      "repository_path": "src/windows/runtime/name_bootstrap.py",
       "sha256": "458ca279d243ced384b3f0be48892086523ac780d4951f17497481ac2b67eace",
       "bytes": 6279
     },
     "experiments/gui-selection-v0/resident_broker.py": {
-      "repository_path": "src/windows/gui/resident_broker.py",
+      "repository_path": "src/windows/runtime/name_broker.py",
       "sha256": "2eceed8616373aa656ea0b934c91f6a910102d5f0e3a0d53272d4d86ce1eabfc",
       "bytes": 14868
     },
     "experiments/gui-selection-v0/resident_ner.py": {
-      "repository_path": "src/windows/gui/resident_ner.py",
+      "repository_path": "src/windows/runtime/name_worker.py",
       "sha256": "5272dc71d77b345d8578c26a9847801ac3afbebba10d2ce5315209c82b61b894",
       "bytes": 23285
     },
     "experiments/gui-selection-v0/resident_protocol.py": {
-      "repository_path": "src/windows/gui/resident_protocol.py",
+      "repository_path": "src/windows/runtime/model_protocol.py",
       "sha256": "153d6dc2eedc79b6433216ec0a834f8350dca2ee61fe834929d8f6d3f7cb67a1",
       "bytes": 27399
     },
     "experiments/gui-selection-v0/type_labels.py": {
-      "repository_path": "src/windows/gui/type_labels.py",
+      "repository_path": "src/windows/output/labels.py",
       "sha256": "c1dfc2e29989573317c95ca5ab2d6b2729f86d599f1afbddc16d50b29362ee3e",
       "bytes": 12993
     },
     "experiments/gui-selection-v0/verified_input.py": {
-      "repository_path": "src/windows/gui/verified_input.py",
+      "repository_path": "src/windows/runtime/validated_input.py",
       "sha256": "391e2b29711fdb44b160534762443f0ad4b759a05ff0625017b89795a9256d55",
       "bytes": 3265
     },
     "experiments/gui-selection-v0/win_clipboard.py": {
-      "repository_path": "src/windows/gui/win_clipboard.py",
+      "repository_path": "src/windows/output/windows_clipboard.py",
       "sha256": "0d202e12d6166a487619b9e27ef7c1233c14691d4b1ae59e4053ade3b6a4f2f3",
       "bytes": 13036
     },
     "experiments/gui-selection-v0/win_job.py": {
-      "repository_path": "src/windows/gui/win_job.py",
+      "repository_path": "src/windows/runtime/windows_process.py",
       "sha256": "c778f07ea147de3c7edc181c40e55ed939ae7ae8b7594f9a7cba612090d499c9",
       "bytes": 13823
     },
     "experiments/name-account-recall-v0/improvement.py": {
-      "repository_path": "src/windows/name-account-recall-v0/improvement.py",
+      "repository_path": "src/windows/engine/detection/name_accounts.py",
       "sha256": "aa84b7d5ee0ae90eff4b737e9ab8bac50c762790a96c8967e82fed8d8d6f2460",
       "bytes": 20123
     },
     "experiments/ocr-adapters-v0/adapters/rapid.py": {
-      "repository_path": "src/windows/ocr-adapters-v0/adapters/rapid.py",
+      "repository_path": "src/windows/engine/ocr/rapid.py",
       "sha256": "b80f0328ab16cd76bfe42c5c5b7f44f14d19067cf01453a9c371aa8fa413de3d",
       "bytes": 9916
     },
     "experiments/ocr-adapters-v0/common.py": {
-      "repository_path": "src/windows/ocr-adapters-v0/common.py",
+      "repository_path": "src/windows/engine/ocr/formats.py",
       "sha256": "c35b4eb3f4f194dd120f2576f8c63824c46bae6b10fa87b9b403008ba92877b3",
       "bytes": 10893
     },
     "experiments/ocr-adapters-v0/run.py": {
-      "repository_path": "src/windows/ocr-adapters-v0/run.py",
+      "repository_path": "src/windows/engine/ocr/runner.py",
       "sha256": "50f250b970cc4e446bb2e434f16cc9468a675f6797eb3abead85c7621463d636",
       "bytes": 6380
     },
     "experiments/ocr-comparison-v0/analyze.py": {
-      "repository_path": "src/windows/ocr-comparison-v0/analyze.py",
+      "repository_path": "src/windows/engine/ocr/image_metrics.py",
       "sha256": "c7701df18bca06079608c6e503e96d01a2a5b80d82e6e0c32d3c527bb54c28e6",
       "bytes": 25627
     },
     "experiments/ocr-coordinate-refinement-v0/coord_common.py": {
-      "repository_path": "src/windows/ocr-coordinate-refinement-v0/coord_common.py",
+      "repository_path": "src/windows/engine/geometry/common.py",
       "sha256": "32fb8d55241a832a73ac09e81bd3ebd4d0ccae2f2e7b46fdae9d0952d4caf3c3",
       "bytes": 1867
     },
     "experiments/ocr-coordinate-refinement-v0/detail_adapter.py": {
-      "repository_path": "src/windows/ocr-coordinate-refinement-v0/detail_adapter.py",
+      "repository_path": "src/windows/engine/ocr/details.py",
       "sha256": "b38fb2c349f3039a081f07feecf478d6e5f54221110a1319ebc4c07a347d3a57",
       "bytes": 22108
     },
     "experiments/ocr-coordinate-refinement-v0/refine.py": {
-      "repository_path": "src/windows/ocr-coordinate-refinement-v0/refine.py",
+      "repository_path": "src/windows/engine/geometry/refinement.py",
       "sha256": "ffa0bd9dbfe443bc26646857046bf3d34e12d86640b802a774f07c0c2b88b516",
       "bytes": 11604
     },
     "experiments/ocr-coordinate-refinement-v1/mask_method.py": {
-      "repository_path": "src/windows/ocr-coordinate-refinement-v1/mask_method.py",
+      "repository_path": "src/windows/engine/geometry/masking.py",
       "sha256": "468733c444f19e986bac4b31829961147c889e31efcba1928a07dc5953163d60",
       "bytes": 7844
     },
     "experiments/ocr-field-link-v0/bridge.py": {
-      "repository_path": "src/windows/ocr-field-link-v0/bridge.py",
+      "repository_path": "src/windows/engine/fields/support.py",
       "sha256": "e76779874bcd3e610876892d6cef376b31b7550f9836eceb25c01a89633bc525",
       "bytes": 978
     },
     "experiments/ocr-field-link-v0/field_relations.py": {
-      "repository_path": "src/windows/ocr-field-link-v0/field_relations.py",
+      "repository_path": "src/windows/engine/fields/relations.py",
       "sha256": "04eff5f50036c52367627dd3092b12149ceb1012f1d49bacc241183afd169a91",
       "bytes": 22400
     },
     "experiments/ocr-integration-v0/dependencies.py": {
-      "repository_path": "src/windows/ocr-integration-v0/dependencies.py",
+      "repository_path": "src/windows/engine/pipeline/dependencies.py",
       "sha256": "49c241afc3d53345fb683c0f0b55e1ab12ade95c478d60c927587f389265e93f",
       "bytes": 2238
     },
     "experiments/ocr-integration-v0/integration.py": {
-      "repository_path": "src/windows/ocr-integration-v0/integration.py",
+      "repository_path": "src/windows/engine/pipeline/integration.py",
       "sha256": "b8b16337ebedc0e34658ef5e3c8c343aff1df7b43620b52d09734b08091dcb8a",
       "bytes": 21352
     },
     "experiments/ocr-ner-link-v0/link.py": {
-      "repository_path": "src/windows/ocr-ner-link-v0/link.py",
+      "repository_path": "src/windows/engine/pipeline/ocr_binding.py",
       "sha256": "293fe8580198edc3babac3b598da3538ee2451310d069371d30d5f7c9c381ec9",
       "bytes": 7743
     },
@@ -371,57 +371,57 @@
       "bytes": 9965
     },
     "experiments/ocr-ner-link-v0/runner.py": {
-      "repository_path": "src/windows/ocr-ner-link-v0/runner.py",
+      "repository_path": "src/windows/engine/pipeline/runner.py",
       "sha256": "c1dfcbee9cdb48f1eb31d562c15a8870a5f715fe36425f6b59c36f5fae6e7a61",
       "bytes": 10630
     },
     "experiments/ocr-ner-link-v0/support.py": {
-      "repository_path": "src/windows/ocr-ner-link-v0/support.py",
+      "repository_path": "src/windows/engine/pipeline/support.py",
       "sha256": "471db3649404841c0eddd3f765dd98c30156e89409be9a88e0066eec8ef738a0",
       "bytes": 4654
     },
     "experiments/pii-recall-v0/improvement.py": {
-      "repository_path": "src/windows/pii-recall-v0/improvement.py",
+      "repository_path": "src/windows/engine/detection/recall.py",
       "sha256": "06c41388ccdecc60aeb4330a17dc0deaa092ccf924edd830a40a977df5b3c627",
       "bytes": 12740
     },
     "experiments/pii-recall-v0/runtime/artifacts.py": {
-      "repository_path": "src/windows/pii-recall-v0/runtime/artifacts.py",
+      "repository_path": "src/windows/engine/detection/artifacts.py",
       "sha256": "2a0e86fb44e844359e730a120b36e3f94d972160c776990775d3b5cb8cb74887",
       "bytes": 7411
     },
     "experiments/real-fix-v0/layout.py": {
-      "repository_path": "src/windows/real-fix-v0/layout.py",
+      "repository_path": "src/windows/engine/context/layout.py",
       "sha256": "c34189dec0f7dc83fd7095e51c833a76cfdb9c29623c99541b85a64cdf58599e",
       "bytes": 2677
     },
     "experiments/real-fix-v0/names.py": {
-      "repository_path": "src/windows/real-fix-v0/names.py",
+      "repository_path": "src/windows/engine/context/names.py",
       "sha256": "720121cc74bb7e557da3c70bb6b0e470afa3d2a3399498277f21d667f12dc02e",
       "bytes": 16487
     },
     "experiments/real-fix-v0/phone.py": {
-      "repository_path": "src/windows/real-fix-v0/phone.py",
+      "repository_path": "src/windows/engine/context/phones.py",
       "sha256": "555eff9c053824029386648bc872f8cd1bc9b8fe07c74eccea73f6923481a8a1",
       "bytes": 3869
     },
     "experiments/spaced-email-v0/email_rule.py": {
-      "repository_path": "src/windows/spaced-email-v0/email_rule.py",
+      "repository_path": "src/windows/engine/contacts/spaced_email.py",
       "sha256": "b7dd9ee4735cdf97dfd7fc66bbeb9e3377e9c0ed867cafffa4647af7727341ff",
       "bytes": 12229
     },
     "experiments/text-detection-ab-v0/detectors.py": {
-      "repository_path": "src/windows/text-detection-ab-v0/detectors.py",
+      "repository_path": "src/windows/engine/detection/candidates.py",
       "sha256": "64aa0b71f9aa6b29a4c37466d09a67727d9a1462495905211ea8b4c9f6185416",
       "bytes": 12856
     },
     "experiments/text-detection-ab-v0/evaluate_base.py": {
-      "repository_path": "src/windows/text-detection-ab-v0/evaluate_base.py",
+      "repository_path": "src/windows/engine/detection/evaluation.py",
       "sha256": "5d56815373278bd8e51ca364e2c3adc11446dcb8a4305ee9d366525668bfa5f5",
       "bytes": 29317
     },
     "experiments/text-detection-ab-v0/improved.py": {
-      "repository_path": "src/windows/text-detection-ab-v0/improved.py",
+      "repository_path": "src/windows/engine/detection/rules.py",
       "sha256": "f072cc12ca32168f0eaddc0790c1b7ce4a6aa5ee6207cc095606f46d3a5eb0d0",
       "bytes": 17885
     },
@@ -431,7 +431,7 @@
       "bytes": 2614
     },
     "experiments/text-detection-ab-v0/pipeline.py": {
-      "repository_path": "src/windows/text-detection-ab-v0/pipeline.py",
+      "repository_path": "src/windows/engine/detection/pipeline.py",
       "sha256": "0df4a211b2d168822fa2a0a4bade8355b2f013f627635969d8b7e656e80d0a5a",
       "bytes": 6173
     },

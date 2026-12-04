@@ -6,10 +6,10 @@ import subprocess
 import sys
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src/windows/gui'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src/windows/output'))
 import numpy as np
 from PySide6.QtWidgets import QApplication, QWidget
-import win_clipboard as clip
+import windows_clipboard as clip
 
 HOLDER = '''
 import ctypes,sys,time

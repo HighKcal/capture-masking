@@ -39,7 +39,7 @@ class CompactWaiting(QWidget):
         self.setWindowIcon(app_icon())
         self.setStyleSheet("""
             QWidget#compactWaiting { background: white; color: #171c2c; }
-            QLabel, QPushButton { font-family: 'Noto Sans KR'; color: #171c2c; }
+            QLabel, QPushButton { font-family: 'Noto Sans KR'; color: #171c2c; font-weight: 500; }
             QPushButton { background: white; border: 1px solid #d9dfea;
                 border-radius: 7px; font-size: 15px; font-weight: bold; }
             QPushButton:hover { border-color: #aca9e0; }
@@ -55,7 +55,7 @@ class CompactWaiting(QWidget):
             QLabel#toggleText { color: #302b86; font-size: 13px; }
             QLabel#track { background: #838b9c; border-radius: 10px; }
             QLabel#track[on="true"] { background: #4640b8; }
-            QPushButton[modeOption="true"] { font-size: 14px; color: #49536b; font-weight: normal; }
+            QPushButton[modeOption="true"] { font-size: 14px; color: #49536b; font-weight: 500; }
             QPushButton[modeOption="true"]:checked { background: #eeedfc; color: #302b86;
                 border-color: #aca9e0; font-weight: bold; }
             QPushButton[modeOption="true"]:disabled { color: #687185; background: #f7f8fb; }

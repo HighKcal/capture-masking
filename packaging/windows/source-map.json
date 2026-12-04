@@ -1,9 +1,9 @@
 {
   "schema": "garim-source-layout-v1",
   "platform": "windows",
-  "version": "round4",
+  "version": "ui-final",
   "origin": "Verified refactoring archive; imported on 2026-12-04, not newly performed historical work",
-  "original_manifest_sha256": "e30cb82870d0030821a903cbeb9858c317ba8141b953f2ce97025e65136ec26f",
+  "original_manifest_sha256": "3e19a3071a70311f8cdf78ceacd9f03ce1423b3a421c5a849a1659ef2a5af610",
   "files": {
     "README.md": {
       "repository_path": "docs/history/refactoring/windows-source-notes.md",
@@ -107,8 +107,8 @@
     },
     "experiments/gui-selection-v0/capture_ui.py": {
       "repository_path": "src/windows/gui/capture_ui.py",
-      "sha256": "eb42b13a2b8cdcb2f90ef36db1b9873da4b6ca58937eba094a842d136be780f6",
-      "bytes": 25864
+      "sha256": "1e17e8ccdd75596d800b29d8ef4048ab133a0c60481ad94af077b3ba89ac5d81",
+      "bytes": 25918
     },
     "experiments/gui-selection-v0/catalog.json": {
       "repository_path": "config/windows/gui/catalog.json",
@@ -142,8 +142,8 @@
     },
     "experiments/gui-selection-v0/compact_waiting.py": {
       "repository_path": "src/windows/gui/compact_waiting.py",
-      "sha256": "fa3fd9034cd7c408cf5ea688a693ae5ccb08bde4180bae18daa582175dbabda1",
-      "bytes": 9319
+      "sha256": "05684f1d5545c8a6636e89dcec44a52c6bf20918dd830ff092a65c5467b6b33b",
+      "bytes": 9334
     },
     "experiments/gui-selection-v0/core.py": {
       "repository_path": "src/windows/gui/core.py",
@@ -217,13 +217,13 @@
     },
     "experiments/gui-selection-v0/flow_view.py": {
       "repository_path": "src/windows/gui/flow_view.py",
-      "sha256": "6778e1c78086dd8dd1b5a278de2b17fa1018dd1fded617c10df2bd269c048a7e",
-      "bytes": 55186
+      "sha256": "0673322969b29088745735d61d4b4b84f9186d4c16c383a66837bdb800aad88d",
+      "bytes": 55204
     },
     "experiments/gui-selection-v0/flow_view.qss": {
       "repository_path": "src/windows/gui/flow_view.qss",
-      "sha256": "f51a0bddb50ffccb5cb96defa648aa252d2a5fd09a738693669f2ddeb480b550",
-      "bytes": 3009
+      "sha256": "f733ddc47c7f293ffdce075bd911f589dda2edb44c70d71c55d35346c50cf490",
+      "bytes": 3152
     },
     "experiments/gui-selection-v0/fresh_consumer.py": {
       "repository_path": "src/windows/gui/fresh_consumer.py",

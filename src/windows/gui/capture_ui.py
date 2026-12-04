@@ -139,6 +139,7 @@ class SelectionOverlay(QWidget):
         self.focus_icon = QIcon(str(Path(__file__).with_name('flow_icons') / 'overlay-focus.svg'))
         self.hud_font = QFont('Noto Sans KR')
         self.hud_font.setPixelSize(13)
+        self.hud_font.setWeight(QFont.Weight.Medium)
         self.hud_bold = QFont(self.hud_font)
         self.hud_bold.setPixelSize(16)
         self.hud_bold.setBold(True)

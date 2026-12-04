@@ -173,7 +173,7 @@ class CandidateDelegate(QStyledItemDelegate):
         painter.setPen(QColor('#171c2c'))
         kind = index.data() or ''
         painter.drawText(QRect(text_x, outer.y()+4, width, 24), Qt.AlignmentFlag.AlignVCenter, self.types.get(kind, kind))
-        font.setBold(False)
+        font.setWeight(QFont.Weight.DemiBold)
         font.setPixelSize(13)
         painter.setFont(font)
         painter.setPen(QColor('#49536b'))

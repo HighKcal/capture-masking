@@ -2,7 +2,7 @@
 
 ## 최종본 실행·배포 검증
 
-현재 결과는 [플랫폼 통합 기록](qa/platform-integration.json), [Windows 실제 GUI 기록](qa/windows-native.json), [Windows ZIP 구성 검사](qa/windows-release-build.json), [Linux 설치 검증](qa/linux-installer.json)과 [배포 파일 동일성](qa/linux-release.json)에 연결된다. 단위/대역, 실제 추론, native 복사, 설치 검증은 서로 다른 수준이다.
+현재 결과는 [공개 소스 재현](qa/source-reproduction.json), [플랫폼 통합 기록](qa/platform-integration.json), [Windows 실제 GUI 기록](qa/windows-native.json), [Windows ZIP 구성 검사](qa/windows-release-build.json), [Linux 설치 검증](qa/linux-installer.json)과 [배포 파일 동일성](qa/linux-release.json)에 연결된다. 공개 릴리스와 새 클론의 합성 예제 성공은 실행 경로의 확인이며 아래 과거 정확도 표본을 새로 평가한 것이 아니다. 단위/대역, 실제 추론, native 복사, 설치 검증은 서로 다른 수준이다.
 
 ## 이름 모델 비교: 2026-11-09
 

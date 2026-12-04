@@ -1,10 +1,10 @@
 # 설치와 실행
 
-다운로드: [최종 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/final-2026-12-04). 이 문서는 모델·Python 환경이 포함된 **실행판** 안내다. 저장소 소스를 수정하며 실행하려면 [개발 안내](development.md)를 따른다. GitHub의 자동 생성 Source code ZIP에는 모델·런타임이 포함되지 않는다.
+다운로드: [Windows 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/windows-final-2026-12-04) | [Ubuntu 릴리스](https://github.com/HighKcal/capture-masking/releases/tag/ubuntu-final-2026-12-04). 실행판과 `SHA256SUMS.txt`는 같은 플랫폼의 릴리스에서 받는다. 이 문서는 모델·Python 환경이 포함된 **실행판** 안내다. 저장소 소스를 수정하며 실행하려면 [개발 안내](development.md)를 따른다. GitHub의 자동 생성 Source code ZIP에는 모델·런타임이 포함되지 않는다.
 
 ## Windows x64
 
-1. Windows 10 이상 x64에서 [garim-capture-windows-x64-final-20261204-r1.zip](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip)을 내려받고 아래 해시를 확인한 뒤 짧은 로컬 경로에 모두 푼다. 예: `C:\Garim`.
+1. Windows 10 이상 x64에서 [garim-capture-windows-x64-final-20261204-r1.zip](https://github.com/HighKcal/capture-masking/releases/download/windows-final-2026-12-04/garim-capture-windows-x64-final-20261204-r1.zip)을 내려받고 아래 해시를 확인한 뒤 짧은 로컬 경로에 모두 푼다. 예: `C:\Garim`.
 2. 압축 안의 `가림캡처.exe`를 실행한다. Python을 따로 설치할 필요는 없다.
 3. PNG를 열거나 주 모니터 영역을 캡처한다. 기본값은 ON·완전 자동이다. PNG·OFF·개별 승인 결과는 확인 후 복사 버튼을 사용한다.
 4. 결과 이미지를 공유할 앱에 붙여넣고 남은 개인정보를 확인한다.
@@ -24,7 +24,7 @@ Expand-Archive -LiteralPath $Zip -DestinationPath C:\Garim
 
 ## Ubuntu amd64
 
-[garim-capture_0.1.1-2_amd64.deb](https://github.com/HighKcal/capture-masking/releases/download/final-2026-12-04/garim-capture_0.1.1-2_amd64.deb)는 Python 3.12.16·OCR·이름 모델·Noto 폰트를 포함한다. 파일 약 1.06 GB, 설치 파일 약 2.48 GB이며 설치·임시 공간을 고려해 약 5 GB를 확보한다. Intel/AMD 64비트 Ubuntu 데스크톱용이며 ARM용이 아니다.
+[garim-capture_0.1.1-2_amd64.deb](https://github.com/HighKcal/capture-masking/releases/download/ubuntu-final-2026-12-04/garim-capture_0.1.1-2_amd64.deb)는 Python 3.12.16·OCR·이름 모델·Noto 폰트를 포함한다. 파일 약 1.06 GB, 설치 파일 약 2.48 GB이며 설치·임시 공간을 고려해 약 5 GB를 확보한다. Intel/AMD 64비트 Ubuntu 데스크톱용이며 ARM용이 아니다.
 
 파일이 있는 폴더에서:
 
